@@ -39,7 +39,7 @@ const SCENE_POS = {
   alley: [[9, 3, 'down'], [11, 3, 'down']],
   market: [[8, 6, 'up'], [10, 6, 'up']],
   teahouse: [[10, 7, 'down'], [12, 7, 'down']],
-  rooftop: [[8, 7, 'up'], [10, 7, 'up']],
+  rooftop: [[9, 7, 'up'], [10, 7, 'up']],
   tunnel: [[13, 7, 'right'], [13, 6, 'right']],
 };
 
@@ -698,19 +698,19 @@ function render() {
   if (S) {
     for (const n of visibleNpcs()) {
       const oy = n.float || n.spr === 'umbrella' || n.spr === 'gate' ? Math.round(Math.sin(G.frame / 18 + n.x) * 1.5) : 0;
-      ents.push({ y: n.y * TS, draw: () => { if (n.spr === 'human') g.drawImage(getHumanSprite(n.pal, 'down', n.style), n.x * TS - 3, n.y * TS - 9); else g.drawImage(getSprite(n.spr, n.pal, false), n.x * TS, n.y * TS - 2 + oy); } });
-      if (G.speaker && G.speaker.npc === n.id) bubbles.push([n.x * TS + 8, n.y * TS - (n.spr === 'human' ? 10 : 4)]);
+      ents.push({ y: n.y * TS, draw: () => g.drawImage(n.spr === 'human' ? getHumanSprite(n.pal, 'down', n.style) : getSprite(n.spr, n.pal, false), n.x * TS, n.y * TS - 2 + oy) });
+      if (G.speaker && G.speaker.npc === n.id) bubbles.push([n.x * TS + 8, n.y * TS - 4]);
     }
     if (exploring) {
       const party = [leader(), follower()].filter(Boolean);
       for (const pl of party) {
         ents.push({ y: pl.fy + (pl === leader() ? 0.5 : 0), draw: () => drawChibi(g, pl.i, pl.fx, pl.fy, pl.dir, pl.moving ? pl.anim : 0, pl.hurtCd, pl === leader()) });
-        if (G.speaker && G.speaker.player === pl.i) bubbles.push([pl.fx + 8, pl.fy - 11]);
+        if (G.speaker && G.speaker.player === pl.i) bubbles.push([pl.fx + 8, pl.fy - 5]);
       }
     } else if (G.sceneChars) {
       G.sceneChars.forEach((c, i) => {
         ents.push({ y: c.y * TS, draw: () => drawChibi(g, i, c.x * TS, c.y * TS, c.dir, 0, 0, false) });
-        if (G.speaker && G.speaker.player === i) bubbles.push([c.x * TS + 8, c.y * TS - 11]);
+        if (G.speaker && G.speaker.player === i) bubbles.push([c.x * TS + 8, c.y * TS - 5]);
       });
     }
     for (const mb of mobs) ents.push({ y: mb.fy, draw: () => {
@@ -746,11 +746,11 @@ function drawChibi(g, i, x, y, dir, anim, hurt, mark) {
   if (anim && Math.floor(anim / 4) % 2) oy = -1;
   if (S && S.corr[i] >= 75 && Math.random() < 0.08) ox = Math.random() < 0.5 ? -1 : 1;
   if (hurt > 0 && Math.floor(hurt / 4) % 2) g.globalAlpha = 0.4;
-  g.drawImage(img, Math.round(x) - 3 + ox, Math.round(y) - 9 + oy);
+  g.drawImage(img, Math.round(x) + ox, Math.round(y) - 3 + oy);
   g.globalAlpha = 1;
   if (mark) {
     g.fillStyle = PCOL[i];
-    const mx = Math.round(x) + 7, my = Math.round(y) - 13 + (Math.floor(G.frame / 20) % 2);
+    const mx = Math.round(x) + 7, my = Math.round(y) - 7 + (Math.floor(G.frame / 20) % 2);
     g.fillRect(mx - 1, my, 3, 1); g.fillRect(mx, my + 1, 1, 1);
   }
 }
@@ -911,7 +911,7 @@ function buildCustom() {
       <label class="picker" title="직접 고르기"><input type="color" data-k="${key}" value="${c[key]}"><span>직접</span></label></div></div>`;
   body.innerHTML = `
     <div class="cc-top">
-      <div class="cc-prev"><canvas width="96" height="26"></canvas></div>
+      <div class="cc-prev"><canvas width="68" height="18"></canvas></div>
       <div class="cc-side">
         <label class="cc-name">이름 <input type="text" maxlength="6" value="${esc(c.name)}"></label>
         <div class="cc-keys">${i === 0 ? '<span class="k1">P1</span> W A S D · F' : '<span class="k2">P2</span> 방향키 · Enter'}</div>
@@ -943,8 +943,8 @@ function drawCustPreview(i) {
   clearSpriteCache('prev' + i);
   const g = document.querySelector('#cc-body canvas').getContext('2d');
   g.imageSmoothingEnabled = false;
-  g.clearRect(0, 0, 96, 26);
-  ['down', 'left', 'up', 'right'].forEach((d, k) => g.drawImage(getHumanSprite('prev' + i, d, c.style), 1 + k * 24, 1));
+  g.clearRect(0, 0, 68, 18);
+  ['down', 'left', 'up', 'right'].forEach((d, k) => g.drawImage(getHumanSprite('prev' + i, d, c.style), k * 17, 1));
 }
 $('cc-start').addEventListener('click', () => {
   applyCust();
