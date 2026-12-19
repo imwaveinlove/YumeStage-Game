@@ -12,8 +12,8 @@ const NPC_COL = {
   '얼굴 없는 할머니': '#9ab8e8', '문지기': '#c8c8c8', '우산 쓴 여자': '#ff4040',
   '문 밖의 목소리': '#ff4a6a', '???': '#b07aff',
 };
-// 화자 이름 → 초상화 키
-const PORTRAIT_OF = {
+// 화자 이름 → 맵 NPC id (말풍선 표시용)
+const NPC_ID_OF = {
   '홍마마': 'hong', '아랑': 'aran', '진 도사': 'doshi', '얼굴 없는 할머니': 'granny',
   '신문팔이': 'paper', '마작 괴이': 'mahjong', '만두 괴이': 'mandu', '문지기': 'gate', '우산 쓴 여자': 'umbrella',
 };
@@ -92,34 +92,133 @@ async function prologue() {
   await say(B, '으… 응. 여기 어디야?');
   await say(A, '모르겠어. 분명 침사추이 뒷골목이었는데…');
   await narr('곰팡이 핀 벽. 나란히 놓인 침대 두 개. 창밖에서 붉은 빛이 새어 들어온다.');
-  await narr('【안내】 이 게임은 대부분 글과 선택지로 진행됩니다.\n◆ 표시의 「함께 선택」은 두 사람이 각자 고릅니다. 같은 답이면 신뢰가 쌓입니다.');
-  const r = await sync('먼저 무엇을 살펴볼까?', ['창밖을 본다', '문을 살핀다'],
-    '둘은 동시에 같은 곳을 가리켰다.', '둘의 손가락이 서로 다른 곳을 가리켰다. 어색한 웃음이 났다.');
-  if (r[0] === 0 || r[1] === 0) {
-    await narr('창밖은 끝도 없이 겹쳐 쌓인 건물의 숲. 하늘이 보이지 않는다.\n간판의 글자는 한자 같지만… 어느 나라 글자도 아니다.');
-    await say(B, '…여기, 홍콩 맞아?');
-  }
-  await narr('그때, 문 너머에서 노크 소리가 들렸다.\n똑. 똑. 똑.');
-  await say('문 밖의 목소리', '302호 새 손님들? 일어났니?');
-  const c = await choose(['문을 연다', '숨을 죽인다'], 0, '어떻게 할까?');
+  await say(B, '문… 안 열려. 밖에서 잠겼어. 손잡이 밑에 번호 자물쇠가 달렸어.');
+  await say(A, '갇힌 거야? …일단 방을 뒤져 보자. 뭔가 있을 거야.');
+  await narr('【안내】 「조사한다 · 소지품 · 이동한다」 커맨드로 진행합니다.\n커서는 두 사람 누구의 키로든 움직일 수 있습니다. 상의해서 고르세요.\n◆ 「함께 선택」은 두 사람이 각자 고릅니다. 같은 답이면 신뢰가 쌓입니다.');
+  await room302();
+  if (G.pendingEnding) return;
+  await narr('철컥.\n자물쇠가 풀리고, 문이 저절로 안쪽으로 밀려 열렸다.');
+  await narr('복도의 등불 아래, 붉은 치파오를 입은 여자가 웃으며 서 있었다.\n…언제부터 거기 있었을까.');
+  await say('???', '어머, 혼자 힘으로 나왔네? 302호 새 손님들.');
+  const c = await choose(['인사한다', '못 본 척 지나간다'], 0, '어떻게 할까?');
   if (c === 0) {
     S.flags.hongMet = true;
     S.hongAff++;
-    await narr('삐걱— 문틈으로 붉은 치파오를 입은 여자가 웃고 있었다.');
-    await say('홍마마', '어머, 반가워라. 난 홍마마. 이 성채의 집주인 같은 사람이란다.');
+    await say(A, '아, 안녕하세요…?');
+    await say('홍마마', '반가워라. 난 홍마마. 이 성채의 집주인 같은 사람이란다.');
     await say('홍마마', '여긴 흑룡성채(黑龍城寨). 바깥에서 길을 잃은 것들이 흘러드는 곳이지.');
     await say('홍마마', '저녁엔 골목 동쪽 홍월다실로 오렴. 둘이 함께, 꼭.');
     await narr('여자가 돌아서 걸어간다. 복도의 등불 아래… 그림자가 없다.');
   } else {
-    await say('문 밖의 목소리', '…어머, 자는 척?');
-    await say('문 밖의 목소리', '괜찮아. 문 열어 줄 때까지 기다릴게. 얼마든지. 영원히라도.');
+    await narr('둘은 고개를 숙인 채 여자 옆을 지나쳤다.');
+    await say('???', '…어머, 인사도 없이?');
+    await say('???', '괜찮아. 어차피 또 만날 테니까. 몇 번이고. 영원히라도.');
     addCorr(0, 5); addCorr(1, 5);
-    await narr('문고리가 천천히 돌아가다… 멈췄다. 발소리도 없이 기척이 사라졌다. (둘 다 침식 +5)');
+    await narr('목덜미에 차가운 숨결이 닿았다. 돌아보니 복도엔 아무도 없다. (둘 다 침식 +5)');
   }
   await say(B, '…방금 그거, 사람 아니지?');
   await say(A, '여기 있으면 안 될 것 같아. 나가 보자.');
   await say(B, '응. 절대 떨어지지 말자.');
   await narr('【침식】 괴이와 엮이면 침식도가 오릅니다. 100이 되면 괴이가 됩니다.\n40을 넘으면… 괴이의 말이 들리기 시작합니다.');
+}
+
+// 302호 탈출 — 조사 커맨드 (정답 203: 문패 302 + 「문은 방을 거꾸로 기억한다」)
+async function room302() {
+  const A = N(0), B = N(1);
+  const F = S.flags;
+  let wrong = 0;
+  await investigate({
+    done: () => F.roomOpen,
+    spots: [
+      {
+        name: '침대',
+        look: async () => {
+          if (F.bedClue) { await narr('침대 밑 바닥의 글씨.\n「문은 방을 거꾸로 기억한다」'); return; }
+          await narr('나란히 놓인 침대 두 개. 시트에 누군가 누웠던 자국이 아직 따뜻하다.');
+          await narr('침대 밑은 새카매서 아무것도 보이지 않는다. 뭔가… 긁힌 소리가 났던 것 같은데.');
+          if (!F.bedPeek) { F.bedPeek = true; await say(B, '…손 넣어 보기는 싫다. 불빛이라도 있으면 좋을 텐데.'); }
+        },
+        use: async (id) => {
+          if (id !== 'lighter') return false;
+          if (F.bedClue) { await narr('이미 글씨를 읽었다.'); return true; }
+          F.bedClue = true;
+          await narr('라이터를 켜 침대 밑을 비췄다.\n바닥에 손톱으로 긁은 글씨가 빼곡하다.');
+          await narr('「문은 방을 거꾸로 기억한다」\n「문은 방을 거꾸로 기억한다」\n「문은 방을 거꾸로 기억한다」');
+          await say(A, '…거꾸로?');
+          return true;
+        },
+      },
+      {
+        name: '탁자',
+        look: async () => {
+          if (!S.items.lighter) {
+            S.items.lighter = true;
+            await narr('삐걱거리는 탁자. 서랍을 열자 낡은 라이터와 구겨진 메모가 나왔다.');
+            await narr('【라이터 획득】 「소지품 → 사용한다」로 쓸 수 있다.');
+            await narr('메모: 「명패 넷을 옥상에서 태우면 꿈이 깨진다. — 304호」');
+            await say(B, '304호…? 우리보다 먼저 여기 갇혔던 사람인가 봐.');
+            return;
+          }
+          await narr('탁자에 칼로 새긴 글씨.\n「월병을 먹지 마. 먹지 마. 먹지 마. 맛있어. 먹지 마.」');
+        },
+      },
+      {
+        name: '창문',
+        look: async () => {
+          await narr('창밖은 끝도 없이 겹쳐 쌓인 건물의 숲. 하늘이 보이지 않는다.\n간판의 글자는 한자 같지만… 어느 나라 글자도 아니다.');
+          if (F.windowTalk) return;
+          F.windowTalk = true;
+          await say(B, '…여기, 홍콩 맞아?');
+          await sync('뭐라고 대답할까?', ['"꿈일 거야."', '"일단 나가고 생각하자."'],
+            '둘의 대답이 똑같았다. 조금은 마음이 놓인다.', '대답이 엇갈렸다. 둘 다 말이 없어졌다.');
+        },
+      },
+      {
+        name: '상자',
+        look: async () => {
+          if (!F.boxOpen) {
+            F.boxOpen = true;
+            S.coins += 3; updateHUD();
+            await narr('구석의 종이 상자. 안에 동전 몇 닢이 굴러다닌다. (동전 +3)');
+            await narr('…그리고 얼굴이 지워진 인형 둘. 하나는 빨간 옷, 하나는 파란 옷.');
+            await say(A, '……기분 나빠. 덮자.');
+            return;
+          }
+          await narr('얼굴 없는 인형 둘이 나란히 누워 있다. 아까보다… 서로 가까워진 것 같다.');
+        },
+      },
+      {
+        name: '벽의 얼룩',
+        look: async () => {
+          await narr('벽에 사람 모양의 검은 얼룩이 번져 있다.\n가만히 보고 있으면, 조금씩 키가 자라는 것 같다.');
+        },
+        use: async (id) => {
+          if (id !== 'lighter') return false;
+          addCorr(0, 2); addCorr(1, 2);
+          await narr('불빛을 비추자 얼룩이 움찔, 물러났다.\n…방금 그건 못 본 걸로 하자. (둘 다 침식 +2)');
+          return true;
+        },
+      },
+      {
+        name: '문',
+        look: async () => {
+          await narr('녹슨 철문. 문패에 「302」. 손잡이 아래에 3자리 번호 자물쇠가 달려 있다.');
+          const c = await menu(['번호를 맞춰 본다', '그만둔다'], '자물쇠');
+          if (c !== 0) return;
+          const code = await dial(3, '3자리 번호를 맞춘다');
+          if (code === '203') { F.roomOpen = true; return; }
+          wrong++;
+          addCorr(0, 3); addCorr(1, 3);
+          await narr(`철컥, 철컥. 열리지 않는다.\n대신 문 너머에서 누군가 같은 소리로 손잡이를 흔들었다. (둘 다 침식 +3)`);
+          if (wrong >= 2 && !F.bedClue) await say('???', '…침대… 밑…', { kaii: true });
+          else if (wrong >= 2 && F.bedClue) await say(B, `「거꾸로 기억한다」… 문에 적힌 숫자를 거꾸로 하면?`);
+        },
+      },
+    ],
+    exits: [
+      { name: '방을 나간다', go: async () => { await narr('문이 잠겨 있다. 나가려면 자물쇠를 풀어야 한다.'); return false; } },
+    ],
+  });
 }
 
 // -------------------------------------------------------------
@@ -241,10 +340,78 @@ async function chapter3() {
   const ok = await mooncake();
   if (!ok) return;
 
-  await narr('홍마마가 찻주전자를 데우러 카운터 안쪽으로 들어갔다.');
-  await narr('카운터 너머, 노란 부적이 붙은 붉은 문이 눈에 들어온다.');
-  if (S.flags.aranTold) await say(B, '…아랑이 말한 방이 저기야.');
-  const [s1, s2] = await joint(['뒷방을 뒤진다', '그만둔다'], '홍마마가 등을 돌린 지금…');
+  await narr('홍마마가 찻주전자를 데우러 안쪽 주방으로 들어갔다.\n찻집엔 둘만 남았다.');
+  if (S.flags.aranTold) await say(B, '…아랑이 말한 방, 분명 이 근처일 거야.');
+  await teahouseInvestigate();
+  if (G.pendingEnding || S.hongHostile) return;
+  await say('홍마마', '밤이 깊으면 방으로 돌아가렴. 밤의 골목은… 위험하니까.');
+}
+
+async function teahouseInvestigate() {
+  const F = S.flags;
+  await investigate({
+    done: () => F.teaDone,
+    spots: [
+      {
+        name: '홍마마 (주방)',
+        look: async () => {
+          await narr('주방 쪽에서 콧노래가 들린다. 같은 소절만 몇 번이고 반복한다.');
+          await say('홍마마', '왜 그러니? 차가 모자라니? 금방 갈게, 호호.');
+          if (S.hongAff >= 2 && !F.hongTalk) {
+            F.hongTalk = true;
+            await say('홍마마', '…너희, 둘이 참 사이가 좋구나. 나한테도 그런 사람이 있었는데.');
+            await say('홍마마', '이름이 뭐였더라. …생각이 안 나. 이상하지.');
+          }
+        },
+      },
+      {
+        name: '찻잔',
+        look: async () => {
+          await narr('다 마신 찻잔 바닥에 무언가 비친다.');
+          await narr('찻물 자국이 글씨처럼 번져 있다.\n「돌아가고 싶어」');
+        },
+      },
+      {
+        name: '향로',
+        look: async () => {
+          if (F.incense) { await narr('향은 다 타고 재만 남았다.'); return; }
+          F.incense = true;
+          addCorr(0, 2); addCorr(1, 2);
+          await narr('달콤한 연기가 피어오른다. 숨을 들이쉬자 머릿속이 멍해진다.\n여기 계속 있고 싶어진다. (둘 다 침식 +2)');
+        },
+      },
+      {
+        name: '카운터 선반',
+        look: async () => {
+          if (!F.shelf) {
+            F.shelf = true;
+            S.coins += 2; updateHUD();
+            await narr('주판 옆에 거스름돈이 놓여 있다. (동전 +2)');
+          }
+          await narr('두꺼운 장부가 펼쳐져 있다.\n「302호 — 두 명. 입주 예정.」\n「304호 — 입주 완료.」');
+          await narr('304호 아래에는… 월병 그림이 그려져 있다.');
+        },
+      },
+      {
+        name: '붉은 문',
+        look: async () => {
+          await narr('카운터 너머, 노란 부적이 덕지덕지 붙은 붉은 문.\n틈새로 찬바람이 새어 나온다.');
+          const c = await menu(['뒷방을 뒤질 계획을 세운다', '그만둔다'], '붉은 문');
+          if (c !== 0) return;
+          F.teaDone = true;
+          await backroomPlan();
+        },
+      },
+    ],
+    exits: [
+      { name: '찻집을 나선다', go: async () => { F.teaDone = true; await narr('둘은 찻집을 나설 채비를 했다.'); return true; } },
+    ],
+  });
+}
+
+async function backroomPlan() {
+  const A = N(0), B = N(1);
+  const [s1, s2] = await joint(['뒷방을 뒤진다', '그만둔다'], '홍마마가 자리를 비운 지금…');
   if (s1 === 0 && s2 === 0) {
     const [w1, w2] = await joint(
       [`${J(A, '이', '가')} 홍마마를 붙잡는다`, `${J(B, '이', '가')} 홍마마를 붙잡는다`],
@@ -278,7 +445,6 @@ async function chapter3() {
       addCorr(s, 15);
       S.hongHostile = true;
       await narr(`(${N(s)} 침식 +15) 둘은 찻집에서 쫓겨났다.`);
-      return;
     }
   } else if (s1 !== s2) {
     addTrust(-3);
@@ -287,7 +453,6 @@ async function chapter3() {
     addTrust(2);
     await narr('둘은 조용히 고개를 저었다. 괜히 일을 만들 필요는 없다. (신뢰 +2)');
   }
-  await say('홍마마', '밤이 깊으면 방으로 돌아가렴. 밤의 골목은… 위험하니까.');
 }
 
 // 월병 — 둘 다 먹으면 메리배드엔딩. false 반환 시 진행 중단

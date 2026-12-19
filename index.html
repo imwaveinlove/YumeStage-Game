@@ -9,70 +9,106 @@
 </head>
 <body>
 <div id="wrap">
-  <div id="hud" class="hidden">
-    <div class="hud-l"><span id="hud-day"></span><span id="hud-time"></span></div>
-    <div class="hud-m">
-      <span>동전 <b id="hud-coin"></b></span>
-      <span>신뢰 <b id="hud-trust"></b></span>
-      <span>명패 <b id="hud-tab"></b></span>
-      <span id="hud-items"></span>
-    </div>
-    <div class="hud-r">
-      <div class="cbar p1"><span><span id="cn0">하진</span> 침식</span><i><em id="cb0"></em></i><b id="cv0"></b></div>
-      <div class="cbar p2"><span><span id="cn1">서우</span> 침식</span><i><em id="cb1"></em></i><b id="cv1"></b></div>
-    </div>
-  </div>
+  <div id="phone">
+    <div class="ph-top"><span class="ph-speaker"></span></div>
 
-  <div id="stage">
-    <canvas id="game" width="960" height="720"></canvas>
+    <div id="stage">
+      <!-- 상태 표시줄 -->
+      <div id="status">
+        <div class="st-row">
+          <span class="st-sig">▂▄▆█</span>
+          <span id="st-ch">九龍異聞</span>
+          <span class="st-bat">▮▮▮</span>
+        </div>
+        <div class="st-row st-hud hidden" id="hud">
+          <span>♥<b id="hud-trust"></b></span>
+          <span>¤<b id="hud-coin"></b></span>
+          <span>명패<b id="hud-tab"></b></span>
+          <span class="cbar p1"><span id="cn0"></span><i><em id="cb0"></em></i></span>
+          <span class="cbar p2"><span id="cn1"></span><i><em id="cb1"></em></i></span>
+        </div>
+      </div>
 
-    <div id="dialog" class="hidden">
-      <div id="dlg-name"></div>
-      <div id="dlg-text"></div>
-      <div id="dlg-choices"></div>
-      <div id="dlg-next">▼</div>
-    </div>
+      <!-- 그림 영역 -->
+      <div id="view">
+        <canvas id="game" width="720" height="528"></canvas>
+        <div id="toast"></div>
+        <div id="place"></div>
+      </div>
 
-    <div id="toast"></div>
-    <div id="objective" class="hidden"></div>
+      <!-- 텍스트 / 메뉴 영역 -->
+      <div id="panel">
+        <div id="dialog" class="hidden">
+          <div id="dlg-name"></div>
+          <div id="dlg-text"></div>
+          <div id="dlg-choices"></div>
+          <div id="dlg-next">▼</div>
+        </div>
+        <div id="idle"></div>
+      </div>
 
-    <div id="chapter" class="hidden"><div class="c-num"></div><div class="c-title"></div></div>
+      <!-- 장 카드 -->
+      <div id="chapter" class="hidden"><div class="c-num"></div><div class="c-title"></div></div>
 
-    <div id="custom" class="hidden">
-      <h2>캐릭터 만들기</h2>
-      <div id="cc-cols"></div>
-      <div class="cc-btns">
-        <button id="cc-back">◀ 타이틀</button>
-        <button id="cc-start">이 모습으로 시작 ▶</button>
+      <!-- 주의 문구 -->
+      <div id="warning">
+        <div class="w-icon">⚠</div>
+        <div class="w-title">주의</div>
+        <div class="w-body">
+          이 게임에는 <b>공포 요소</b>가 포함되어 있습니다.<br><br>
+          · 괴이(귀신·요괴)와 기괴한 묘사<br>
+          · 신체 변이, 죽음과 관련된 표현<br>
+          · 불안감을 주는 분위기와 화면 연출<br><br>
+          공포 표현에 민감하신 분은<br>플레이에 주의해 주세요.<br><br>
+          본 작품은 픽션이며 실제 인물·장소·단체와 관계없습니다.
+        </div>
+        <div class="w-foot">F / Enter 또는 클릭 — 확인</div>
+      </div>
+
+      <!-- 타이틀 -->
+      <div id="title" class="hidden">
+        <div class="t-sub">홍콩 괴이 텍스트 어드벤처 · 2인 전용</div>
+        <h1>九龍<br>異聞</h1>
+        <div class="t-kr">구룡이문 — 둘이서 살아남기</div>
+        <div id="t-menu"></div>
+        <div id="t-gallery" class="hidden"></div>
+        <div class="t-keys">
+          <span class="k1">P1</span> WASD · F
+          <span class="k2">P2</span> 방향키 · Enter
+        </div>
+      </div>
+
+      <!-- 캐릭터 만들기 -->
+      <div id="custom" class="hidden">
+        <div class="cc-tabs">
+          <button class="tab on" data-p="0">P1</button>
+          <button class="tab" data-p="1">P2</button>
+        </div>
+        <div id="cc-body"></div>
+        <div class="cc-btns">
+          <button id="cc-back">◀ 타이틀</button>
+          <button id="cc-start">시작 ▶</button>
+        </div>
+      </div>
+
+      <!-- 엔딩 -->
+      <div id="ending" class="hidden">
+        <div class="e-label"></div>
+        <div class="e-title"></div>
+        <div class="e-body"></div>
+        <div class="e-foot">F / Enter — 타이틀로</div>
       </div>
     </div>
 
-    <div id="title">
-      <div class="t-sub">홍콩 괴이 노벨 어드벤처 · 2인 전용</div>
-      <h1>九龍異聞</h1>
-      <div class="t-kr">구룡이문 — 둘이서 살아남기</div>
-      <div id="t-menu"></div>
-      <div id="t-gallery" class="hidden"></div>
-      <div class="t-keys">
-        <span class="k1">P1</span> W A S D 이동 · F 조사/결정
-        &nbsp;&nbsp;|&nbsp;&nbsp;
-        <span class="k2">P2</span> 방향키 이동 · Enter 조사/결정
-      </div>
-    </div>
-
-    <div id="ending" class="hidden">
-      <div class="e-label"></div>
-      <div class="e-title"></div>
-      <div class="e-body"></div>
-      <div class="e-foot">F / Enter — 타이틀로</div>
+    <div class="ph-keys">
+      <div class="softkey">확인</div>
+      <div class="dpad"><span>▲</span><span>◀ ● ▶</span><span>▼</span></div>
+      <div class="softkey">메뉴</div>
     </div>
   </div>
 
   <div id="controls">
-    <span class="k1">P1</span> WASD 이동 · F 조사/대화
-    &nbsp;|&nbsp;
-    <span class="k2">P2</span> 방향키 이동 · Enter 조사/대화
-    &nbsp;|&nbsp; 탐색 파트에선 표시된 한 사람만 움직입니다
+    <span class="k1">P1</span> WASD 이동 · F 확인 &nbsp;|&nbsp; <span class="k2">P2</span> 방향키 이동 · Enter 확인
   </div>
 </div>
 
