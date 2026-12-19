@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>九龍異聞 구룡이문 — 둘이서 살아남기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="wrap">
+  <div id="hud" class="hidden">
+    <div class="hud-l"><span id="hud-day"></span><span id="hud-time"></span></div>
+    <div class="hud-m">
+      <span>식량 <b id="hud-food"></b></span>
+      <span>동전 <b id="hud-coin"></b></span>
+      <span>신뢰 <b id="hud-trust"></b></span>
+      <span>명패 <b id="hud-tab"></b></span>
+      <span id="hud-items"></span>
+    </div>
+    <div class="hud-r">
+      <div class="cbar p1"><span>하진 침식</span><i><em id="cb0"></em></i><b id="cv0"></b></div>
+      <div class="cbar p2"><span>서우 침식</span><i><em id="cb1"></em></i><b id="cv1"></b></div>
+    </div>
+  </div>
+
+  <div id="stage">
+    <canvas id="game" width="960" height="720"></canvas>
+
+    <div id="dialog" class="hidden">
+      <div id="dlg-name"></div>
+      <div id="dlg-text"></div>
+      <div id="dlg-choices"></div>
+      <div id="dlg-next">▼</div>
+    </div>
+
+    <div id="toast"></div>
+
+    <div id="title">
+      <div class="t-sub">홍콩 괴이 생존 어드벤처 · 2인 전용</div>
+      <h1>九龍異聞</h1>
+      <div class="t-kr">구룡이문 — 둘이서 살아남기</div>
+      <div id="t-menu"></div>
+      <div id="t-gallery" class="hidden"></div>
+      <div class="t-keys">
+        <span class="k1">하진(P1)</span> W A S D 이동 · F 조사/결정
+        &nbsp;&nbsp;|&nbsp;&nbsp;
+        <span class="k2">서우(P2)</span> 방향키 이동 · Enter 조사/결정
+      </div>
+    </div>
+
+    <div id="ending" class="hidden">
+      <div class="e-label"></div>
+      <div class="e-title"></div>
+      <div class="e-body"></div>
+      <div class="e-foot">F / Enter — 타이틀로</div>
+    </div>
+  </div>
+
+  <div id="controls">
+    <span class="k1">하진(P1)</span> WASD 이동 · F 조사/대화
+    &nbsp;|&nbsp;
+    <span class="k2">서우(P2)</span> 방향키 이동 · Enter 조사/대화
+    &nbsp;|&nbsp; 한 명이 출구를 밟으면 둘 다 이동합니다
+  </div>
+</div>
+
+<script src="js/sprites.js"></script>
+<script src="js/story.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/engine.js"></script>
+</body>
+</html>
