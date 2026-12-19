@@ -214,7 +214,58 @@ document.addEventListener('keyup', (e) => {
   const k = st.indexOf(m[1]); if (k >= 0) st.splice(k, 1);
 });
 window.addEventListener('blur', () => { dirStack[0].length = 0; dirStack[1].length = 0; });
-$('panel').addEventListener('click', () => { if (dlg && dlg.isSay) dlg.input(0, 'act'); });
+$('panel').addEventListener('click', (e) => {
+  if (!dlg) return;
+  if (dlg.isSay) { dlg.input(0, 'act'); return; }
+  const o = e.target.closest && e.target.closest('.opt[data-k]');
+  if (o && dlg.tap) dlg.tap(+o.dataset.k, touchPlayer());
+});
+
+// ---------- 터치(모바일): 폰 키패드 / 화면 탭 ----------
+// 터치 입력은 「지금 고를 차례인 사람」에게 보낸다. 오른쪽 소프트키로 수동 전환 가능.
+let touchManual = null;
+function touchPlayer() {
+  if (dlg && dlg.joint) {
+    if (touchManual != null && !dlg.lock[touchManual]) return touchManual;
+    return dlg.lock[0] ? 1 : 0;
+  }
+  if (dlg && dlg.p != null) return dlg.p;
+  if (G.scene === 'explore' && G.ex && !dlg) return G.ex.active;
+  return 0;
+}
+function updateTouchLabel() {
+  const el = $('sk-who');
+  const who = (dlg && dlg.joint) ? touchPlayer() : null;
+  const t = who == null ? '메뉴' : `P${who + 1} 조작`;
+  if (el.textContent !== t) { el.textContent = t; el.className = 'softkey' + (who == null ? '' : who === 0 ? ' k1' : ' k2'); }
+}
+function touchPress(a) {
+  const p = touchPlayer();
+  if (a !== 'act') { const st = dirStack[p]; const k = st.indexOf(a); if (k >= 0) st.splice(k, 1); st.push(a); }
+  onPress(p, a);
+}
+function touchRelease(a) {
+  for (const st of dirStack) { const k = st.indexOf(a); if (k >= 0) st.splice(k, 1); }
+}
+document.querySelectorAll('[data-pad]').forEach((b) => {
+  const a = b.dataset.pad;
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.classList.add('on'); touchPress(a); });
+  const up = () => { b.classList.remove('on'); touchRelease(a); };
+  b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up);
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
+});
+$('sk-who').addEventListener('click', () => {
+  if (dlg && dlg.joint) touchManual = touchPlayer() === 0 ? 1 : 0;
+});
+// 화면 탭: 장 카드 넘기기 / 엔딩 넘기기
+$('chapter').addEventListener('click', () => { if (G.chapterWait) G.chapterWait(); });
+$('ending').addEventListener('click', () => { if (G.scene === 'ending') endingInput(0, 'act'); });
+$('t-menu').addEventListener('click', (e) => {
+  const d = e.target.closest('[data-k]');
+  if (!d || G.scene !== 'title') return;
+  T.idx = +d.dataset.k; titleInput(0, 'act');
+});
+$('t-gallery').addEventListener('click', () => { if (G.scene === 'title' && T.gallery) titleInput(0, 'act'); });
 $('warning').addEventListener('click', () => { if (G.scene === 'warning') closeWarning(); });
 
 function onPress(p, a) {
@@ -308,11 +359,13 @@ function choose(options, p, prompt) {
     const render = () => {
       D.choices.innerHTML =
         `<div class="ch-head" style="color:${PCOL[p]}">▶ ${esc(N(p))}의 선택${prompt ? ' — ' + esc(prompt) : ''}</div>` +
-        options.map((o, k) => `<div class="opt ${k === idx ? 'sel' : ''}"><span class="${p === 0 ? 'c1' : 'c2'}">${k === idx ? '▶' : ''}</span><span class="txt">${esc(o)}</span></div>`).join('');
+        options.map((o, k) => `<div data-k="${k}" class="opt ${k === idx ? 'sel' : ''}"><span class="${p === 0 ? 'c1' : 'c2'}">${k === idx ? '▶' : ''}</span><span class="txt">${esc(o)}</span></div>`).join('');
       scrollDown();
     };
     render();
     dlg = {
+      p,
+      tap(k) { idx = k; this.input(p, 'act'); },
       input(pi, a) {
         if (pi !== p) return;
         if (a === 'up') { idx = (idx + options.length - 1) % options.length; render(); }
@@ -329,18 +382,21 @@ function joint(options, prompt) {
   return new Promise((resolve) => {
     prepChoices();
     const idx = [0, 0], lock = [false, false];
+    touchManual = null;
     const render = () => {
       const st = (p) => (lock[p] ? '✔' : '…');
       D.choices.innerHTML =
         `<div class="ch-head">◆ 함께 선택${prompt ? ' — ' + esc(prompt) : ''}<br><span class="k1">${esc(N(0))}${st(0)}</span> <span class="k2">${esc(N(1))}${st(1)}</span></div>` +
         options.map((o, k) => {
           const a = idx[0] === k, b = idx[1] === k;
-          return `<div class="opt ${a && b ? 'both' : a || b ? 'sel' : ''}"><span class="c1">${a ? (lock[0] ? '✔' : '▶') : ''}</span><span class="txt">${esc(o)}</span><span class="c2">${b ? (lock[1] ? '✔' : '◀') : ''}</span></div>`;
+          return `<div data-k="${k}" class="opt ${a && b ? 'both' : a || b ? 'sel' : ''}"><span class="c1">${a ? (lock[0] ? '✔' : '▶') : ''}</span><span class="txt">${esc(o)}</span><span class="c2">${b ? (lock[1] ? '✔' : '◀') : ''}</span></div>`;
         }).join('');
       scrollDown();
     };
     render();
     dlg = {
+      joint: true, lock,
+      tap(k, p) { if (lock[p]) return; idx[p] = k; this.input(p, 'act'); },
       input(p, a) {
         if (lock[p]) return;
         if (a === 'up') idx[p] = (idx[p] + options.length - 1) % options.length;
@@ -368,13 +424,14 @@ function menu(options, head, text) {
     let idx = 0;
     const render = () => {
       D.choices.innerHTML = `<div class="ch-head">${esc(head || '무엇을 할까?')}</div>` +
-        options.map((o, k) => `<div class="opt ${k === idx ? 'sel' : ''} ${o.startsWith('◀') ? 'dim' : ''}"><span class="cm">${k === idx ? '▶' : ''}</span><span class="txt">${esc(o)}</span></div>`).join('');
+        options.map((o, k) => `<div data-k="${k}" class="opt ${k === idx ? 'sel' : ''} ${o.startsWith('◀') ? 'dim' : ''}"><span class="cm">${k === idx ? '▶' : ''}</span><span class="txt">${esc(o)}</span></div>`).join('');
       const sel = D.choices.querySelector('.opt.sel');
       if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: 'nearest' });
     };
     render();
     dlg = {
       menu: true,
+      tap(k) { idx = k; this.input(0, 'act'); },
       input(p, a) {
         if (a === 'up') { idx = (idx + options.length - 1) % options.length; render(); }
         else if (a === 'down') { idx = (idx + 1) % options.length; render(); }
@@ -631,6 +688,7 @@ function loop() {
   G.frame++;
   if (G.scene === 'novel' || G.scene === 'explore') update();
   render();
+  updateTouchLabel();
   requestAnimationFrame(loop);
 }
 
@@ -869,7 +927,7 @@ function renderTitle() {
   const cnt = ENDING_ORDER.filter((k) => seen[k]).length;
   $('t-menu').classList.toggle('hidden', T.gallery);
   $('t-gallery').classList.toggle('hidden', !T.gallery);
-  $('t-menu').innerHTML = T.items.map((it, k) => `<div class="${k === T.idx ? 'sel' : ''}">${it[0]}${it[1] === 'gallery' ? ` (${cnt}/${ENDING_ORDER.length})` : ''}</div>`).join('');
+  $('t-menu').innerHTML = T.items.map((it, k) => `<div data-k="${k}" class="${k === T.idx ? 'sel' : ''}">${it[0]}${it[1] === 'gallery' ? ` (${cnt}/${ENDING_ORDER.length})` : ''}</div>`).join('');
   $('t-gallery').innerHTML = '<h3>엔딩 목록</h3>' +
     ENDING_ORDER.map((k) => seen[k] ? `<div class="row">★ ${ENDING_NAMES[k]}</div>` : `<div class="row lock">☆ ？？？<br>　힌트: ${ENDING_HINTS[k]}</div>`).join('') +
     '<div class="hint">F / Enter — 돌아가기</div>';
@@ -1011,8 +1069,9 @@ function endingInput(p, a) {
 //  화면 크기 (세로형 핸드폰)
 // -------------------------------------------------------------
 function fit() {
-  const byH = (window.innerHeight - 60) / 1.95;   // 폰 전체 높이 ≈ 화면폭 × 1.95 (화면 3:4 + 스피커 + 키패드)
-  const w = Math.max(240, Math.min(480, window.innerWidth - 60, byH));
+  const narrow = window.innerWidth < 600;
+  const byH = (window.innerHeight - (narrow ? 34 : 60)) / 1.7;   // 폰 전체 높이 ≈ 화면폭 × 1.7 (화면 3:4 + 스피커 + 키패드)
+  const w = Math.max(200, Math.min(480, (window.innerWidth - (narrow ? 12 : 60)) / 1.08, byH));
   document.documentElement.style.setProperty('--stage-w', w + 'px');
   document.documentElement.style.setProperty('--u', (w / 100) + 'px');
 }

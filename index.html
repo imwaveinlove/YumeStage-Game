@@ -101,14 +101,20 @@
     </div>
 
     <div class="ph-keys">
-      <div class="softkey">확인</div>
-      <div class="dpad"><span>▲</span><span>◀ ● ▶</span><span>▼</span></div>
-      <div class="softkey">메뉴</div>
+      <button class="softkey" data-pad="act">확인</button>
+      <div class="dpad">
+        <button data-pad="up" class="d-up">▲</button>
+        <button data-pad="left" class="d-left">◀</button>
+        <button data-pad="act" class="d-mid">●</button>
+        <button data-pad="right" class="d-right">▶</button>
+        <button data-pad="down" class="d-down">▼</button>
+      </div>
+      <button class="softkey" id="sk-who">메뉴</button>
     </div>
   </div>
 
   <div id="controls">
-    <span class="k1">P1</span> WASD 이동 · F 확인 &nbsp;|&nbsp; <span class="k2">P2</span> 방향키 이동 · Enter 확인
+    <span class="kb"><span class="k1">P1</span> WASD 이동 · F 확인 &nbsp;|&nbsp; <span class="k2">P2</span> 방향키 이동 · Enter 확인<br></span><span class="mob">모바일: 폰 키패드 또는 선택지를 직접 탭</span>
   </div>
 </div>
 
