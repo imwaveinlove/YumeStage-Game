@@ -217,14 +217,6 @@ function getSprite(rowsKey, palKey, flip) {
   return (_sprCache[key] = c);
 }
 
-// 사람형 캐릭터: 방향별 스프라이트
-function getHumanSprite(palKey, dir) {
-  if (dir === 'up') return getSprite('hum_up', palKey, false);
-  if (dir === 'left') return getSprite('hum_side', palKey, true);
-  if (dir === 'right') return getSprite('hum_side', palKey, false);
-  return getSprite('hum_down', palKey, false);
-}
-
 // ---------------- 타일 ----------------
 function seeded(seed) {
   let s = (seed % 2147483647) || 1;
@@ -456,3 +448,180 @@ function getItemIcon(id) {
   }
   return (_itemCache[id] = c);
 }
+
+// =============================================================
+//  캐릭터 커스터마이징: 헤어스타일 / 색상 / 초상화
+// =============================================================
+const HAIR_STYLES = [
+  { id: 'short3', name: '숏컷 · 삼지창 앞머리' },
+  { id: 'short55', name: '숏컷 · 5:5 가르마' },
+  { id: 'back', name: '깐머리' },
+  { id: 'long', name: '장발' },
+  { id: 'twin', name: '양갈래' },
+  { id: 'braid', name: '땋은머리' },
+];
+const HAIR_COLORS = [['흑발', '#1a1a22'], ['갈색', '#5a3420'], ['금발', '#e0b850'], ['은발', '#c8c8d8'], ['적발', '#b03a2a'], ['청발', '#3a5ab0'], ['분홍', '#e888b0'], ['녹색', '#3a8a5a']];
+const EYE_COLORS = [['흑색', '#2a1a14'], ['갈색', '#8a5a28'], ['청색', '#3a7ae0'], ['녹색', '#3aa060'], ['적색', '#d03030'], ['보라', '#8a4ad0'], ['금색', '#e0b030'], ['회색', '#8a8a9a']];
+const CLOTH_COLORS = [['빨강', '#d04848'], ['파랑', '#4878d0'], ['검정', '#2a2a32'], ['흰색', '#e0e0e8'], ['초록', '#3a8a5a'], ['보라', '#7a4aa0'], ['노랑', '#d8b040'], ['분홍', '#e080a8']];
+
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1, 7), 16);
+  let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  const t = f < 0 ? 0 : 255, k = Math.abs(f);
+  r = Math.round(r + (t - r) * k); g = Math.round(g + (t - g) * k); b = Math.round(b + (t - b) * k);
+  return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+}
+
+// 맵 스프라이트(16x16)에 헤어스타일 반영
+function styleRows(dir, style) {
+  const base = SPR_ROWS[dir === 'up' ? 'hum_up' : dir === 'down' ? 'hum_down' : 'hum_side'].map((r) => r.split(''));
+  const set = (x, y, ch) => { if (x >= 0 && x < 16 && y >= 0 && y < 16) base[y][x] = ch; };
+  const col = (x, y0, y1, ch) => { for (let y = y0; y <= y1; y++) set(x, y, ch); };
+  if (!style) return base;
+  if (dir === 'down') {
+    const inner = { short3: 'hhshhshh', short55: 'hhhsshhh', back: 'hssssssh', long: 'hhhhhhhh', twin: 'hhhhhhhh', braid: 'hhhhhhhh' }[style];
+    for (let i = 0; i < 8; i++) set(4 + i, 5, inner[i]);
+    if (style === 'back') { const r4 = 'hhsssshh'; for (let i = 0; i < 8; i++) set(4 + i, 4, r4[i]); }
+    if (style === 'long') { col(3, 6, 11, 'h'); col(12, 6, 11, 'h'); col(2, 6, 11, 'k'); col(13, 6, 11, 'k'); }
+    if (style === 'twin') { col(1, 5, 10, 'h'); col(2, 5, 10, 'h'); col(13, 5, 10, 'h'); col(14, 5, 10, 'h'); col(0, 5, 10, 'k'); col(15, 5, 10, 'k'); set(2, 4, 'c'); set(13, 4, 'c'); }
+    if (style === 'braid') { for (let y = 8; y <= 13; y++) { set(12, y, y % 2 ? 'h' : 'k'); set(13, y, 'h'); } set(13, 14, 'c'); }
+  } else if (dir === 'up') {
+    if (style === 'long') { for (let y = 8; y <= 11; y++) for (let x = 4; x <= 11; x++) set(x, y, 'h'); col(3, 6, 11, 'h'); col(12, 6, 11, 'h'); }
+    if (style === 'twin') { col(1, 5, 10, 'h'); col(2, 5, 10, 'h'); col(13, 5, 10, 'h'); col(14, 5, 10, 'h'); col(0, 5, 10, 'k'); col(15, 5, 10, 'k'); set(2, 4, 'c'); set(13, 4, 'c'); }
+    if (style === 'braid') { for (let y = 8; y <= 13; y++) { set(7, y, 'h'); set(8, y, y % 2 ? 'h' : 'k'); } set(7, 14, 'c'); }
+  } else {
+    if (style === 'back') { set(10, 4, 's'); set(11, 4, 's'); }
+    if (style === 'short3') { set(9, 5, 'h'); set(11, 5, 'h'); }
+    if (style === 'long') { col(4, 8, 11, 'h'); col(3, 8, 11, 'k'); }
+    if (style === 'twin') { col(2, 5, 10, 'h'); col(3, 5, 10, 'h'); col(1, 5, 10, 'k'); set(3, 4, 'c'); }
+    if (style === 'braid') { for (let y = 8; y <= 13; y++) set(4, y, y % 2 ? 'h' : 'k'); set(4, 14, 'c'); }
+  }
+  return base;
+}
+
+function getHumanSprite(palKey, dir, style) {
+  const key = 'H|' + palKey + '|' + dir + '|' + (style || '');
+  if (_sprCache[key]) return _sprCache[key];
+  const rows = styleRows(dir, style), pal = PALS[palKey], flip = dir === 'left';
+  const c = makeCanvas(16, 16), g = c.getContext('2d');
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const ch = rows[y][x];
+    if (!ch || ch === '.' || !pal[ch]) continue;
+    g.fillStyle = pal[ch];
+    g.fillRect(flip ? 15 - x : x, y, 1, 1);
+  }
+  return (_sprCache[key] = c);
+}
+function clearSpriteCache(palPrefix) {
+  for (const k of Object.keys(_sprCache)) if (k.includes('|' + palPrefix + '|') || k.includes('|' + palPrefix + 'x|')) delete _sprCache[k];
+}
+
+// ---------------- 초상화 (32x32 도트, 노벨 파트용) ----------------
+const _ptCache = {};
+function buildPortrait(cfg) {
+  const W = 32, grid = new Array(W * W).fill(null);
+  const put = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < W) grid[y * W + x] = c; };
+  const at = (x, y) => (x >= 0 && y >= 0 && x < W && y < W ? grid[y * W + x] : null);
+  const ell = (x, y, cx, cy, rx, ry) => ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1;
+  const st = cfg.style || 'short3';
+  const H = cfg.hair, Hd = shade(H, -0.3), Hl = shade(H, 0.35);
+  const SK = cfg.skin || '#f0c8a0', SKd = shade(SK, -0.15);
+  const C = cfg.cloth, Cd = shade(C, -0.3);
+  const E = cfg.eye, Ed = shade(E, -0.35);
+
+  // 1) 뒷머리
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+    let on;
+    if (st === 'long') on = (ell(x, y, 16, 15, 10, 10.5) && y <= 21) || (y >= 15 && y <= 30 && ((x >= 5 && x <= 9) || (x >= 22 && x <= 26)));
+    else if (st === 'twin') on = (ell(x, y, 16, 14.5, 9.5, 9) && y <= 20) || ell(x, y, 4.5, 21.5, 3.2, 8) || ell(x, y, 27.5, 21.5, 3.2, 8);
+    else if (st === 'braid') {
+      on = ell(x, y, 16, 14.5, 9.5, 9) && y <= 20;
+      for (let k = 0; k < 4 && !on; k++) if (ell(x, y, 24.5, 19 + k * 3, 2.4, 2)) on = true;
+    } else on = ell(x, y, 16, 14.5, 9.2, 9) && y <= 19;
+    if (on) put(x, y, y > 22 ? Hd : H);
+  }
+  if (st === 'braid') for (let k = 0; k < 4; k++) put(23, 19 + k * 3, Hd);
+  // 2) 몸 / 목
+  for (let y = 24; y < W; y++) {
+    const half = Math.min(15.5, 5.5 + (y - 24) * 1.7);
+    for (let x = 0; x < W; x++) { const d = Math.abs(x + 0.5 - 16); if (d <= half) put(x, y, d > half - 2 ? Cd : C); }
+  }
+  for (let y = 21; y <= 24; y++) for (let x = 13; x <= 18; x++) put(x, y, SKd);
+  [[24, 13, 18], [25, 14, 17], [26, 15, 16]].forEach(([y, a, b]) => { for (let x = a; x <= b; x++) put(x, y, SKd); });
+  if (st === 'twin') { put(4, 13, C); put(5, 13, C); put(26, 13, C); put(27, 13, C); }
+  if (st === 'braid') { put(24, 29, C); put(25, 29, C); }
+  // 3) 얼굴
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) if (ell(x, y, 16, 15.5, 7, 7.8)) put(x, y, SK);
+  put(8, 16, SK); put(8, 17, SK); put(23, 16, SK); put(23, 17, SK);
+  if (!cfg.faceless) {
+    for (let x = 11; x <= 13; x++) put(x, 13, Hd);
+    for (let x = 18; x <= 20; x++) put(x, 13, Hd);
+    const lash = '#1a0e14';
+    for (const ex of [11, 18]) {
+      put(ex, 15, lash); put(ex + 1, 15, lash); put(ex + 2, 15, lash);
+      put(ex === 11 ? 10 : 21, 15, lash);
+      put(ex, 16, '#ffffff'); put(ex + 1, 16, E); put(ex + 2, 16, E);
+      put(ex, 17, Ed); put(ex + 1, 17, Ed); put(ex + 2, 17, Ed);
+    }
+    put(16, 18, SKd);
+    const M = cfg.mouth || '#b05a60';
+    put(15, 20, M); put(16, 20, M);
+    put(11, 19, '#f2a8a8'); put(20, 19, '#f2a8a8');
+  } else put(16, 18, SKd);
+  if (cfg.beard) for (let y = 19; y <= 24; y++) for (let x = 12; x <= 19; x++) if (ell(x, y, 16, 21.5, 3.8, 3)) put(x, y, '#dcdcdc');
+  // 4) 앞머리
+  const bottom = (x) => {
+    let b;
+    if (st === 'short3') { b = 10; for (const c of [11, 16, 20]) b = Math.max(b, Math.floor(14.5 - Math.abs(x - c) * 2)); }
+    else if (st === 'short55') b = Math.min(15, 9 + Math.floor(Math.abs(x + 0.5 - 16) * 0.85));
+    else if (st === 'back') b = (x <= 9 || x >= 22) ? 11 : 8;
+    else { b = 12; if (x === 12 || x === 19) b = 13; if (x === 15 || x === 16) b = 11; }
+    if (x >= 10 && x <= 21) b = Math.min(b, 14);
+    return b;
+  };
+  const side = { short3: 18, short55: 19, back: 14, long: 23, twin: 19, braid: 19 }[st];
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+    if (ell(x, y, 16, 13.2, 8.8, 7.6) && y <= bottom(x)) put(x, y, H);
+    if ((x === 8 || x === 9 || x === 22 || x === 23) && y >= 11 && y <= side) put(x, y, y > side - 2 ? Hd : H);
+  }
+  const hl = (x, y) => { if (at(x, y) === H) put(x, y, Hl); };
+  hl(12, 7); hl(13, 7); hl(14, 7); hl(11, 8); hl(19, 8); hl(20, 9);
+  if (st === 'short55') { put(15, 6, Hd); put(15, 7, Hd); put(16, 8, Hd); }
+  if (st === 'back') { for (const x of [11, 14, 17, 20]) { put(x, 6, Hd); put(x, 7, Hd); } }
+  // 5) 외곽선
+  const out = grid.slice();
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+    if (at(x, y)) continue;
+    if (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1)) out[y * W + x] = '#140a12';
+  }
+  const c = makeCanvas(W, W), g = c.getContext('2d');
+  for (let i = 0; i < out.length; i++) if (out[i]) { g.fillStyle = out[i]; g.fillRect(i % W, (i / W) | 0, 1, 1); }
+  return c;
+}
+function getPortrait(cfg, dim) {
+  const key = JSON.stringify(cfg) + (dim ? '|d' : '');
+  if (_ptCache[key]) return _ptCache[key];
+  let c = buildPortrait(cfg);
+  if (dim) {
+    const d = makeCanvas(32, 32), g = d.getContext('2d');
+    g.drawImage(c, 0, 0);
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = 'rgba(6,2,14,0.55)';
+    g.fillRect(0, 0, 32, 32);
+    c = d;
+  }
+  return (_ptCache[key] = c);
+}
+
+// NPC 초상화 정의 (사람형은 cfg, 괴이는 스프라이트 확대)
+const NPC_PT = {
+  hong:   { cfg: { style: 'long', hair: '#0a0a0a', eye: '#c01010', cloth: '#b01020', skin: '#f4e4e4', mouth: '#d01030' } },
+  aran:   { cfg: { style: 'long', hair: '#101010', eye: '#000000', cloth: '#ececea', skin: '#e4e8f0', mouth: '#8a8a9a' } },
+  doshi:  { cfg: { style: 'back', hair: '#d0d0d0', eye: '#2a1a0a', cloth: '#c89a30', skin: '#d8b088', beard: true } },
+  granny: { cfg: { style: 'back', hair: '#a8a8a8', eye: '#000', cloth: '#3a5a8a', skin: '#c8b8a8', faceless: true } },
+  paper:    { spr: 'paper', pal: 'paper' },
+  mahjong:  { spr: 'mahjong', pal: 'mahjong' },
+  mandu:    { spr: 'mandu', pal: 'mandu' },
+  gate:     { spr: 'gate', pal: 'gate' },
+  umbrella: { spr: 'umbrella', pal: 'umbrella' },
+};

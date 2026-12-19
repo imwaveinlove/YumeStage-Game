@@ -68,9 +68,9 @@ const MAPS = {
       { x: 10, y: 12, to: 'tunnel', arr: [[2, 7], [2, 6]] },
     ],
     npcs: [
-      { id: 'aran', x: 7, y: 3, spr: 'human', pal: 'aran', script: 'aran' },
+      { id: 'aran', x: 7, y: 3, spr: 'human', pal: 'aran', style: 'long', script: 'aran' },
       { id: 'paper', x: 4, y: 8, spr: 'paper', pal: 'paper', script: 'paper', float: true },
-      { id: 'doshi', x: 16, y: 11, spr: 'human', pal: 'doshi', script: 'doshi' },
+      { id: 'doshi', x: 16, y: 11, spr: 'human', pal: 'doshi', style: 'back', script: 'doshi' },
     ],
     coins: [{ x: 2, y: 12, v: 2 }, { x: 17, y: 1, v: 1 }, { x: 14, y: 7, v: 1 }],
     items: [],
@@ -102,7 +102,7 @@ const MAPS = {
     ],
     npcs: [
       { id: 'mandu', x: 3, y: 3, spr: 'mandu', pal: 'mandu', script: 'mandu' },
-      { id: 'granny', x: 10, y: 3, spr: 'human', pal: 'granny', script: 'granny' },
+      { id: 'granny', x: 10, y: 3, spr: 'human', pal: 'granny', style: 'back', script: 'granny' },
       { id: 'mahjong', x: 5, y: 8, spr: 'mahjong', pal: 'mahjong', script: 'mahjong' },
     ],
     coins: [{ x: 17, y: 13, v: 2 }, { x: 1, y: 1, v: 1 }, { x: 8, y: 12, v: 1 }],
@@ -137,11 +137,11 @@ const MAPS = {
       { x: 0, y: 6, to: 'alley', arr: [[18, 5], [18, 6]] },
     ],
     npcs: [
-      { id: 'hong', x: 11, y: 10, spr: 'human', pal: 'hong', script: 'hong' },
+      { id: 'hong', x: 11, y: 10, spr: 'human', pal: 'hong', style: 'long', script: 'hong' },
     ],
     coins: [{ x: 18, y: 2, v: 2 }, { x: 3, y: 8, v: 1 }],
     items: [
-      { id: 'hongTablet', x: 17, y: 4, icon: 'tablet', pick: 'pickHongTablet', cond: () => !S.tablets.hong },
+      { id: 'hongTablet', x: 17, y: 4, icon: 'tablet', pick: 'pickHongTablet', cond: () => !S.tablets.hong && G.ex && G.ex.openBack },
     ],
   },
 

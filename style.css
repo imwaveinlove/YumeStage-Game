@@ -217,3 +217,74 @@ html, body {
 #ending.e-lone .e-label, #ending.e-lone .e-title { color: #b8b8c8; }
 #ending.e-dead { background: rgba(30,0,4,0.94); }
 #ending.e-dead .e-label, #ending.e-dead .e-title { color: #ff3030; text-shadow: 0 0 18px #ff000088; }
+
+/* ---------- 목표 표시 ---------- */
+#objective {
+  position: absolute; top: 2%; left: 2%;
+  max-width: 70%;
+  background: rgba(8, 4, 14, 0.82);
+  border-left: 4px solid #ffd870;
+  padding: 4px 12px;
+  font-size: calc(var(--u) * 1.55);
+  color: #ffe8b0;
+  pointer-events: none;
+}
+#objective.urgent { border-left-color: #ff3050; color: #ffb0b8; animation: blink 1s infinite; }
+
+/* ---------- 장 제목 카드 ---------- */
+#chapter {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.88);
+  animation: fadein 0.6s;
+}
+#chapter .c-num { color: #ff6a8a; font-size: calc(var(--u) * 2.2); letter-spacing: 0.4em; margin-bottom: 10px; }
+#chapter .c-title { color: #fff; font-size: calc(var(--u) * 5); text-shadow: 0 0 20px #ff2a6a88; }
+
+/* ---------- 캐릭터 만들기 ---------- */
+#custom {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at center, #1a0814 0%, #050208 100%);
+  padding: 1.6% 2.5%;
+  display: flex; flex-direction: column; align-items: center;
+  font-size: calc(var(--u) * 1.5);
+}
+#custom h2 { color: #ff6a8a; font-weight: normal; font-size: calc(var(--u) * 2.6); margin-bottom: 1%; }
+#cc-cols { display: flex; gap: 3%; width: 100%; flex: 1; min-height: 0; }
+.cc {
+  flex: 1;
+  border: 2px solid #4a1a2e;
+  background: rgba(10,4,14,0.75);
+  padding: 1.2% 2%;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.cc.p1 { border-color: #7a2a3a; }
+.cc.p2 { border-color: #2a4a7a; }
+.cc-head { font-size: 0.9em; }
+.cc.p1 .cc-head { color: #ff7a7a; }
+.cc.p2 .cc-head { color: #7ab8ff; }
+.cc-prev { display: flex; align-items: flex-end; gap: 12px; }
+.cc-pt { width: calc(var(--u) * 13); height: calc(var(--u) * 13); image-rendering: pixelated; background: #1a1020; border: 1px solid #3a2a3a; }
+.cc-sp { width: calc(var(--u) * 16); height: calc(var(--u) * 4); image-rendering: pixelated; }
+.cc-name input {
+  font: inherit; width: 9em; margin-left: 6px;
+  background: #1a1020; color: #fff; border: 1px solid #6a3a5a; padding: 2px 6px;
+}
+.cc-lbl { color: #a898b8; font-size: 0.85em; margin-top: 2px; }
+.cc-styles { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+.cc button { font: inherit; cursor: pointer; }
+.st {
+  background: #1a1020; color: #c8b8d0; border: 1px solid #4a2a4a;
+  padding: 2px 4px; font-size: 0.85em !important;
+}
+.st.on { background: #4a1a3a; color: #fff; border-color: #ff6a8a; }
+.cc-sw { display: flex; gap: 5px; flex-wrap: wrap; }
+.sw { width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.6); border: 2px solid #2a1a2a; }
+.sw.on { border-color: #fff; box-shadow: 0 0 0 2px #ff6a8a; }
+.cc-btns { display: flex; gap: 20px; margin-top: 1.2%; }
+.cc-btns button {
+  font: inherit; font-size: calc(var(--u) * 1.9); cursor: pointer;
+  background: #2a0818; color: #ffd0dc; border: 2px solid #ff2a6a; padding: 4px 22px;
+}
+.cc-btns button:hover { background: #4a1028; }
+#cc-back { border-color: #6a4a5a; color: #a898a8; background: #140a12; }
