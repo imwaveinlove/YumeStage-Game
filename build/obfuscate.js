@@ -1,0 +1,52 @@
+// 리버스 엔지니어링을 어렵게 하는 난독화 빌드.
+//   - js/ 의 원본을 로드 순서대로 하나로 합쳐 난독화 → dist/app.min.js
+//   - dist/index.html 은 그 한 파일만 불러온다. style.css 는 그대로 복사.
+// 주의: 브라우저가 실행하려면 결국 코드를 해독하므로, 난독화는 "읽기 어렵게" 만들 뿐
+//       완전한 암호화(복원 불가)는 클라이언트 JS에서는 불가능하다.
+const fs = require('fs');
+const path = require('path');
+const JO = require('javascript-obfuscator');
+
+const ROOT = path.join(__dirname, '..');
+const DIST = path.join(ROOT, 'dist');
+const FILES = ['js/jj-sprite.js', 'js/sprites.js', 'js/story.js', 'js/maps.js', 'js/engine.js', 'js/idol.js'];
+
+fs.rmSync(DIST, { recursive: true, force: true });
+fs.mkdirSync(DIST, { recursive: true });
+
+// 로드 순서대로 이어 붙인다 (전역 이름은 그대로 두어야 파일 간 참조가 유지된다)
+const src = FILES.map((f) => `/* ${f} */\n` + fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n;\n');
+
+const out = JO.obfuscate(src, {
+  compact: true,
+  renameGlobals: false,          // 전역(say, NAMES, PALS, Story, JJ…)은 보존 — 파일 간 공유
+  identifierNamesGenerator: 'hexadecimal',
+  stringArray: true,
+  stringArrayEncoding: ['base64'],
+  stringArrayThreshold: 0.75,
+  stringArrayRotate: true,
+  stringArrayShuffle: true,
+  splitStrings: true,
+  splitStringsChunkLength: 8,
+  numbersToExpressions: true,
+  simplify: true,
+  selfDefending: true,
+  transformObjectKeys: true,
+  unicodeEscapeSequence: false,
+  // 캔버스 게임 루프 성능을 위해 무거운 변형은 끈다
+  controlFlowFlattening: false,
+  deadCodeInjection: false,
+}).getObfuscatedCode();
+
+fs.writeFileSync(path.join(DIST, 'app.min.js'), out);
+fs.copyFileSync(path.join(ROOT, 'style.css'), path.join(DIST, 'style.css'));
+
+// index.html: 여섯 개의 <script> 를 한 줄로 교체
+let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+html = html.replace(/<script src="js\/[^"]+"><\/script>\s*/g, '');
+html = html.replace('</body>', '<script src="app.min.js"></script>\n</body>');
+fs.writeFileSync(path.join(DIST, 'index.html'), html);
+
+const kb = (n) => (n / 1024).toFixed(0) + ' KB';
+console.log('dist/app.min.js', kb(out.length), '(원본', kb(src.length) + ')');
+console.log('dist/index.html, dist/style.css 복사 완료');

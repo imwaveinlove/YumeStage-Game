@@ -1,0 +1,13 @@
+{
+  "name": "yumestage-game",
+  "version": "1.0.0",
+  "description": "괴이가 사는 홍콩 슬럼 흑룡성채에서 두 사람이 함께 살아남는 PC·모바일 웹 텍스트 선택 어드벤처",
+  "private": true,
+  "scripts": {
+    "build": "node build/obfuscate.js"
+  },
+  "devDependencies": {
+    "javascript-obfuscator": "^5.12.1"
+  },
+  "license": "ISC"
+}

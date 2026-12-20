@@ -493,7 +493,7 @@ async function idolStory() {
   await say('MC 하루', '여러분, 안녕하세요! 듀오 서바이벌 「드림 스테이지」, 지금 시작합니다!');
   await say('MC 하루', '오늘 밤, 단 한 팀만이 우승 트로피를 들어 올립니다. 예선, 준결승, 그리고 결승!');
   await narr(`무대 뒤편. ${J(A, '과', '와')} ${J(B, '은', '는')} 서로의 손이 차갑다는 걸 알아차렸다.`);
-  await say(A, `${V(B)}, 떨려?`);
+  await say(A, `${addr(0, 1)}, 떨려?`);
   await say(B, '…조금. 너는?');
   await say(A, '나도. 그래도 둘이니까 괜찮아.');
   await narr('【안내】 라운드마다 대기실에서 준비하고, 두 사람의 의견을 각각 골라 콘셉트를 정한 뒤 무대에 섭니다.\n무대는 리듬 게임입니다. 화살표가 선에 닿을 때 같은 방향 버튼을 누르세요.\n화살표 색은 그 소절을 부르는 사람, 금색은 둘이 함께 부르는 듀엣입니다.');
@@ -561,8 +561,8 @@ async function idolRound(k) {
   scene('stage', { dusk: true });
   I.mc = true;
   await say('MC 하루', `이어서 「${I.unit}」! 곡은 「${SONGS[k].title}」, 콘셉트는 「${concept}」입니다!`);
-  await say(A, `${V(B)}, 가자.`);
-  await say(B, '응. 끝까지 같이.');
+  await say(A, pq(0, 'idolStart') || `${addr(0, 1)}, 가자.`);
+  await say(B, pq(1, 'idolStart') || '응. 끝까지 같이.');
   I.mc = false;
   const res = await rhythm(SONGS[k]);
   I.mc = true;
@@ -584,13 +584,14 @@ async function idolRound(k) {
   const win = score > rivalScore || (score === rivalScore && S.trust >= 50);
   if (!win) {
     await narr(`${rivalScore} 대 ${score}. 「${R.rivalName}」의 이름이 불렸다.`);
-    await say(B, '…미안. 내가 좀 더 잘했으면.');
-    await say(A, '아니야. 우리 둘 다 최선을 다했어.');
+    await say(B, pq(1, 'lose') || '…미안. 내가 좀 더 잘했으면.');
+    await say(A, pq(0, 'lose') || '아니야. 우리 둘 다 최선을 다했어.');
     setEnding(k === 2 ? 'idol_runner' : 'idol_out', { round: k, score, rival: R.rivalName });
     return false;
   }
   await say('MC 하루', `${score} 대 ${rivalScore}! 다음 라운드 진출 팀은… 「${I.unit}」!`);
   await narr('관객석의 응원봉이 일제히 둘의 색으로 바뀌었다.');
+  await persona(0, 'win');
   if (k === 0) await afterRound1();
   else if (k === 1) await afterRound2();
   else {

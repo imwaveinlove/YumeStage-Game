@@ -88,7 +88,8 @@ async function prologue() {
   await narr(`홍콩 여행 셋째 날 밤.\n${J(A, '과', '와')} ${J(B, '은', '는')} 지도에도 없는 골목으로 들어섰다.`);
   await narr('붉은 네온이 깜빡이고, 어디선가 둘의 이름을 부르는 목소리가 들렸다.');
   await narr('……정신을 차렸을 때, 둘은 낯선 방의 바닥에 쓰러져 있었다.');
-  await say(A, `${V(B)}! 괜찮아?`);
+  await say(A, pq(0, 'wake') || `${addr(0, 1)}! 괜찮아?`);
+  await persona(1, 'shy' === (CUST[1] && CUST[1].persona) ? 'scare' : 'relief');
   await say(B, '으… 응. 여기 어디야?');
   await say(A, '모르겠어. 분명 침사추이 뒷골목이었는데…');
   await narr('곰팡이 핀 벽. 나란히 놓인 침대 두 개. 창밖에서 붉은 빛이 새어 들어온다.');
@@ -222,6 +223,92 @@ async function room302() {
 }
 
 // -------------------------------------------------------------
+//  방탈출 — 304호 창고 (불을 켜고 단서를 모아 셔터 암호 풀기)
+//  암호 유도: 병 라벨(빨7 파1 노4 검9) + 물의 양 순서(파>노>빨>검) → 1 4 7 9
+// -------------------------------------------------------------
+async function room304() {
+  const A = N(0), B = N(1);
+  const F = S.flags;
+  if (!S.items.lighter) S.items.lighter = true;   // 라이터가 없으면 들려 준다
+  scene('room', { dusk: true });
+  await narr('야시장으로 가는 길목. 좁은 계단을 내려서자 등 뒤에서 철문이 쾅 닫혔다.\n문패엔 「304」. ……먼저 갇혔다던 그 방이다.');
+  await say(B, '불부터 켜자. 아무것도 안 보여.');
+  await persona(0, 'think');
+  await narr('【방탈출】 방을 걸어 다니며 조사합니다. 먼저 등잔에 불을 붙이고, 단서를 모아 셔터의 4자리 암호를 푸세요.');
+  await explore({
+    map: 'room', arr: [[8, 7], [10, 7]], active: 0, dir: 'down', resetCoins: false,
+    goal: '등잔에 불을 붙이고 · 셔터의 4자리 암호를 풀어 나가자',
+    done: () => F.room304Open,
+    exitRule: () => (F.room304Open ? 'end' : '셔터가 내려와 있다. 손잡이 옆 4자리 자물쇠를 풀어야 한다.'),
+    spots: [
+      {
+        name: '등잔', at: [[14, 5], [14, 6]],
+        look: async () => {
+          if (F.lampLit) { await narr('심지가 타오르며 방을 노랗게 밝힌다.'); return; }
+          await narr('벽에 걸린 낡은 기름 등잔. 심지가 아직 마르지 않았다.');
+          const c = await menu(['라이터로 불을 붙인다', '그만둔다'], '등잔');
+          if (c !== 0) return;
+          F.lampLit = true;
+          await narr('치익— 심지에 불이 옮겨붙었다.\n어둠이 물러나며, 선반과 벽의 물건들이 드러난다.');
+          await persona(1, 'relief');
+        },
+        use: async (id) => {
+          if (id !== 'lighter' || F.lampLit) return false;
+          F.lampLit = true;
+          await narr('라이터로 등잔에 불을 붙였다. 방이 노랗게 밝아진다.');
+          return true;
+        },
+      },
+      {
+        name: '선반의 병 네 개', at: [[5, 5], [6, 5]],
+        look: async () => {
+          if (!F.lampLit) { await narr('너무 어두워 손끝에 유리병이 만져질 뿐이다. 불이 필요하다.'); return; }
+          await narr('나란히 놓인 유리병 네 개. 라벨에 숫자가 적혀 있다.\n빨강 「7」 · 파랑 「1」 · 노랑 「4」 · 검정 「9」');
+          await narr('담긴 물의 양이 저마다 다르다.\n파랑은 가득, 노랑은 반쯤, 빨강은 바닥에 조금, 검정은 텅 비었다.');
+          if (!F.jarSeen) { F.jarSeen = true; await persona(0, 'think'); }
+        },
+      },
+      {
+        name: '벽에 붙은 쪽지', at: [[7, 4], [8, 4], [9, 4], [10, 4], [11, 4], [12, 4]],
+        look: async () => {
+          if (!F.lampLit) { await narr('벽에 종이 한 장이 붙어 있는 것 같지만, 어두워 읽을 수 없다.'); return; }
+          F.noteSeen = true;
+          await narr('304호 손님이 남긴 쪽지.\n「나가는 번호는 병에 있다.」');
+          await narr('「물이 많은 병부터 차례로. 마른 병은 맨 뒤로.」\n「라벨의 숫자를 그 순서로 늘어놓아라.」');
+          await say(B, '물이 많은 순서… 파랑, 노랑, 빨강, 검정.');
+          await say(A, '라벨대로면… 1, 4, 7, 9.');
+        },
+      },
+      {
+        name: '셔터', at: [[9, 10], [10, 10]],
+        look: async () => {
+          await narr('녹슨 철제 셔터. 손잡이 옆에 4자리 번호 자물쇠가 달려 있다.');
+          const c = await menu(['번호를 맞춰 본다', '그만둔다'], '셔터 자물쇠');
+          if (c !== 0) return;
+          const code = await dial(4, '4자리 번호를 맞춘다');
+          if (code === '1479') {
+            F.room304Open = true;
+            await narr('철컹— 자물쇠가 떨어지고, 셔터가 드르륵 말려 올라갔다.');
+            await persona(1, 'win');
+            return;
+          }
+          F.room304Fail = (F.room304Fail || 0) + 1;
+          addCorr(0, 2); addCorr(1, 2);
+          await narr('삐— 번호가 틀렸다. 셔터 안쪽에서 누군가 긁는 소리가 났다. (둘 다 침식 +2)');
+          if (F.room304Fail >= 2) {
+            if (!F.jarSeen) await say(B, '…선반의 병부터 봐야 할 것 같아. 숫자가 적혀 있었어.');
+            else await say(B, '물이 많은 병부터야. 파랑·노랑·빨강·검정 순서로 라벨 숫자를 읽어.');
+          }
+        },
+      },
+    ],
+  });
+  if (G.pendingEnding) return;
+  await narr('셔터 너머로 야시장의 붉은 불빛이 쏟아져 들어왔다.');
+  await persona(0, 'relief');
+}
+
+// -------------------------------------------------------------
 //  제1장 — 흑룡가 (탐색: P1)
 // -------------------------------------------------------------
 const BLOCK1 = {
@@ -237,7 +324,7 @@ async function chapter1() {
   await chapter('제1장', '흑룡가');
   await narr('302호를 나서자 좁은 골목이 펼쳐졌다. 빨래와 전선이 하늘을 가리고, 홍등은 낮인데도 켜져 있다.');
   await narr('신문 더미가 혼자 바스락거린다. 구석엔 맨발의 아이가, 안쪽엔 노란 도포의 노인이 보인다.');
-  await say(B, `${V(A)}, 네가 앞장서. 난 바로 뒤에 붙어 있을게.`);
+  await say(B, `${addr(1, 0)}, 네가 앞장서. 난 바로 뒤에 붙어 있을게.`);
   await narr(`【탐색 파트】 ${J(A, '이', '가')} 직접 걸어 다닙니다. \n${J(B, '은', '는')} 뒤를 따라옵니다.`);
   await explore({
     map: 'alley', arr: [[10, 1], [11, 1]], active: 0,
@@ -257,11 +344,14 @@ async function chapter1() {
 // -------------------------------------------------------------
 async function chapter2() {
   const A = N(0), B = N(1);
+  await room304();
+  if (G.pendingEnding) return;
   scene('market', { dusk: true });
   await chapter('제2장', '야시장');
   await narr('해가 기울자 시장에 하나둘 불이 켜졌다.\n좌판 너머의 상인들은… 대부분 사람의 모양을 하고 있지 않았다.');
   await say(B, '…눈 마주치지 마. 그냥 지나가자.');
   await narr('김이 피어오르는 찜기 머리의 괴이가 둘 앞을 막아섰다.');
+  await persona(0, 'scare');
   await kaii('만두 괴이', '◉◉ ♨♨♨ ▣! ◇ → 二', '만두! 갓 찐 만두! 처음 온 손님에겐 공짜야!');
   await narr('내민 만두에서 이상하게 달큰한 냄새가 난다.');
   const [a, b] = await joint(['받아 먹는다', '거절한다'], '만두를 먹을까?');
@@ -271,7 +361,7 @@ async function chapter2() {
   } else if (a === 0 || b === 0) {
     const e = a === 0 ? 0 : 1;
     await narr(`${N(e)}만 만두를 받아 삼켰다.`);
-    await say(N(1 - e), `야, ${V(N(e))}! 그걸 왜 먹어!`);
+    await say(N(1 - e), `${addr(1 - e, e)}! 그걸 왜 먹어!`);
     addCorr(e, 8); addTrust(-3);
     await narr(`(${N(e)} 침식 +8, 신뢰 -3)`);
   } else if (a === 1) {
@@ -284,7 +374,7 @@ async function chapter2() {
   addCorr(0, -5); addCorr(1, -5);
   await narr('따뜻한 주먹밥. 평범한 밥 냄새에 눈물이 날 것 같다. (둘 다 침식 -5)');
   await say('얼굴 없는 할머니', '너희 둘, 서로 얼굴 자주 봐 둬. 여기선 얼굴부터 잊어버리거든.');
-  await say(A, `${V(B)}, 이번엔 네가 앞장서 줄래? 나 좀… 어지러워.`);
+  await say(A, `${addr(0, 1)}, 이번엔 네가 앞장서 줄래? 나 좀… 어지러워.`);
   await say(B, '알았어. 내 뒤에 꼭 붙어.');
   await narr(`【탐색 파트】 ${J(B, '이', '가')} 걸어 다닙니다. ${J(A, '은', '는')} 뒤를 따라옵니다.`);
   await explore({

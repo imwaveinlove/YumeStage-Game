@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>九龍異聞 구룡이문 — 둘이서 살아남기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="wrap">
+  <div id="phone">
+    <div class="ph-top"><span class="ph-speaker"></span></div>
+
+    <div id="stage">
+      <!-- 상태 표시줄 -->
+      <div id="status">
+        <div class="st-row">
+          <span class="st-sig">▂▄▆█</span>
+          <span id="st-ch">九龍異聞</span>
+          <span class="st-bat">▮▮▮</span>
+        </div>
+        <div class="st-row st-hud hidden" id="hud">
+          <span>♥<b id="hud-trust"></b></span>
+          <span>¤<b id="hud-coin"></b></span>
+          <span>명패<b id="hud-tab"></b></span>
+          <span class="cbar p1"><span id="cn0"></span><i><em id="cb0"></em></i></span>
+          <span class="cbar p2"><span id="cn1"></span><i><em id="cb1"></em></i></span>
+        </div>
+        <div class="st-row st-hud hidden" id="hud-idol"></div>
+      </div>
+
+      <!-- 그림 영역 -->
+      <div id="view">
+        <canvas id="game" width="720" height="528"></canvas>
+        <div id="toast"></div>
+        <div id="place"></div>
+        <button id="btn-look" class="hidden" type="button" aria-label="게임 중 외모 바꾸기">외모</button>
+      </div>
+
+      <!-- 텍스트 / 메뉴 영역 -->
+      <div id="panel">
+        <div id="dialog" class="hidden">
+          <div id="dlg-face" class="hidden" aria-hidden="true"><img alt=""><canvas width="24" height="30"></canvas></div>
+          <div id="dlg-name"></div>
+          <div id="dlg-text"></div>
+          <div id="dlg-choices"></div>
+          <div id="dlg-next">▼</div>
+        </div>
+        <div id="idle"></div>
+      </div>
+
+      <!-- 장 카드 -->
+      <div id="chapter" class="hidden"><div class="c-num"></div><div class="c-title"></div></div>
+
+      <!-- 주의 문구 -->
+      <div id="warning">
+        <div class="w-icon">⚠</div>
+        <div class="w-title">주의</div>
+        <div class="w-body">
+          이 게임에는 <b>공포 요소</b>가 포함되어 있습니다.<br><br>
+          · 괴이(귀신·요괴)와 기괴한 묘사<br>
+          · 신체 변이, 죽음과 관련된 표현<br>
+          · 불안감을 주는 분위기와 화면 연출<br><br>
+          공포 표현에 민감하신 분은<br>플레이에 주의해 주세요.<br><br>
+          본 작품은 픽션이며 실제 인물·장소·단체와 관계없습니다.
+        </div>
+        <div class="w-foot">F / Enter 또는 클릭 — 확인</div>
+      </div>
+
+      <!-- 타이틀 -->
+      <div id="title" class="hidden">
+        <div class="t-sub">홍콩 괴이 텍스트 어드벤처 · 두 사람의 이야기</div>
+        <h1>九龍<br>異聞</h1>
+        <div class="t-kr">구룡이문 — 둘이서 살아남기</div>
+        <div id="t-menu"></div>
+        <div id="t-gallery" class="hidden"></div>
+        <div class="t-keys">
+          방향키·WASD 이동 · Enter·F 확인
+        </div>
+      </div>
+
+      <!-- 캐릭터 만들기 -->
+      <div id="custom" class="hidden">
+        <div class="cc-tabs">
+          <button class="tab on" data-p="0">P1</button>
+          <button class="tab" data-p="1">P2</button>
+        </div>
+        <div id="cc-body"></div>
+        <div class="cc-btns">
+          <button id="cc-back">◀ 타이틀</button>
+          <button id="cc-start">시작 ▶</button>
+        </div>
+      </div>
+
+      <!-- 엔딩 -->
+      <div id="ending" class="hidden">
+        <div class="e-label"></div>
+        <div class="e-title"></div>
+        <div class="e-body"></div>
+        <div class="e-fates"></div>
+        <div class="e-foot">
+          <button id="e-save">엔딩 이미지 만들기</button>
+          <button id="e-title">타이틀로</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ph-keys" id="keys">
+      <div class="kp kp-move">
+        <div class="dpad" aria-label="이동">
+          <button data-pad="up" class="d-up" aria-label="위">▲</button>
+          <button data-pad="left" class="d-left" aria-label="왼쪽">◀</button>
+          <button data-pad="right" class="d-right" aria-label="오른쪽">▶</button>
+          <button data-pad="down" class="d-down" aria-label="아래">▼</button>
+        </div>
+        <div class="k-movecol">
+          <p class="k-who-move" id="k-who-move"></p>
+          <button class="kround" data-pad="act" id="k-act">조사</button>
+        </div>
+      </div>
+      <div class="kp kp-rhythm" aria-label="리듬 버튼">
+        <div class="rp"><button data-rp="left" aria-label="왼쪽">◀</button><button data-rp="down" aria-label="아래">▼</button><button data-rp="up" aria-label="위">▲</button><button data-rp="right" aria-label="오른쪽">▶</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="controls">
+    방향키 또는 WASD 이동 &nbsp;·&nbsp; Enter, F, Space 확인 &nbsp;·&nbsp; Esc 외모
+  </div>
+</div>
+
+<div id="shot" class="modal hidden" role="dialog" aria-label="엔딩 이미지">
+  <div class="shot-box">
+    <img id="shot-img" alt="엔딩 이미지 미리보기">
+    <p class="shot-tip">휴대폰에서는 이미지를 길게 눌러 사진에 저장할 수도 있어요.</p>
+    <div class="m-btns">
+      <button id="shot-close" class="ghost">닫기</button>
+      <button id="shot-share" class="hidden">공유</button>
+      <button id="shot-dl">PNG 저장</button>
+    </div>
+  </div>
+</div>
+
+<div id="crop" class="modal hidden" role="dialog" aria-label="사진 위치 조정">
+  <div class="crop-box">
+    <p class="crop-title" id="crop-title">대화창에 나올 얼굴 위치를 맞춰 주세요</p>
+    <div class="crop-frame" id="crop-frame"><img id="crop-img" alt="" draggable="false"></div>
+    <p class="crop-tip">끌어서 옮기고, 두 손가락이나 아래 막대로 크기를 바꿔요.</p>
+    <label class="crop-zoom">작게<input type="range" id="crop-zoom" min="1" max="4" step="0.01" value="1">크게</label>
+    <div class="m-btns">
+      <button id="crop-cancel" class="ghost">취소</button>
+      <button id="crop-ok">이 위치로 저장</button>
+    </div>
+  </div>
+</div>
+<input type="file" id="photo-file" accept="image/*" hidden>
+
+<script src="app.min.js"></script>
+</body>
+</html>
