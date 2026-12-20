@@ -39,7 +39,7 @@ const SCENE_POS = {
   alley: [[9, 3, 'down'], [11, 3, 'down']],
   market: [[8, 6, 'up'], [10, 6, 'up']],
   teahouse: [[10, 7, 'down'], [12, 7, 'down']],
-  rooftop: [[9, 7, 'up'], [10, 7, 'up']],
+  rooftop: [[8, 7, 'up'], [10, 7, 'up']],
   tunnel: [[13, 7, 'right'], [13, 6, 'right']],
 };
 
@@ -56,6 +56,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const NEVER = () => new Promise(() => {});
+const IS_TOUCH = window.matchMedia && matchMedia('(pointer: coarse)').matches;
 
 // -------------------------------------------------------------
 //  상태
@@ -85,7 +86,7 @@ function applyCust() {
   }
   if (NAMES[0] === NAMES[1]) { NAMES[1] += '2'; CUST[1].name = NAMES[1]; }
   NAMES.forEach((n, i) => { NPC_COL[n] = PCOL[i]; });
-  try { localStorage.setItem(CUST_KEY, JSON.stringify(CUST)); } catch (e) { /* */ }
+  saveCust();
 }
 
 // -------------------------------------------------------------
@@ -233,11 +234,43 @@ function touchPlayer() {
   if (G.scene === 'explore' && G.ex && !dlg) return G.ex.active;
   return 0;
 }
-function updateTouchLabel() {
-  const el = $('sk-who');
-  const who = (dlg && dlg.joint) ? touchPlayer() : null;
-  const t = who == null ? '메뉴' : `P${who + 1} 조작`;
-  if (el.textContent !== t) { el.textContent = t; el.className = 'softkey' + (who == null ? '' : who === 0 ? ' k1' : ' k2'); }
+// 폰 키패드는 상황에 맞는 버튼만 보여 준다 (대사: 다음 / 선택지: 안내 / 이동·자물쇠: 방향키)
+function keyMode() {
+  if (G.scene === 'warning') return ['next', '확인'];
+  if (G.scene === 'title') return ['choice', '메뉴를 눌러 고르세요'];
+  if (G.scene === 'custom' || G.scene === 'ending') return ['none'];
+  if (G.chapterWait) return ['next', '다음'];
+  if (dlg) {
+    if (dlg.isSay) return ['next', '다음'];
+    if (dlg.dial) return ['move', '결정'];
+    if (dlg.wait) return ['choice', '…'];
+    if (dlg.joint) return ['choice', `${N(touchPlayer())}의 차례예요. 선택지를 누르세요`, true];
+    if (dlg.p != null) return ['choice', `${N(dlg.p)}만 고를 수 있어요`];
+    return ['choice', '선택지를 눌러 고르세요'];
+  }
+  if (G.scene === 'explore' && G.ex && !G.busy) return ['move', '조사'];
+  return ['none'];
+}
+let lastKeyMode = '';
+function updateKeys() {
+  const [mode, label, who] = keyMode();
+  const sig = mode + '|' + label + '|' + (who ? touchPlayer() : '');
+  if (sig === lastKeyMode) return;
+  lastKeyMode = sig;
+  const ph = $('phone');
+  ph.dataset.mode = mode;
+  if (mode === 'next') $('k-next').textContent = label + (label === '다음' ? ' ▼' : '');
+  if (mode === 'choice') {
+    $('k-hint').textContent = label;
+    $('k-who').classList.toggle('hidden', !who);
+    if (who) $('k-who').querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.who === touchPlayer()));
+  }
+  if (mode === 'move') {
+    $('k-act').textContent = label;
+    const wm = $('k-who-move');
+    if (G.scene === 'explore' && G.ex && !dlg) { wm.textContent = `${N(G.ex.active)} 조작 중`; wm.className = 'k-who-move ' + (G.ex.active ? 'k2' : 'k1'); }
+    else { wm.textContent = '▲▼ 숫자, ◀▶ 자리'; wm.className = 'k-who-move'; }
+  }
 }
 function touchPress(a) {
   const p = touchPlayer();
@@ -254,12 +287,13 @@ document.querySelectorAll('[data-pad]').forEach((b) => {
   b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up);
   b.addEventListener('contextmenu', (e) => e.preventDefault());
 });
-$('sk-who').addEventListener('click', () => {
-  if (dlg && dlg.joint) touchManual = touchPlayer() === 0 ? 1 : 0;
+$('k-who').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-who]');
+  if (b && dlg && dlg.joint && !dlg.lock[+b.dataset.who]) touchManual = +b.dataset.who;
 });
 // 화면 탭: 장 카드 넘기기 / 엔딩 넘기기
 $('chapter').addEventListener('click', () => { if (G.chapterWait) G.chapterWait(); });
-$('ending').addEventListener('click', () => { if (G.scene === 'ending') endingInput(0, 'act'); });
+$('ending').addEventListener('click', (e) => { if (G.scene === 'ending' && !E.ready && !e.target.closest('button')) endingInput(0, 'act'); });
 $('t-menu').addEventListener('click', (e) => {
   const d = e.target.closest('[data-k]');
   if (!d || G.scene !== 'title') return;
@@ -286,6 +320,7 @@ let dlg = null;
 function showDialog() { D.box.classList.remove('hidden'); $('idle').classList.add('hidden'); }
 function hideDialog() {
   D.box.classList.add('hidden'); D.choices.innerHTML = ''; dlg = null; G.speaker = null;
+  showPortrait(null);
   $('idle').classList.remove('hidden');
   updateIdle();
 }
@@ -294,6 +329,38 @@ function setSpeaker(name) {
   const pi = NAMES.indexOf(name);
   if (pi >= 0) G.speaker = { player: pi };
   else if (NPC_ID_OF[name]) G.speaker = { npc: NPC_ID_OF[name] };
+  showPortrait(pi >= 0 ? pi : null);
+}
+
+// 노벨식 얼굴 표시: 말하는 플레이어의 사진(없으면 도트 얼굴)을 그림 위에 띄운다. P1은 왼쪽, P2는 오른쪽
+function drawPixelFace(cv, i) {
+  const g = cv.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  g.clearRect(0, 0, cv.width, cv.height);
+  const pal = 'c' + i + (S && S.corr[i] >= 50 ? 'x' : '');
+  const spr = getHumanSprite(pal, 'down', CUST[i].style);
+  // 머리와 어깨만 보이게 (가로 20 x 세로 25 비율 4:5)
+  const k = cv.width / 20;
+  g.drawImage(spr, 0, 0, 20, 20, 0, 5 * k, 20 * k, 20 * k);
+}
+function showPortrait(pi) {
+  for (let i = 0; i < 2; i++) {
+    const el = $('pt' + i);
+    if (pi !== i) { el.classList.add('hidden'); el.classList.remove('in'); continue; }
+    const img = el.querySelector('img'), cvs = el.querySelector('canvas');
+    const photo = CUST[i].photo;
+    img.classList.toggle('hidden', !photo);
+    cvs.classList.toggle('hidden', !!photo);
+    if (photo) { if (img.getAttribute('src') !== photo) img.src = photo; }
+    else drawPixelFace(cvs, i);
+    el.querySelector('figcaption').textContent = N(i);
+    el.classList.toggle('corrupt', !!(S && S.corr[i] >= 50));
+    if (el.classList.contains('hidden')) {
+      el.classList.remove('hidden');
+      void el.offsetWidth;
+    }
+    el.classList.add('in');
+  }
 }
 function setHead(name, kaii) {
   D.name.textContent = name || '';
@@ -417,7 +484,7 @@ function menu(options, head, text) {
   if (G.pendingEnding) return NEVER();
   return new Promise((resolve) => {
     showDialog();
-    G.speaker = null;
+    G.speaker = null; showPortrait(null);
     setHead('', false);
     D.next.style.visibility = 'hidden';
     D.text.textContent = text || '';
@@ -446,7 +513,7 @@ function dial(n, head) {
   if (G.pendingEnding) return NEVER();
   return new Promise((resolve) => {
     showDialog();
-    G.speaker = null;
+    G.speaker = null; showPortrait(null);
     setHead('', false);
     D.next.style.visibility = 'hidden';
     D.text.textContent = '';
@@ -688,7 +755,7 @@ function loop() {
   G.frame++;
   if (G.scene === 'novel' || G.scene === 'explore') update();
   render();
-  updateTouchLabel();
+  updateKeys();
   requestAnimationFrame(loop);
 }
 
@@ -756,19 +823,19 @@ function render() {
   if (S) {
     for (const n of visibleNpcs()) {
       const oy = n.float || n.spr === 'umbrella' || n.spr === 'gate' ? Math.round(Math.sin(G.frame / 18 + n.x) * 1.5) : 0;
-      ents.push({ y: n.y * TS, draw: () => g.drawImage(n.spr === 'human' ? getHumanSprite(n.pal, 'down', n.style) : getSprite(n.spr, n.pal, false), n.x * TS, n.y * TS - 2 + oy) });
-      if (G.speaker && G.speaker.npc === n.id) bubbles.push([n.x * TS + 8, n.y * TS - 4]);
+      ents.push({ y: n.y * TS, draw: () => { if (n.spr === 'human') g.drawImage(getHumanSprite(n.pal, 'down', n.style), n.x * TS - 2, n.y * TS - 7); else g.drawImage(getSprite(n.spr, n.pal, false), n.x * TS, n.y * TS - 2 + oy); } });
+      if (G.speaker && G.speaker.npc === n.id) bubbles.push([n.x * TS + 8, n.y * TS - (n.spr === 'human' ? 8 : 4)]);
     }
     if (exploring) {
       const party = [leader(), follower()].filter(Boolean);
       for (const pl of party) {
         ents.push({ y: pl.fy + (pl === leader() ? 0.5 : 0), draw: () => drawChibi(g, pl.i, pl.fx, pl.fy, pl.dir, pl.moving ? pl.anim : 0, pl.hurtCd, pl === leader()) });
-        if (G.speaker && G.speaker.player === pl.i) bubbles.push([pl.fx + 8, pl.fy - 5]);
+        if (G.speaker && G.speaker.player === pl.i) bubbles.push([pl.fx + 8, pl.fy - 8]);
       }
     } else if (G.sceneChars) {
       G.sceneChars.forEach((c, i) => {
         ents.push({ y: c.y * TS, draw: () => drawChibi(g, i, c.x * TS, c.y * TS, c.dir, 0, 0, false) });
-        if (G.speaker && G.speaker.player === i) bubbles.push([c.x * TS + 8, c.y * TS - 5]);
+        if (G.speaker && G.speaker.player === i) bubbles.push([c.x * TS + 8, c.y * TS - 8]);
       });
     }
     for (const mb of mobs) ents.push({ y: mb.fy, draw: () => {
@@ -804,11 +871,11 @@ function drawChibi(g, i, x, y, dir, anim, hurt, mark) {
   if (anim && Math.floor(anim / 4) % 2) oy = -1;
   if (S && S.corr[i] >= 75 && Math.random() < 0.08) ox = Math.random() < 0.5 ? -1 : 1;
   if (hurt > 0 && Math.floor(hurt / 4) % 2) g.globalAlpha = 0.4;
-  g.drawImage(img, Math.round(x) + ox, Math.round(y) - 3 + oy);
+  g.drawImage(img, Math.round(x) - 2 + ox, Math.round(y) - 7 + oy);
   g.globalAlpha = 1;
   if (mark) {
     g.fillStyle = PCOL[i];
-    const mx = Math.round(x) + 7, my = Math.round(y) - 7 + (Math.floor(G.frame / 20) % 2);
+    const mx = Math.round(x) + 7, my = Math.round(y) - 11 + (Math.floor(G.frame / 20) % 2);
     g.fillRect(mx - 1, my, 3, 1); g.fillRect(mx, my + 1, 1, 1);
   }
 }
@@ -897,7 +964,7 @@ function updateIdle() {
   let h = '';
   if (G.ex.timer != null) h += `<span class="timer">⏱ 남은 시간 ${Math.ceil(G.ex.timer / 60)}초</span>\n`;
   h += `<span class="goal">목표: ${esc(G.ex.goal || '')}</span>\n\n`;
-  h += `<span class="${a === 0 ? 'k1' : 'k2'}">▶ ${esc(N(a))} 조작 중</span>\n${a === 0 ? 'W A S D 이동 · F 조사/대화' : '방향키 이동 · Enter 조사/대화'}`;
+  h += `<span class="${a === 0 ? 'k1' : 'k2'}">▶ ${esc(N(a))} 조작 중</span>\n${IS_TOUCH ? '아래 방향키로 이동, 조사 버튼으로 조사/대화' : a === 0 ? 'W A S D 이동 · F 조사/대화' : '방향키 이동 · Enter 조사/대화'}`;
   if (!G.ex.solo) h += `\n${esc(J(N(1 - a), '이', '가'))} 뒤를 따라온다.`;
   el.innerHTML = h;
 }
@@ -969,10 +1036,17 @@ function buildCustom() {
       <label class="picker" title="직접 고르기"><input type="color" data-k="${key}" value="${c[key]}"><span>직접</span></label></div></div>`;
   body.innerHTML = `
     <div class="cc-top">
-      <div class="cc-prev"><canvas width="68" height="18"></canvas></div>
+      <div class="cc-prev"><canvas width="20" height="23"></canvas></div>
+      <div class="cc-photo">
+        ${c.photo ? `<img src="${c.photo}" alt="${esc(c.name)}의 얼굴 사진">` : '<span class="cc-nophoto">사진 없음<br>도트 얼굴로 나와요</span>'}
+      </div>
       <div class="cc-side">
         <label class="cc-name">이름 <input type="text" maxlength="6" value="${esc(c.name)}"></label>
-        <div class="cc-keys">${i === 0 ? '<span class="k1">P1</span> W A S D · F' : '<span class="k2">P2</span> 방향키 · Enter'}</div>
+        <div class="cc-pbtns">
+          <button class="pb" data-photo="add">${c.photo ? '사진 바꾸기' : '사진 추가'}</button>
+          ${c.photoSrc ? '<button class="pb" data-photo="adjust">위치 조정</button>' : ''}
+          ${c.photo ? '<button class="pb ghost" data-photo="del">사진 삭제</button>' : ''}
+        </div>
       </div>
     </div>
     <div class="cc-row"><div class="cc-lbl">헤어</div>
@@ -984,6 +1058,12 @@ function buildCustom() {
     c.name = e.target.value;
     document.querySelector(`#custom .tab[data-p="${i}"]`).textContent = tabLabel(i);
   });
+  body.querySelectorAll('[data-photo]').forEach((b) => b.addEventListener('click', () => {
+    const act = b.dataset.photo;
+    if (act === 'add') { $('photo-file').value = ''; $('photo-file').click(); }
+    else if (act === 'adjust') openCrop(i);
+    else if (act === 'del') { delete c.photo; delete c.photoSrc; delete c.crop; saveCust(); buildCustom(); }
+  }));
   body.querySelectorAll('button[data-k]').forEach((b) => b.addEventListener('click', () => {
     c[b.dataset.k] = b.dataset.v;
     buildCustom();
@@ -999,11 +1079,131 @@ function drawCustPreview(i) {
   const c = CUST[i];
   PALS['prev' + i] = { k: '#0a0a0e', h: c.hair, s: '#f0c8a0', e: c.eye, c: c.cloth, p: '#2a2a3a' };
   clearSpriteCache('prev' + i);
-  const g = document.querySelector('#cc-body canvas').getContext('2d');
+  const g = document.querySelector('#cc-body .cc-prev canvas').getContext('2d');
   g.imageSmoothingEnabled = false;
-  g.clearRect(0, 0, 68, 18);
-  ['down', 'left', 'up', 'right'].forEach((d, k) => g.drawImage(getHumanSprite('prev' + i, d, c.style), k * 17, 1));
+  g.clearRect(0, 0, 20, 23);
+  g.drawImage(getHumanSprite('prev' + i, 'down', c.style), 0, 0);
 }
+function saveCust() {
+  try { localStorage.setItem(CUST_KEY, JSON.stringify(CUST)); }
+  catch (e) {
+    // 저장 공간이 부족하면 원본 사진은 빼고 잘린 얼굴만 저장
+    try { localStorage.setItem(CUST_KEY, JSON.stringify(CUST.map((c) => Object.assign({}, c, { photoSrc: undefined })))); } catch (e2) { /* */ }
+  }
+}
+
+// ---------- 사진 추가 / 위치 조정 ----------
+const CROP_W = 320, CROP_H = 400;
+const CR = { i: 0, img: null, cx: 0.5, cy: 0.5, s: 1, ptrs: new Map(), pinch: null };
+$('photo-file').addEventListener('change', (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    const im = new Image();
+    im.onload = () => {
+      // 원본은 긴 변 1000px로 줄여 보관 (나중에 위치를 다시 조정할 수 있게)
+      const k = Math.min(1, 1000 / Math.max(im.width, im.height));
+      const c = makeCanvas(Math.round(im.width * k), Math.round(im.height * k));
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      CUST[ccTab].photoSrc = c.toDataURL('image/jpeg', 0.85);
+      CUST[ccTab].crop = null;
+      openCrop(ccTab);
+    };
+    im.onerror = () => toast('이 파일은 사진으로 열 수 없어요. JPG나 PNG를 골라 주세요.');
+    im.src = rd.result;
+  };
+  rd.readAsDataURL(f);
+});
+function openCrop(i) {
+  const c = CUST[i];
+  if (!c.photoSrc) return;
+  CR.i = i;
+  const im = new Image();
+  im.onload = () => {
+    CR.img = im;
+    const cr = c.crop || { cx: 0.5, cy: 0.4, s: 1 };
+    CR.cx = cr.cx; CR.cy = cr.cy; CR.s = cr.s;
+    $('crop-img').src = im.src;
+    $('crop-title').textContent = `${c.name || ('P' + (i + 1))}의 얼굴이 틀 안에 오도록 맞춰 주세요`;
+    $('crop').classList.remove('hidden');
+    $('crop-zoom').value = CR.s;
+    requestAnimationFrame(layoutCrop);
+  };
+  im.src = c.photoSrc;
+}
+function cropGeom() {
+  const fr = $('crop-frame').getBoundingClientRect();
+  const iw = CR.img.width, ih = CR.img.height;
+  const sc = Math.max(fr.width / iw, fr.height / ih) * CR.s;
+  return { fw: fr.width, fh: fr.height, iw, ih, sc };
+}
+function clampCrop(gm) {
+  const hx = gm.fw / (2 * gm.iw * gm.sc), hy = gm.fh / (2 * gm.ih * gm.sc);
+  CR.cx = clamp(CR.cx, hx, 1 - hx); CR.cy = clamp(CR.cy, hy, 1 - hy);
+}
+function layoutCrop() {
+  if (!CR.img) return;
+  const gm = cropGeom();
+  clampCrop(gm);
+  const el = $('crop-img');
+  el.style.width = gm.iw * gm.sc + 'px';
+  el.style.height = gm.ih * gm.sc + 'px';
+  el.style.left = gm.fw / 2 - CR.cx * gm.iw * gm.sc + 'px';
+  el.style.top = gm.fh / 2 - CR.cy * gm.ih * gm.sc + 'px';
+}
+const cropFrame = $('crop-frame');
+cropFrame.addEventListener('pointerdown', (e) => {
+  cropFrame.setPointerCapture(e.pointerId);
+  CR.ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (CR.ptrs.size === 2) { const [a, b] = [...CR.ptrs.values()]; CR.pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: CR.s }; }
+});
+cropFrame.addEventListener('pointermove', (e) => {
+  if (!CR.ptrs.has(e.pointerId) || !CR.img) return;
+  const prev = CR.ptrs.get(e.pointerId);
+  CR.ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  const gm = cropGeom();
+  if (CR.ptrs.size === 2 && CR.pinch) {
+    const [a, b] = [...CR.ptrs.values()];
+    CR.s = clamp(CR.pinch.s * Math.hypot(a[0] - b[0], a[1] - b[1]) / CR.pinch.d, 1, 4);
+    $('crop-zoom').value = CR.s;
+  } else if (CR.ptrs.size === 1) {
+    CR.cx -= (e.clientX - prev[0]) / (gm.iw * gm.sc);
+    CR.cy -= (e.clientY - prev[1]) / (gm.ih * gm.sc);
+  }
+  layoutCrop();
+});
+const endPtr = (e) => { CR.ptrs.delete(e.pointerId); if (CR.ptrs.size < 2) CR.pinch = null; };
+cropFrame.addEventListener('pointerup', endPtr);
+cropFrame.addEventListener('pointercancel', endPtr);
+cropFrame.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  CR.s = clamp(CR.s * (e.deltaY < 0 ? 1.08 : 1 / 1.08), 1, 4);
+  $('crop-zoom').value = CR.s;
+  layoutCrop();
+}, { passive: false });
+$('crop-zoom').addEventListener('input', (e) => { CR.s = +e.target.value; layoutCrop(); });
+window.addEventListener('resize', () => { if (!$('crop').classList.contains('hidden')) layoutCrop(); });
+$('crop-cancel').addEventListener('click', () => {
+  $('crop').classList.add('hidden');
+  if (!CUST[CR.i].photo) { delete CUST[CR.i].photoSrc; delete CUST[CR.i].crop; }
+  buildCustom();
+});
+$('crop-ok').addEventListener('click', () => {
+  const gm = cropGeom();
+  clampCrop(gm);
+  const sw = gm.fw / gm.sc, sh = gm.fh / gm.sc;
+  const out = makeCanvas(CROP_W, CROP_H);
+  const og = out.getContext('2d');
+  og.imageSmoothingQuality = 'high';
+  og.drawImage(CR.img, CR.cx * gm.iw - sw / 2, CR.cy * gm.ih - sh / 2, sw, sh, 0, 0, CROP_W, CROP_H);
+  const c = CUST[CR.i];
+  c.photo = out.toDataURL('image/jpeg', 0.88);
+  c.crop = { cx: CR.cx, cy: CR.cy, s: CR.s };
+  saveCust();
+  $('crop').classList.add('hidden');
+  buildCustom();
+});
 $('cc-start').addEventListener('click', () => {
   applyCust();
   $('custom').classList.add('hidden');
@@ -1028,10 +1228,17 @@ function startGame() {
 // -------------------------------------------------------------
 //  엔딩
 // -------------------------------------------------------------
-const E = { ready: false, timer: null };
+const E = { ready: false, timer: null, id: null, info: null, shot: null, url: null, blob: null };
+const END_COLORS = { 'e-true': '#ffe08a', 'e-happy': '#8ae8ff', 'e-merry': '#ff9ac8', 'e-lone': '#c0c0d4', 'e-dead': '#ff3a3a' };
 function showEnding() {
   const { id, info } = G.pendingEnding;
   G.pendingEnding = null;
+  // 엔딩 직전 장면을 사진처럼 보관
+  E.shot = makeCanvas(cv.width, cv.height);
+  E.shot.getContext('2d').drawImage(cv, 0, 0);
+  E.id = id; E.info = info;
+  E.stats = { trust: S.trust, tablets: tabletCount(), corr: S.corr.slice() };
+  E.fates = (ENDINGS[id].fates ? ENDINGS[id].fates(info) : [['', ''], ['', '']]);
   G.scene = 'ending';
   hideDialog();
   updateHUD();
@@ -1043,37 +1250,226 @@ function showEnding() {
   el.querySelector('.e-title').textContent = def.title(info);
   const lines = def.lines(info);
   el.querySelector('.e-body').innerHTML = lines.map((l, k) => `<p style="animation-delay:${0.6 + k * 1.4}s">${esc(l)}</p>`).join('');
+  const t = 0.6 + lines.length * 1.4;
+  el.querySelector('.e-fates').innerHTML = E.fates.map((f, i) =>
+    `<div class="fate f${i}" style="animation-delay:${t}s"><b>${esc(N(i))}</b><em>${esc(f[0])}</em><span>${esc(f[1])}</span></div>`).join('');
   const foot = el.querySelector('.e-foot');
   foot.classList.remove('show');
   E.ready = false;
   clearTimeout(E.timer);
-  E.timer = setTimeout(() => { E.ready = true; foot.classList.add('show'); }, (0.6 + lines.length * 1.4) * 1000);
+  E.timer = setTimeout(() => { E.ready = true; foot.classList.add('show'); }, (t + 1) * 1000);
 }
 function endingInput(p, a) {
   if (a !== 'act') return;
+  if (!$('shot').classList.contains('hidden')) return;
   const el = $('ending');
   if (!E.ready) {
-    el.querySelectorAll('.e-body p').forEach((pp) => { pp.style.animationDelay = '0s'; });
+    el.querySelectorAll('.e-body p, .fate').forEach((pp) => { pp.style.animationDelay = '0s'; });
     E.ready = true; clearTimeout(E.timer);
     el.querySelector('.e-foot').classList.add('show');
     return;
   }
-  el.className = 'hidden';
+  backToTitle();
+}
+function backToTitle() {
+  $('ending').className = 'hidden';
   $('title').classList.remove('hidden');
   G.scene = 'title';
   G.busy = false;
   buildTitle();
+}
+$('e-title').addEventListener('click', backToTitle);
+$('e-save').addEventListener('click', async () => {
+  const btn = $('e-save');
+  btn.disabled = true; btn.textContent = '만드는 중…';
+  try {
+    const card = await makeEndingCard();
+    const blob = await new Promise((r) => card.toBlob(r, 'image/png'));
+    if (E.url) URL.revokeObjectURL(E.url);
+    E.blob = blob; E.url = URL.createObjectURL(blob);
+    E.dataUrl = card.toDataURL('image/png');
+    $('shot-img').src = E.url;
+    const file = new File([blob], endingFileName(), { type: 'image/png' });
+    $('shot-share').classList.toggle('hidden', !(navigator.canShare && navigator.canShare({ files: [file] })));
+    $('shot').classList.remove('hidden');
+  } catch (e) { console.error(e); toast('이미지를 만들지 못했어요. 다시 눌러 주세요.'); }
+  btn.disabled = false; btn.textContent = '엔딩 이미지 만들기';
+});
+function endingFileName() {
+  const d = new Date();
+  const ds = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  return `kowloon-ibun_${ENDINGS[E.id].label.replace(/\s+/g, '-').toLowerCase()}_${ds}.png`;
+}
+$('shot-dl').addEventListener('click', () => {
+  const a = document.createElement('a');
+  // file://로 열었을 때도 파일 이름이 붙도록 data URL 사용
+  a.href = location.protocol === 'file:' ? E.dataUrl : E.url; a.download = endingFileName();
+  document.body.appendChild(a); a.click(); a.remove();
+});
+$('shot-share').addEventListener('click', async () => {
+  try { await navigator.share({ files: [new File([E.blob], endingFileName(), { type: 'image/png' })], title: '구룡이문 엔딩' }); }
+  catch (e) { /* 사용자가 공유를 취소함 */ }
+});
+$('shot').addEventListener('click', (e) => { if (e.target.id === 'shot' || e.target.id === 'shot-close') $('shot').classList.add('hidden'); });
+
+// ---------- 엔딩 카드 (1080 x 1620 PNG) ----------
+const CARD_FONT = '"Galmuri11", "Galmuri9", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+function wrapText(g, text, maxW) {
+  const out = [];
+  for (const para of String(text).split('\n')) {
+    let line = '';
+    for (const ch of para) {
+      if (g.measureText(line + ch).width > maxW && line) {
+        // 단어 중간에서 끊기지 않도록 마지막 공백에서 줄바꿈
+        const sp = line.lastIndexOf(' ');
+        if (sp > 0 && line.length - sp < 8) { out.push(line.slice(0, sp)); line = line.slice(sp + 1) + ch; }
+        else { out.push(line); line = ch; }
+      } else line += ch;
+    }
+    out.push(line);
+  }
+  return out;
+}
+function loadImg(src) {
+  return new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+}
+async function makeEndingCard() {
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  const W = 1080, H = 1620;
+  const c = makeCanvas(W, H), g = c.getContext('2d');
+  const def = ENDINGS[E.id];
+  const accent = END_COLORS[def.cls] || '#ff2a6a';
+  // 배경: 밤의 성채 + 벽돌 무늬
+  const bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#12081a'); bg.addColorStop(1, def.cls === 'e-dead' ? '#2a0408' : '#07040b');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.imageSmoothingEnabled = false;
+  g.globalAlpha = 0.18;
+  for (let y = 0; y < 300; y += 64) for (let x = 0; x < W; x += 64) g.drawImage(getTile('#', (x + y) % 3, 0, false), x, y, 64, 64);
+  g.globalAlpha = 1;
+  const fade = g.createLinearGradient(0, 120, 0, 320);
+  fade.addColorStop(0, 'rgba(18,8,26,0)'); fade.addColorStop(1, 'rgba(18,8,26,1)');
+  g.fillStyle = fade; g.fillRect(0, 120, W, 200);
+
+  g.textBaseline = 'alphabetic';
+  // 간판
+  g.font = `40px ${CARD_FONT}`;
+  g.fillStyle = '#ff4a7a'; g.shadowColor = '#ff2a6a'; g.shadowBlur = 18;
+  g.fillText('九龍異聞', 60, 96);
+  g.shadowBlur = 0;
+  g.font = `26px ${CARD_FONT}`; g.fillStyle = '#9a8aa8'; g.textAlign = 'right';
+  const d = new Date();
+  g.fillText(`${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}`, W - 60, 92);
+  g.textAlign = 'left';
+  // 엔딩 이름
+  g.font = `34px ${CARD_FONT}`; g.fillStyle = accent;
+  g.fillText(def.label.split('').join(' '), 60, 182);
+  g.font = `96px ${CARD_FONT}`; g.fillStyle = '#fff6f0'; g.shadowColor = accent; g.shadowBlur = 28;
+  g.fillText(def.title(E.info), 56, 290);
+  g.shadowBlur = 0;
+
+  // 마지막 장면 (사진처럼)
+  const sx = 60, sy = 330, sw = 960, sh = Math.round(960 * cv.height / cv.width);
+  g.fillStyle = '#000'; g.fillRect(sx - 8, sy - 8, sw + 16, sh + 16);
+  g.drawImage(E.shot, sx, sy, sw, sh);
+  g.strokeStyle = accent; g.lineWidth = 3; g.strokeRect(sx - 8, sy - 8, sw + 16, sh + 16);
+
+  // 두 사람의 명패
+  const py = sy + sh + 52, pw = 468, ph = H - py - 120;
+  for (let i = 0; i < 2; i++) {
+    const px = 60 + i * (pw + 24);
+    await drawPlaque(g, px, py, pw, ph, i, E.fates[i]);
+  }
+  // 하단 기록
+  g.font = `26px ${CARD_FONT}`; g.fillStyle = '#a898b8';
+  const st = E.stats;
+  g.fillText(`신뢰 ${st.trust}`, 60, H - 56);
+  g.fillText(`명패 ${st.tablets}/4`, 250, H - 56);
+  g.textAlign = 'right'; g.fillStyle = '#6a5a78';
+  g.fillText('구룡이문, 둘이서 살아남기', W - 60, H - 56);
+  g.textAlign = 'left';
+  return c;
+}
+// 나무 명패 한 장: 얼굴 + 이름 + 붉은 도장(결말) + 결말 글
+async function drawPlaque(g, x, y, w, h, i, fate) {
+  const wood = g.createLinearGradient(x, y, x + w, y + h);
+  wood.addColorStop(0, '#8a5a30'); wood.addColorStop(1, '#5e3a1c');
+  g.fillStyle = '#2a160a'; g.fillRect(x - 6, y - 6, w + 12, h + 12);
+  g.fillStyle = wood; g.fillRect(x, y, w, h);
+  // 나뭇결
+  g.strokeStyle = 'rgba(40,20,8,0.28)'; g.lineWidth = 2;
+  for (let k = 0; k < 9; k++) {
+    g.beginPath();
+    const yy = y + 30 + k * (h - 40) / 9;
+    g.moveTo(x + 10, yy);
+    g.bezierCurveTo(x + w * 0.3, yy - 8, x + w * 0.6, yy + 10, x + w - 10, yy - 2);
+    g.stroke();
+  }
+  // 못
+  g.fillStyle = '#2a160a';
+  [[x + 18, y + 18], [x + w - 18, y + 18]].forEach(([a, b]) => { g.beginPath(); g.arc(a, b, 6, 0, Math.PI * 2); g.fill(); });
+  // 얼굴
+  const fx = x + 28, fy = y + 40, fw = 150, fh = 188;
+  g.fillStyle = '#1a0e08'; g.fillRect(fx - 5, fy - 5, fw + 10, fh + 10);
+  const photo = CUST[i].photo ? await loadImg(CUST[i].photo) : null;
+  if (photo) { g.imageSmoothingEnabled = true; g.drawImage(photo, fx, fy, fw, fh); g.imageSmoothingEnabled = false; }
+  else {
+    g.fillStyle = '#efe2c8'; g.fillRect(fx, fy, fw, fh);
+    const fc = makeCanvas(20, 25); drawPixelFace(fc, i);
+    g.drawImage(fc, fx, fy, fw, fh);
+  }
+  if (E.id === 'dead' || E.id === 'merry') { g.fillStyle = 'rgba(120,0,20,0.28)'; g.fillRect(fx, fy, fw, fh); }
+  g.fillStyle = PCOL[i]; g.fillRect(fx - 5, fy + fh + 5, fw + 10, 8);
+  // 이름 (세로쓰기 느낌으로 크게)
+  const nx = fx + fw + 26;
+  g.font = `46px ${CARD_FONT}`; g.fillStyle = '#fff2d8';
+  g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 4;
+  g.fillText(N(i), nx, fy + 46);
+  g.shadowBlur = 0;
+  g.font = `22px ${CARD_FONT}`; g.fillStyle = '#e8c89a';
+  g.fillText(`P${i + 1}`, nx, fy + 82);
+  // 붉은 도장
+  if (fate[0]) {
+    g.font = `30px ${CARD_FONT}`;
+    const tw = g.measureText(fate[0]).width;
+    const bx = nx, by = fy + 108, bw = Math.min(tw + 32, x + w - 24 - nx), bh = 58;
+    g.save();
+    g.translate(bx + bw / 2, by + bh / 2); g.rotate(-0.05);
+    g.fillStyle = '#b8202c'; g.fillRect(-bw / 2, -bh / 2, bw, bh);
+    g.strokeStyle = '#ffd8c8'; g.lineWidth = 2; g.strokeRect(-bw / 2 + 5, -bh / 2 + 5, bw - 10, bh - 10);
+    g.fillStyle = '#fff4ec'; g.textAlign = 'center';
+    g.fillText(fate[0], 0, 11);
+    g.restore();
+    g.textAlign = 'left';
+  }
+  // 결말 글
+  g.font = `26px ${CARD_FONT}`; g.fillStyle = '#fff2d8';
+  const lines = wrapText(g, fate[1], w - 56);
+  let ty = fy + fh + 58;
+  for (const ln of lines.slice(0, Math.floor((y + h - 20 - ty) / 38) + 1)) { g.fillText(ln, x + 28, ty); ty += 38; }
 }
 
 // -------------------------------------------------------------
 //  화면 크기 (세로형 핸드폰)
 // -------------------------------------------------------------
 function fit() {
-  const narrow = window.innerWidth < 600;
-  const byH = (window.innerHeight - (narrow ? 34 : 60)) / 1.7;   // 폰 전체 높이 ≈ 화면폭 × 1.7 (화면 3:4 + 스피커 + 키패드)
-  const w = Math.max(200, Math.min(480, (window.innerWidth - (narrow ? 12 : 60)) / 1.08, byH));
-  document.documentElement.style.setProperty('--stage-w', w + 'px');
-  document.documentElement.style.setProperty('--u', (w / 100) + 'px');
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const narrow = vw < 600;
+  let w, keysH;
+  if (narrow) {
+    // 휴대폰: 테두리를 줄이고 화면 아래 남는 공간을 큰 키패드에 쓴다
+    keysH = Math.max(150, Math.min(230, vh * 0.27));
+    w = Math.min(vw - 12, (vh - keysH - 22) * 0.75);
+  } else {
+    w = Math.min(480, (vw - 60) / 1.08, (vh - 60) / 1.72);
+    keysH = w * 0.36;
+  }
+  w = Math.max(200, w);
+  const r = document.documentElement.style;
+  r.setProperty('--stage-w', w + 'px');
+  r.setProperty('--u', (w / 100) + 'px');
+  r.setProperty('--keys-h', keysH + 'px');
+  document.body.classList.toggle('narrow', narrow);
 }
 window.addEventListener('resize', fit);
 fit();

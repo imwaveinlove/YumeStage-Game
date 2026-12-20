@@ -1,63 +1,9 @@
 'use strict';
 // =============================================================
-//  도트 그래픽: 스프라이트(16x16 문자열 픽셀아트) + 타일(절차적 생성)
+//  도트 그래픽: 괴이 스프라이트(16x16) · 2등신 캐릭터(20x23) · 타일(절차적 생성)
 // =============================================================
 
 const SPR_ROWS = {
-  hum_down: [
-    '................',
-    '.....kkkkkk.....',
-    '....khhhhhhk....',
-    '...khhhhhhhhk...',
-    '...khhhhhhhhk...',
-    '...khsssssshk...',
-    '...kssessessk...',
-    '...kssssssssk...',
-    '....kssssssk....',
-    '...kcccccccck...',
-    '..ksccccccccsk..',
-    '..ksccccccccsk..',
-    '...kcccccccck...',
-    '...kppppppppk...',
-    '...kppk..kppk...',
-    '...kkkk..kkkk...',
-  ],
-  hum_up: [
-    '................',
-    '.....kkkkkk.....',
-    '....khhhhhhk....',
-    '...khhhhhhhhk...',
-    '...khhhhhhhhk...',
-    '...khhhhhhhhk...',
-    '...khhhhhhhhk...',
-    '...kshhhhhhsk...',
-    '....kssssssk....',
-    '...kcccccccck...',
-    '..ksccccccccsk..',
-    '..ksccccccccsk..',
-    '...kcccccccck...',
-    '...kppppppppk...',
-    '...kppk..kppk...',
-    '...kkkk..kkkk...',
-  ],
-  hum_side: [
-    '................',
-    '.....kkkkkk.....',
-    '....khhhhhhk....',
-    '...khhhhhhhhk...',
-    '...khhhhhhhhk...',
-    '...khhhhssssk...',
-    '...khhhsssesk...',
-    '...khhssssssk...',
-    '....kssssssk....',
-    '....kccccccck...',
-    '....kcccsccck...',
-    '....kcccsccck...',
-    '....kccccccck...',
-    '....kpppppppk...',
-    '....kppk.kppk...',
-    '....kkkk.kkkk...',
-  ],
   // 신문팔이 괴이 — 신문지로 된 몸, 커다란 눈 하나
   paper: [
     '................',
@@ -472,43 +418,172 @@ function shade(hex, f) {
   return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
 }
 
-// 맵 스프라이트(16x16)에 헤어스타일 반영
-function styleRows(dir, style) {
-  const base = SPR_ROWS[dir === 'up' ? 'hum_up' : dir === 'down' ? 'hum_down' : 'hum_side'].map((r) => r.split(''));
-  const set = (x, y, ch) => { if (x >= 0 && x < 16 && y >= 0 && y < 16) base[y][x] = ch; };
-  const col = (x, y0, y1, ch) => { for (let y = y0; y <= y1; y++) set(x, y, ch); };
-  if (!style) return base;
-  if (dir === 'down') {
-    const inner = { short3: 'hhshhshh', short55: 'hhhsshhh', back: 'hssssssh', long: 'hhhhhhhh', twin: 'hhhhhhhh', braid: 'hhhhhhhh' }[style];
-    for (let i = 0; i < 8; i++) set(4 + i, 5, inner[i]);
-    if (style === 'back') { const r4 = 'hhsssshh'; for (let i = 0; i < 8; i++) set(4 + i, 4, r4[i]); }
-    if (style === 'long') { col(3, 6, 11, 'h'); col(12, 6, 11, 'h'); col(2, 6, 11, 'k'); col(13, 6, 11, 'k'); }
-    if (style === 'twin') { col(1, 5, 10, 'h'); col(2, 5, 10, 'h'); col(13, 5, 10, 'h'); col(14, 5, 10, 'h'); col(0, 5, 10, 'k'); col(15, 5, 10, 'k'); set(2, 4, 'c'); set(13, 4, 'c'); }
-    if (style === 'braid') { for (let y = 8; y <= 13; y++) { set(12, y, y % 2 ? 'h' : 'k'); set(13, y, 'h'); } set(13, 14, 'c'); }
-  } else if (dir === 'up') {
-    if (style === 'long') { for (let y = 8; y <= 11; y++) for (let x = 4; x <= 11; x++) set(x, y, 'h'); col(3, 6, 11, 'h'); col(12, 6, 11, 'h'); }
-    if (style === 'twin') { col(1, 5, 10, 'h'); col(2, 5, 10, 'h'); col(13, 5, 10, 'h'); col(14, 5, 10, 'h'); col(0, 5, 10, 'k'); col(15, 5, 10, 'k'); set(2, 4, 'c'); set(13, 4, 'c'); }
-    if (style === 'braid') { for (let y = 8; y <= 13; y++) { set(7, y, 'h'); set(8, y, y % 2 ? 'h' : 'k'); } set(7, 14, 'c'); }
-  } else {
-    if (style === 'back') { set(10, 4, 's'); set(11, 4, 's'); }
-    if (style === 'short3') { set(9, 5, 'h'); set(11, 5, 'h'); }
-    if (style === 'long') { col(4, 8, 11, 'h'); col(3, 8, 11, 'k'); }
-    if (style === 'twin') { col(2, 5, 10, 'h'); col(3, 5, 10, 'h'); col(1, 5, 10, 'k'); set(3, 4, 'c'); }
-    if (style === 'braid') { for (let y = 8; y <= 13; y++) set(4, y, y % 2 ? 'h' : 'k'); set(4, 14, 'c'); }
+// =============================================================
+//  2등신 캐릭터 (20x23) — 큰 머리, 머리결 음영, 눈빛, 볼터치, 한 톤 의상
+//  a 외곽선  e 머리  d 머리그늘  H 머리광택  g 피부  i 볼터치  j 입
+//  E 눈(윗줄)  y 눈동자  w 눈빛  n 옷  l 옷그늘  o 바지  r 머리끈
+// =============================================================
+const CHB_W = 20, CHB_H = 23;
+const CHIBI_BASE = {
+  down: [
+    '....aaaaaaaa....',
+    '..aaeeeeeeeeaa..',
+    '.aeeHHeeeeeeeea.',
+    '.aeHeeeeeeeeeea.',
+    'aeeHeeeeeeeeeeea',
+    'aeeeeeeeeeeeeeea',
+    'aeeeeeeeeeeeeeea',
+    'aeeeedeeeedeeeea',
+    '.aeeedeeeedeeea.',
+    'aeeedgeeeegdeeea',
+    'aeeedgddddgdeeea',
+    'adegEEgddgEEgeda',
+    '.adgywggggywgda.',
+    '.adggggggggggda.',
+    '..aaiggjjggiaa..',
+    '....aaaaaaaa....',
+    '....llnnnnll....',
+    '...aglnnnnlga...',
+    '...aglnnnnlga...',
+    '....annnnnna....',
+    '....oooooooo....',
+    '.....agaaga.....',
+    '.....aaaaaa.....',
+  ],
+  up: [
+    '....aaaaaaaa....',
+    '..aaeeeeeeeeaa..',
+    '.aeeHHeeeeeeeea.',
+    '.aeHeeeeeeeeeea.',
+    'aeeHeeeeeeeeeeea',
+    'aeeeeeeeeeeeeeea',
+    'aeeeeeeeeeeeeeea',
+    'aeeeeeeeeeeeeeea',
+    '.aeeeeeeeeeeeea.',
+    'aeeeedeeeedeeeea',
+    'aeeeedeeeedeeeea',
+    'adeeedeeeedeeeda',
+    '.adeeeeeeeeeeda.',
+    '.adddddddddddda.',
+    '..aaaaaaaaaaaa..',
+    '....aaaaaaaa....',
+    '....llnnnnll....',
+    '...aglnnnnlga...',
+    '...aglnnnnlga...',
+    '....annnnnna....',
+    '....oooooooo....',
+    '.....agaaga.....',
+    '.....aaaaaa.....',
+  ],
+  side: [
+    '.....aaaaaa.....',
+    '...aaeeeeeeaa...',
+    '..aeeeeeeHHeea..',
+    '.aeeeeeeeeeHeea.',
+    '.aeeeeeeeeeeeea.',
+    'aeeeeeeeeeeeeeea',
+    'aeeeeeeeeeeeeeea',
+    'aeeeeeeeedeedeea',
+    'aeeeeeeedeedeeea',
+    'aeeeeeedgdggdgga',
+    'aeeeeeedggEEggga',
+    'aeeeeeedggywggga',
+    '.aeeeedgggiigja.',
+    '..adddaggggggaa.',
+    '....aaaaaaaa....',
+    '......aaaa......',
+    '.....alnnla.....',
+    '.....alnnga.....',
+    '.....alnnga.....',
+    '.....annnna.....',
+    '......oooo......',
+    '......agga......',
+    '......aaaa......',
+  ],
+};
+// 앞머리 (9~10행, 앞모습) 스타일별
+const CHIBI_BANGS = {
+  short3: ['aeeedeeeeeedeeea', 'aeeegdgddgdgeeea'],
+  short55: ['aeeeeggggggeeeea', 'aeeedggggggdeeea'],
+  back: ['aeedggggggggdeea', 'aeedggggggggdeea'],
+};
+function chibiGrid(dir, style) {
+  const OX = 2;
+  const G = [];
+  for (let y = 0; y < CHB_H; y++) G.push(new Array(CHB_W).fill('.'));
+  const set = (x, y, c) => { if (x >= 0 && x < CHB_W && y >= 0 && y < CHB_H) G[y][x] = c; };
+  const get = (x, y) => (x >= 0 && x < CHB_W && y >= 0 && y < CHB_H ? G[y][x] : '.');
+  const put = (rows) => rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== '.') set(x + OX, y, r[x]); });
+  const base = CHIBI_BASE[dir].slice();
+  if (dir === 'down' && CHIBI_BANGS[style]) { base[9] = CHIBI_BANGS[style][0]; base[10] = CHIBI_BANGS[style][1]; }
+  if (dir === 'down' && style === 'short55') { base[7] = 'aeeeeeeddeeeeeea'; base[8] = '.aeeeeeggeeeeea.'; }
+  if (dir === 'down' && style === 'back') { base[7] = 'aeeeddddddddeeea'; base[8] = '.aedggggggggdea.'; }
+  if (dir === 'side' && style === 'back') { base[7] = 'aeeeeeeeddddddda'; base[8] = 'aeeeeeedggggggga'; base[9] = 'aeeeeeedggggggga'; }
+  if (dir === 'side' && style === 'short3') { base[9] = 'aeeeeeedgdgdgdga'; }
+  put(base);
+  // 자동 외곽선: 지정한 칸들을 칠하고 빈 이웃을 외곽선으로
+  const blob = (px, c) => {
+    for (const [x, y, cc] of px) set(x, y, cc || c);
+    for (const [x, y] of px) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (get(x + dx, y + dy) === '.') set(x + dx, y + dy, 'a');
+  };
+  if (style === 'long') {
+    const px = [];
+    if (dir === 'down') {
+      for (let y = 11; y <= 19; y++) { px.push([2, y, 'e'], [3, y, 'd'], [16, y, 'd'], [17, y, 'e']); }
+      blob(px);
+    } else if (dir === 'up') {
+      for (let y = 12; y <= 19; y++) for (let x = 3; x <= 16; x++) px.push([x, y, (x === 9 || x === 10) && y > 13 ? 'd' : 'e']);
+      blob(px); for (let x = 4; x <= 15; x++) set(x, 20, x % 3 ? 'a' : get(x, 20));
+    } else {
+      for (let y = 12; y <= 19; y++) for (let x = 2; x <= 6; x++) px.push([x, y, x === 6 ? 'd' : 'e']);
+      blob(px);
+    }
   }
-  return base;
+  if (style === 'twin') {
+    const tail = (mir) => {
+      const X = (x) => (mir ? CHB_W - 1 - x : x);
+      const px = [];
+      for (let y = 7; y <= 17; y++) {
+        px.push([X(1), y, y > 9 ? 'd' : 'e']);
+        if (y >= 8 && y <= 16) px.push([X(0), y, 'e']);
+      }
+      blob(px);
+      set(X(2), 7, 'r'); set(X(2), 8, 'r'); set(X(1), 7, 'r');
+    };
+    tail(false);
+    if (dir !== 'side') tail(true);
+  }
+  if (style === 'braid') {
+    const bx = dir === 'down' ? 4 : dir === 'up' ? 9 : 4;
+    const px = [];
+    for (let y = 13; y <= 20; y++) { px.push([bx, y, y % 2 ? 'e' : 'd'], [bx + 1, y, y % 2 ? 'd' : 'e']); }
+    blob(px);
+    set(bx, 20, 'r'); set(bx + 1, 20, 'r');
+  }
+  return G;
 }
 
+function chibiPalette(pal) {
+  const h = pal.h;
+  return {
+    a: pal.k && pal.k !== '#0a0a0e' && pal.k !== '#000000' ? pal.k : '#3e2e34',
+    e: h, d: shade(h, -0.2), H: shade(h, 0.35),
+    g: pal.s, i: '#ffbcb0', j: '#c86a6a',
+    E: shade(pal.e, -0.55), y: pal.e, w: '#ffffff',
+    n: pal.c, l: shade(pal.c, -0.25), o: pal.p, r: shade(pal.c, 0.2),
+  };
+}
 function getHumanSprite(palKey, dir, style) {
   const key = 'H|' + palKey + '|' + dir + '|' + (style || '');
   if (_sprCache[key]) return _sprCache[key];
-  const rows = styleRows(dir, style), pal = PALS[palKey], flip = dir === 'left';
-  const c = makeCanvas(16, 16), g = c.getContext('2d');
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-    const ch = rows[y][x];
-    if (!ch || ch === '.' || !pal[ch]) continue;
+  const d = dir === 'left' || dir === 'right' ? 'side' : dir;
+  const grid = chibiGrid(d, style), pal = chibiPalette(PALS[palKey]), flip = dir === 'left';
+  const c = makeCanvas(CHB_W, CHB_H), g = c.getContext('2d');
+  for (let y = 0; y < CHB_H; y++) for (let x = 0; x < CHB_W; x++) {
+    const ch = grid[y][x];
+    if (ch === '.' || !pal[ch]) continue;
     g.fillStyle = pal[ch];
-    g.fillRect(flip ? 15 - x : x, y, 1, 1);
+    g.fillRect(flip ? CHB_W - 1 - x : x, y, 1, 1);
   }
   return (_sprCache[key] = c);
 }
