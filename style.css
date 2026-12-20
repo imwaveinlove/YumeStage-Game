@@ -512,3 +512,19 @@ body.narrow .ph-keys { margin-top: 8px; }
 #btn-look:hover { border-color: #c8a8d8; }
 #btn-look:focus-visible { outline: 2px solid #ffd870; outline-offset: 2px; }
 #custom.ingame #cc-back { display: none; }
+
+/* ---------- 꿈의 무대: 리듬 버튼 (왼쪽 P1, 오른쪽 P2) ---------- */
+#phone[data-mode="rhythm"] .kp-rhythm { display: flex; }
+.kp-rhythm { gap: 10px; align-items: stretch; }
+.rp { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding-top: 4px; border-top: 3px solid var(--pc0); }
+.rp1 { border-top-color: var(--pc1); }
+.rp button {
+  background: linear-gradient(#2e2836, #1c1822); border-radius: 8px; color: #e8dcf0;
+  font-size: calc(var(--u) * 4.4) !important; box-shadow: inset 0 1px 0 #4a4256, 0 3px 0 #0c0a10;
+  touch-action: none;
+}
+.rp0 button.on { background: color-mix(in srgb, var(--pc0) 55%, #1c1822); transform: translateY(2px); box-shadow: none; }
+.rp1 button.on { background: color-mix(in srgb, var(--pc1) 55%, #1c1822); transform: translateY(2px); box-shadow: none; }
+#t-gallery h4 { margin: 8px 0 2px; font-weight: normal; color: #ff9ac8; font-size: 0.9em; }
+#hud-idol span { white-space: nowrap; }
+#hud-idol b { color: #ffd870; font-weight: normal; margin-left: 3px; }

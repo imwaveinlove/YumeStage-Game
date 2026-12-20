@@ -79,6 +79,10 @@ const SKIN = '#ffe3c8';
 const WEAR_OF = { m: 'cp', f: 'qp' };
 const TINT_COLORS = [['빨강', '#ff6a6a'], ['파랑', '#6ab4ff'], ['분홍', '#ff8ac8'], ['보라', '#b48aff'], ['하늘', '#6ae0e8'], ['초록', '#6ad890'], ['노랑', '#ffd060'], ['흰색', '#e8e4f0']];
 const GENDERS = [['m', '남 · 창파오'], ['f', '여 · 치파오']];
+const STAGE_WEAR = { m: 'jk', f: 'dr' };
+// 꿈의 무대에서는 무대 의상(남: 정장, 여: 드레스)
+const idolMode = () => (S ? S.mode === 'idol' : G.nextMode === 'idol');
+const wearOf = (g) => (idolMode() ? STAGE_WEAR[g] : WEAR_OF[g]) || 'cp';
 function applyCust() {
   for (let i = 0; i < 2; i++) {
     const c = CUST[i];
@@ -88,7 +92,7 @@ function applyCust() {
     if (!/^#[0-9a-f]{6}$/i.test(c.tint || '')) c.tint = DEFAULT_CUST[i].tint;
     PCOL[i] = c.tint;
     document.documentElement.style.setProperty('--pc' + i, c.tint);
-    const wear = WEAR_OF[c.gender];
+    const wear = wearOf(c.gender);
     PALS['c' + i] = { k: '#0a0a0e', h: c.hair, s: SKIN, e: c.eye, c: c.cloth, p: '#2a2a3a', wear };
     PALS['c' + i + 'x'] = { k: '#0a0a0e', h: shade(c.hair, -0.2), s: '#e6cccc', e: '#ff1a1a', c: shade(c.cloth, -0.2), p: '#2a2a3a', wear };
     clearSpriteCache('c' + i);
@@ -246,6 +250,7 @@ function touchPlayer() {
 // 폰 키패드는 상황에 맞는 버튼만 보여 준다 (대사: 다음 / 선택지: 안내 / 이동·자물쇠: 방향키)
 function keyMode() {
   if (G.overlay) return ['none'];
+  if (G.rhythm) return ['rhythm'];
   if (G.scene === 'warning') return ['next', '확인'];
   if (G.scene === 'title') return ['choice', '메뉴를 눌러 고르세요'];
   if (G.scene === 'custom' || G.scene === 'ending') return ['none'];
@@ -314,6 +319,7 @@ $('warning').addEventListener('click', () => { if (G.scene === 'warning') closeW
 
 function onPress(p, a) {
   if (G.overlay) return;
+  if (G.rhythm) return G.rhythm.input(p, a);
   if (G.scene === 'warning') { if (a === 'act') closeWarning(); return; }
   if (G.scene === 'title') return titleInput(p, a);
   if (G.scene === 'custom') return;
@@ -829,7 +835,8 @@ function update() {
 function loop() {
   G.frame++;
   if ((G.scene === 'novel' || G.scene === 'explore') && !G.overlay) update();
-  $('btn-look').classList.toggle('hidden', !S || !!G.overlay || !(G.scene === 'novel' || G.scene === 'explore'));
+  if (G.rhythm && !G.overlay) G.rhythm.update();
+  $('btn-look').classList.toggle('hidden', !S || !!G.overlay || !!G.rhythm || !(G.scene === 'novel' || G.scene === 'explore'));
   render();
   updateKeys();
   requestAnimationFrame(loop);
@@ -932,6 +939,7 @@ function render() {
   ctx.drawImage(wcv, Math.round(G.cam.x), Math.round(G.cam.y), VW, VH, 0, 0, VW * SCALE, VH * SCALE);
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   if (S) drawCorruptionFx();
+  if (G.rhythm) G.rhythm.draw(ctx);
   if (!S) { ctx.fillStyle = 'rgba(6,2,16,0.55)'; ctx.fillRect(0, 0, VW, VH); }
   if (G.trans) {
     const t = G.trans.t;
@@ -1043,11 +1051,15 @@ function drawCorruptionFx() {
 // -------------------------------------------------------------
 function updateHUD() {
   const inGame = !!(S && (G.scene === 'novel' || G.scene === 'explore'));
-  $('hud').classList.toggle('hidden', !inGame);
-  $('st-ch').textContent = inGame ? G.chapterTitle || '九龍異聞' : '九龍異聞';
+  const idol = !!(S && S.mode === 'idol');
+  $('hud').classList.toggle('hidden', !inGame || idol);
+  $('hud-idol').classList.toggle('hidden', !inGame || !idol);
+  const brand = idol ? 'YUME STAGE' : '九龍異聞';
+  $('st-ch').textContent = inGame ? G.chapterTitle || brand : brand;
   $('place').textContent = inGame ? (G.scene === 'explore' ? MAPS[G.mapId].name : G.place) : '';
   $('place').classList.toggle('hidden', !inGame);
   if (!inGame) return;
+  if (idol) { $('hud-idol').innerHTML = idolHUD(); updateIdle(); return; }
   $('hud-trust').textContent = S.trust;
   $('hud-coin').textContent = S.coins;
   $('hud-tab').textContent = tabletCount() + '/4';
@@ -1083,7 +1095,8 @@ function buildTitle() {
   S = null;
   G.mapId = 'alley'; G.ex = null; G.exDone = null; G.sceneChars = null; G.focus = null;
   players = []; mobs = [];
-  T.items = [['새 게임', 'new'], ['엔딩 목록', 'gallery']];
+  T.items = [['구룡이문 — 공포 생존', 'new'], ['꿈의 무대 — 아이돌 배틀', 'idol'], ['엔딩 목록', 'gallery']];
+  applyCust();
   T.idx = 0; T.gallery = false;
   hideDialog();
   updateHUD();
@@ -1091,12 +1104,13 @@ function buildTitle() {
 }
 function renderTitle() {
   const seen = seenEndings();
-  const cnt = ENDING_ORDER.filter((k) => seen[k]).length;
+  const ALL = ENDING_ORDER.concat(IDOL_ENDING_ORDER);
+  const cnt = ALL.filter((k) => seen[k]).length;
   $('t-menu').classList.toggle('hidden', T.gallery);
   $('t-gallery').classList.toggle('hidden', !T.gallery);
-  $('t-menu').innerHTML = T.items.map((it, k) => `<div data-k="${k}" class="${k === T.idx ? 'sel' : ''}">${it[0]}${it[1] === 'gallery' ? ` (${cnt}/${ENDING_ORDER.length})` : ''}</div>`).join('');
-  $('t-gallery').innerHTML = '<h3>엔딩 목록</h3>' +
-    ENDING_ORDER.map((k) => seen[k] ? `<div class="row">★ ${ENDING_NAMES[k]}</div>` : `<div class="row lock">☆ ？？？<br>　힌트: ${ENDING_HINTS[k]}</div>`).join('') +
+  $('t-menu').innerHTML = T.items.map((it, k) => `<div data-k="${k}" class="${k === T.idx ? 'sel' : ''}">${it[0]}${it[1] === 'gallery' ? ` (${cnt}/${ALL.length})` : ''}</div>`).join('');
+  const rows = (order) => order.map((k) => seen[k] ? `<div class="row">★ ${ENDING_NAMES[k]}</div>` : `<div class="row lock">☆ ？？？<br>　힌트: ${ENDING_HINTS[k]}</div>`).join('');
+  $('t-gallery').innerHTML = '<h3>엔딩 목록</h3><h4>구룡이문</h4>' + rows(ENDING_ORDER) + '<h4>꿈의 무대</h4>' + rows(IDOL_ENDING_ORDER) +
     '<div class="hint">F / Enter — 돌아가기</div>';
 }
 function titleInput(p, a) {
@@ -1105,7 +1119,7 @@ function titleInput(p, a) {
   else if (a === 'down') T.idx = (T.idx + 1) % T.items.length;
   else if (a === 'act') {
     if (T.items[T.idx][1] === 'gallery') T.gallery = true;
-    else return openCustom();
+    else { G.nextMode = T.items[T.idx][1]; return openCustom(); }
   }
   renderTitle();
 }
@@ -1150,7 +1164,7 @@ function buildCustom() {
       </div>
     </div>
     <div class="cc-row"><div class="cc-lbl">성별</div>
-    <div class="cc-styles">${GENDERS.map(([v, t]) => `<button class="st ${c.gender === v ? 'on' : ''}" data-k="gender" data-v="${v}">${t}</button>`).join('')}</div></div>
+    <div class="cc-styles">${GENDERS.map(([v, t]) => `<button class="st ${c.gender === v ? 'on' : ''}" data-k="gender" data-v="${v}">${idolMode() ? (v === 'm' ? '남 · 무대 정장' : '여 · 무대 드레스') : t}</button>`).join('')}</div></div>
     <div class="cc-row"><div class="cc-lbl">헤어</div>
     <div class="cc-styles">${HAIR_STYLES.map((h) => `<button class="st ${c.style === h.id ? 'on' : ''}" data-k="style" data-v="${h.id}">${h.name}</button>`).join('')}</div></div>
     ${colorRow('머리색', 'hair', HAIR_COLORS)}
@@ -1182,7 +1196,7 @@ function buildCustom() {
 function drawCustPreview(i) {
   if (/^#[0-9a-f]{6}$/i.test(CUST[i].tint || '')) document.documentElement.style.setProperty('--pc' + i, CUST[i].tint);
   const c = CUST[i];
-  PALS['prev' + i] = { k: '#0a0a0e', h: c.hair, s: SKIN, e: c.eye, c: c.cloth, p: '#2a2a3a', wear: WEAR_OF[c.gender] || 'cp' };
+  PALS['prev' + i] = { k: '#0a0a0e', h: c.hair, s: SKIN, e: c.eye, c: c.cloth, p: '#2a2a3a', wear: wearOf(c.gender) };
   clearSpriteCache('prev' + i);
   const g = document.querySelector('#cc-body .cc-prev canvas').getContext('2d');
   g.imageSmoothingEnabled = false;
@@ -1317,7 +1331,7 @@ $('cc-start').addEventListener('click', () => {
 });
 // 게임 도중 외모 바꾸기: 진행을 멈추고 캐릭터 만들기 화면을 연다
 function openLook() {
-  if (!S || G.overlay || G.scene === 'ending' || G.trans) return;
+  if (!S || G.overlay || G.rhythm || G.scene === 'ending' || G.trans) return;
   G.overlay = 'custom';
   dirStack[0].length = 0; dirStack[1].length = 0;
   const el = $('custom');
@@ -1352,7 +1366,15 @@ $('cc-back').addEventListener('click', () => {
 function startGame() {
   S = newState();
   players = [mkPlayer(0), mkPlayer(1)];
-  G.pendingEnding = null; G.trans = null; G.busy = false; G.ex = null; G.exDone = null; G.chapterWait = null;
+  G.pendingEnding = null; G.trans = null; G.busy = false; G.ex = null; G.exDone = null; G.chapterWait = null; G.rhythm = null;
+  if (G.nextMode === 'idol') {
+    S.mode = 'idol';
+    applyCust();
+    G.chapterTitle = '';
+    G.scene = 'novel';
+    idolStory().catch((e) => console.error(e));
+    return;
+  }
   G.chapterTitle = '';
   G.scene = 'novel';
   mainStory().catch((e) => console.error(e));
@@ -1371,6 +1393,7 @@ function showEnding() {
   E.shot.getContext('2d').drawImage(cv, 0, 0);
   E.id = id; E.info = info;
   E.stats = { trust: S.trust, tablets: tabletCount(), corr: S.corr.slice() };
+  E.mode = S.mode || 'kowloon';
   E.fates = (ENDINGS[id].fates ? ENDINGS[id].fates(info) : [['', ''], ['', '']]);
   G.scene = 'ending';
   hideDialog();
@@ -1431,7 +1454,7 @@ $('e-save').addEventListener('click', async () => {
 function endingFileName() {
   const d = new Date();
   const ds = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-  return `kowloon-ibun_${ENDINGS[E.id].label.replace(/\s+/g, '-').toLowerCase()}_${ds}.png`;
+  return `${E.mode === 'idol' ? 'yume-stage' : 'kowloon-ibun'}_${ENDINGS[E.id].label.replace(/\s+/g, '-').toLowerCase()}_${ds}.png`;
 }
 $('shot-dl').addEventListener('click', () => {
   const a = document.createElement('a');
@@ -1472,13 +1495,14 @@ async function makeEndingCard() {
   const c = makeCanvas(W, H), g = c.getContext('2d');
   const def = ENDINGS[E.id];
   const accent = END_COLORS[def.cls] || '#ff2a6a';
+  const cardInfo = def.card ? def.card(E.info) : null;
   // 배경: 밤의 성채 + 벽돌 무늬
   const bg = g.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, '#12081a'); bg.addColorStop(1, def.cls === 'e-dead' ? '#2a0408' : '#07040b');
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   g.imageSmoothingEnabled = false;
   g.globalAlpha = 0.18;
-  for (let y = 0; y < 300; y += 64) for (let x = 0; x < W; x += 64) g.drawImage(getTile('#', (x + y) % 3, 0, false), x, y, 64, 64);
+  for (let y = 0; y < 300; y += 64) for (let x = 0; x < W; x += 64) g.drawImage(getTile((cardInfo && cardInfo.tile) || '#', (x + y) % 3, 0, false), x, y, 64, 64);
   g.globalAlpha = 1;
   const fade = g.createLinearGradient(0, 120, 0, 320);
   fade.addColorStop(0, 'rgba(18,8,26,0)'); fade.addColorStop(1, 'rgba(18,8,26,1)');
@@ -1488,7 +1512,7 @@ async function makeEndingCard() {
   // 간판
   g.font = `40px ${CARD_FONT}`;
   g.fillStyle = '#ff4a7a'; g.shadowColor = '#ff2a6a'; g.shadowBlur = 18;
-  g.fillText('九龍異聞', 60, 96);
+  g.fillText(cardInfo ? cardInfo.brand : '九龍異聞', 60, 96);
   g.shadowBlur = 0;
   g.font = `26px ${CARD_FONT}`; g.fillStyle = '#9a8aa8'; g.textAlign = 'right';
   const d = new Date();
@@ -1516,10 +1540,14 @@ async function makeEndingCard() {
   // 하단 기록
   g.font = `26px ${CARD_FONT}`; g.fillStyle = '#a898b8';
   const st = E.stats;
-  g.fillText(`신뢰 ${st.trust}`, 60, H - 56);
-  g.fillText(`명패 ${st.tablets}/4`, 250, H - 56);
+  if (cardInfo) {
+    cardInfo.stats.forEach((t, k) => g.fillText(t, 60 + k * 230, H - 56));
+  } else {
+    g.fillText(`신뢰 ${st.trust}`, 60, H - 56);
+    g.fillText(`명패 ${st.tablets}/4`, 250, H - 56);
+  }
   g.textAlign = 'right'; g.fillStyle = '#6a5a78';
-  g.fillText('구룡이문, 둘이서 살아남기', W - 60, H - 56);
+  g.fillText(cardInfo ? cardInfo.footer : '구룡이문, 둘이서 살아남기', W - 60, H - 56);
   g.textAlign = 'left';
   return c;
 }

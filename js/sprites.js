@@ -169,7 +169,7 @@ function seeded(seed) {
   return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
 }
 
-const ANIM_TILES = new Set(['=', '~', 'W', 'G', 'A']);
+const ANIM_TILES = new Set(['=', '~', 'W', 'G', 'A', 'Z', 'J', 'U']);
 const _tileCache = {};
 
 function getTile(ch, v, f, st) {
@@ -365,6 +365,67 @@ function getTile(ch, v, f, st) {
       }
       break;
     }
+    // ---- 꿈의 무대 ----
+    case 'F': { // 연습실 바닥 (밝은 마루 + 테이프)
+      Rc(0, 0, 16, 16, '#b88a5a');
+      for (let y = 0; y < 16; y += 4) Rc(0, y, 16, 1, '#a07448');
+      Rc((v * 5) % 16, 1, 1, 3, '#a07448'); Rc((v * 5 + 8) % 16, 9, 1, 3, '#a07448');
+      speck(4, ['#c89a68']);
+      if (v === 1) Rc(0, 7, 16, 1, '#e8d050');
+      break;
+    }
+    case 'X': // 전신 거울 벽
+      wall();
+      Rc(1, 1, 14, 15, '#6a7a90'); Rc(2, 2, 12, 14, '#9ab0c8');
+      Rc(3, 3, 2, 8, '#d8e8f8'); Rc(6, 3, 1, 4, '#c8d8e8');
+      break;
+    case 'V': // 화장대 (전구 거울)
+      wall();
+      Rc(2, 1, 12, 9, '#f0e0b0'); Rc(3, 2, 10, 7, '#8aa0b8'); Rc(4, 3, 2, 4, '#c8d8e8');
+      for (let x = 2; x < 14; x += 3) P(x, 1, '#fff8c0');
+      Rc(0, 10, 16, 6, '#3a2a3a'); Rc(0, 10, 16, 1, '#5a4a5a'); P(4, 12, '#e86a9a'); P(10, 12, '#6ac8e8');
+      break;
+    case 'Q': // 소파
+      Rc(0, 0, 16, 16, '#5a3f38');
+      Rc(1, 3, 14, 12, '#6a2a4a'); Rc(1, 3, 14, 3, '#8a3a62'); Rc(2, 7, 12, 1, '#541f3a');
+      break;
+    case 'I': // 스피커
+      Rc(0, 0, 16, 16, '#141018');
+      Rc(2, 1, 12, 14, '#24202a'); Rc(2, 1, 12, 1, '#3a3442');
+      Rc(5, 3, 6, 4, '#0a080c'); Rc(6, 4, 4, 2, '#3a3442');
+      Rc(4, 8, 8, 6, '#0a080c'); Rc(6, 10, 4, 2, '#3a3442');
+      break;
+    case 'Z': { // LED 전광판
+      Rc(0, 0, 16, 16, '#0a0614');
+      const hue = ['#ff4a9a', '#8a5aff', '#4ad8ff', '#ffd84a'];
+      for (let y = 1; y < 16; y += 2) for (let x = 1; x < 16; x += 2) {
+        const on = ((x + y * 3 + f * 5 + v * 7) % 9) < 4;
+        P(x, y, on ? hue[(x + y + f) % 4] : '#1a1028');
+      }
+      break;
+    }
+    case '_': // 무대 바닥 (검은 광택)
+      Rc(0, 0, 16, 16, '#18141e');
+      Rc(0, 0, 16, 1, '#221c2a'); Rc(0, 8, 16, 1, '#100c14');
+      Rc(2 + v * 4, 3, 3, 1, '#2e2838'); Rc(9 - v, 11, 4, 1, '#2a2434');
+      break;
+    case 'J': // 무대 앞 조명줄
+      Rc(0, 0, 16, 16, '#0e0a12');
+      Rc(0, 0, 16, 3, '#2a2232');
+      for (let x = 2; x < 16; x += 6) { Rc(x, 4, 3, 3, (x + f) % 4 ? '#fff0a0' : '#ff8ac8'); Rc(x, 7, 3, 1, '#5a4a30'); }
+      Rc(0, 12, 16, 4, '#07050a');
+      break;
+    case 'U': { // 관객석 (응원봉)
+      Rc(0, 0, 16, 16, '#07050a');
+      const cols = ['#ff6ab0', '#6ac8ff', '#ffe06a', '#b48aff'];
+      for (let k = 0; k < 3; k++) {
+        const hx = 2 + k * 5, hy = 9 + ((k + v) % 2);
+        Rc(hx, hy, 3, 3, '#1a1420'); Rc(hx, hy + 3, 3, 4, '#141018');
+        const up = (k + f + v) % 2;
+        Rc(hx + 1, hy - 4 - up, 1, 3, cols[(k + v) % 4]);
+      }
+      break;
+    }
     default: voidT();
   }
   return (_tileCache[key] = c);
@@ -491,6 +552,17 @@ const CHIBI_WEAR = {
     up:   ['.....alnnla.....', '....annnnnna....', '...anlnnnnlna...', '...agannnnaga...', '.....annnna.....', '....alnnnnla....', '.....agaaga.....', '.....aoaaoa.....'],
     side: ['......acca......', '.....ancnla.....', '.....alnnga.....', '.....alnnga.....', '......anna......', '.....alnnga.....', '......agga......', '......aooa......'],
   },
+};
+// 무대 의상: jk 정장(남), dr 드레스(여)
+CHIBI_WEAR.jk = {
+  down: ['.....anwwna.....', '....alwccwla....', '...anlwccwlna...', '...agnlwwlnga...', '....annnnnna....', '.....aooooa.....', '.....aoaaoa.....', '.....aaaaaa.....'],
+  up:   ['.....annnna.....', '....annnnnna....', '...anlnnnnlna...', '...agnnnnnnga...', '....annnnnna....', '.....aooooa.....', '.....aoaaoa.....', '.....aaaaaa.....'],
+  side: ['......anwa......', '.....alnwla.....', '.....alnnga.....', '.....alnnga.....', '.....annnna.....', '......aooa......', '......aooa......', '......aaaa......'],
+};
+CHIBI_WEAR.dr = {
+  down: ['.....agbbga.....', '....agnnnnga....', '...agannnnaga...', '....alnbbnla....', '...alnnnnnnla...', '..abbbbbbbbbba..', '.....agaaga.....', '.....aoaaoa.....'],
+  up:   ['.....agnnga.....', '....agnnnnga....', '...agannnnaga...', '....alnnnnla....', '...alnnnnnnla...', '..abbbbbbbbbba..', '.....agaaga.....', '.....aoaaoa.....'],
+  side: ['......agba......', '.....agnnla.....', '.....agnnga.....', '.....alnnla.....', '....alnnnnla....', '....abbbbbba....', '......agga......', '......aooa......'],
 };
 // 앞머리 (9~10행, 앞모습) 스타일별
 const CHIBI_BANGS = {
