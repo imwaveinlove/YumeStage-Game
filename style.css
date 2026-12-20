@@ -1,3 +1,4 @@
+:root { --pc0: #ff6a6a; --pc1: #6ab4ff; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 html, body {
@@ -12,8 +13,8 @@ html, body {
   height: 100vh; height: 100dvh; gap: 6px;
 }
 .hidden { display: none !important; }
-.k1 { color: #ff7a7a; }
-.k2 { color: #7ab8ff; }
+.k1 { color: var(--pc0); }
+.k2 { color: var(--pc1); }
 
 /* ---------- 구식 핸드폰 외형 ---------- */
 #phone {
@@ -59,8 +60,8 @@ html, body {
 .k-hint { color: #b8a8c8; line-height: 1.4; }
 .k-who { display: flex; width: 86%; max-width: 360px; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 2px #3a2a40; }
 .k-who button { flex: 1; height: calc(var(--keys-h) * 0.34); min-height: 48px; background: #1a1220; font-size: calc(var(--u) * 4.2) !important; }
-.k-who button.w1.on { background: #5a1a24; color: #ffb0b0; }
-.k-who button.w2.on { background: #1a2e5a; color: #b0d0ff; }
+.k-who button.w1.on { background: color-mix(in srgb, var(--pc0) 38%, #140a18); color: #fff; }
+.k-who button.w2.on { background: color-mix(in srgb, var(--pc1) 38%, #140a18); color: #fff; }
 
 /* 이동/자물쇠: 큰 십자 방향키 + 둥근 조사 버튼 */
 .kp-move { align-items: center; justify-content: space-between; padding: 0 2%; }
@@ -145,8 +146,10 @@ input { -webkit-user-select: text; user-select: text; }
 #panel {
   position: relative; flex: 1; min-height: 0;
   background: #07040b;
-  border-top: 2px solid #b83a5e;
+  border-top: 2px solid var(--spk, #b83a5e);
+  transition: box-shadow .15s, border-color .15s;
 }
+#panel.spk { box-shadow: inset 0 0 0 2px var(--spk), inset 0 0 18px color-mix(in srgb, var(--spk) 22%, transparent); }
 #dialog {
   position: absolute; inset: 0;
   padding: calc(var(--u) * 4.2) calc(var(--u) * 3) calc(var(--u) * 2);
@@ -175,13 +178,13 @@ input { -webkit-user-select: text; user-select: text; }
 #dlg-choices { margin-top: calc(var(--u) * 1.5); }
 .ch-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 0.82em; margin-bottom: calc(var(--u) * 1.2); color: #b8a8c8; }
 .ch-head .who { color: #ffd8e4; }
-.ch-head .who.p0 { color: #ff9a9a; }
-.ch-head .who.p1 { color: #9ac8ff; }
+.ch-head .who.p0 { color: var(--pc0); }
+.ch-head .who.p1 { color: var(--pc1); }
 .ch-head .who.both { color: #ffd870; }
 .ch-head .q { color: #d8cce4; flex: 1 1 60%; }
 .ch-head .jst { display: flex; gap: 10px; width: 100%; }
 .ch-head .k1, .ch-head .k2 { opacity: .6; }
-.ch-head .k1 { color: #ff9a9a; } .ch-head .k2 { color: #9ac8ff; }
+.ch-head .k1 { color: var(--pc0); } .ch-head .k2 { color: var(--pc1); }
 .ch-head .ok { opacity: 1; }
 .opt {
   display: flex; align-items: center; gap: 6px;
@@ -190,21 +193,21 @@ input { -webkit-user-select: text; user-select: text; }
 }
 .opt .txt { flex: 1; }
 .opt .mk { width: 1em; flex: none; text-align: center; font-size: 0.85em; }
-.opt .mk.l { color: #ff7a7a; }
-.opt .mk.r { color: #7ab8ff; }
+.opt .mk.l { color: var(--pc0); }
+.opt .mk.r { color: var(--pc1); }
 .opt.by1 .mk.l, .opt.menu .mk.l { color: inherit; }
 .opt .tag { flex: none; font-size: 0.72em; padding: 0 5px; border: 1px solid currentColor; line-height: 1.5; }
 .opt .tag.cost { color: #e8c868; }
 .opt .tag.risk { color: #ff6a8a; }
 .opt .tag.info { color: #a8b8d8; }
 .opt.sel { background: #efe4f2; color: #1a0e20; border-color: #efe4f2; }
-.opt.sel.by0 { box-shadow: inset 4px 0 #e04a4a; }
-.opt.sel.by1 { box-shadow: inset -4px 0 #3a7ad8; }
+.opt.sel.by0 { box-shadow: inset 5px 0 var(--pc0); }
+.opt.sel.by1 { box-shadow: inset -5px 0 var(--pc1); }
 .opt.sel .mk.l { color: #c02a3a; }
 .opt.sel .tag.cost { color: #8a6410; }
 .opt.sel .tag.risk { color: #c0143a; }
 .opt.sel .tag.info { color: #3a4a6a; }
-.opt.both { background: #ffe8a0; color: #1a0e20; border-color: #ffe8a0; box-shadow: inset 4px 0 #e04a4a, inset -4px 0 #3a7ad8; }
+.opt.both { background: #ffe8a0; color: #1a0e20; border-color: #ffe8a0; box-shadow: inset 5px 0 var(--pc0), inset -5px 0 var(--pc1); }
 .opt.both .mk.l { color: #c02a3a; } .opt.both .mk.r { color: #1a5ab8; }
 .opt.dim { color: #8a7a96; border-style: dashed; }
 .opt.sel.dim { color: #4a3a56; }
@@ -214,12 +217,11 @@ input { -webkit-user-select: text; user-select: text; }
 #dlg-face {
   position: absolute; z-index: 2; top: calc(var(--u) * 4.4); left: calc(var(--u) * 3);
   width: calc(var(--u) * 21); aspect-ratio: 4 / 5; max-height: calc(100% - var(--u) * 6);
-  background: linear-gradient(#efe2c8, #d8c4a4); border: 2px solid #ff8a8a;
+  background: linear-gradient(#efe2c8, #d8c4a4); border: 2px solid var(--spk, #c8b8d8);
   box-shadow: 0 0 0 2px #07040b; overflow: hidden; pointer-events: none;
   opacity: 0; transform: translateX(-8px); transition: opacity .16s ease-out, transform .2s ease-out;
 }
-#dlg-face.r { left: auto; right: calc(var(--u) * 3); transform: translateX(8px); border-color: #8ac0ff; }
-#dlg-face.npc { border-color: #c8b8d8; }
+#dlg-face.r { left: auto; right: calc(var(--u) * 3); transform: translateX(8px); }
 #dlg-face.in { opacity: 1; transform: none; }
 #dlg-face img, #dlg-face canvas { width: 100%; height: 100%; display: block; object-fit: cover; }
 #dlg-face canvas { image-rendering: pixelated; }
@@ -415,28 +417,6 @@ input { -webkit-user-select: text; user-select: text; }
   #controls .kb { display: none; }
 }
 
-/* ---------- 노벨식 얼굴 ---------- */
-.portrait {
-  position: absolute; bottom: 0; width: 30%; aspect-ratio: 4 / 5; margin: 0;
-  background: #140a12; border: 3px solid #fff2f6;
-  box-shadow: 0 0 0 2px #140a12, 0 6px 18px #000c;
-  opacity: 0; transition: opacity .18s ease-out, transform .22s ease-out;
-  pointer-events: none;
-}
-.portrait.p0 { left: 3%; transform: translateX(-14px); border-color: #ff8a8a; }
-.portrait.p1 { right: 3%; transform: translateX(14px); border-color: #8ac0ff; }
-.portrait.in { opacity: 1; transform: none; }
-.portrait img, .portrait canvas { width: 100%; height: 100%; display: block; object-fit: cover; }
-.portrait canvas { image-rendering: pixelated; background: linear-gradient(#efe2c8, #d8c4a4); }
-.portrait figcaption {
-  position: absolute; left: -3px; right: -3px; bottom: -3px;
-  background: #140a12e8; text-align: center; font-size: calc(var(--u) * 3); padding: 1px 0;
-}
-.portrait.p0 figcaption { color: #ffb0b0; }
-.portrait.p1 figcaption { color: #b0d0ff; }
-.portrait.corrupt img { filter: saturate(.4) contrast(1.2) hue-rotate(-20deg); }
-@media (prefers-reduced-motion: reduce) { .portrait { transition: none; } }
-
 /* ---------- 캐릭터 만들기: 앞모습 + 사진 ---------- */
 .cc-top { display: grid; grid-template-columns: 26% 22% 1fr; gap: 6px; align-items: stretch; }
 .cc-prev canvas { width: 100%; height: auto; image-rendering: pixelated; }
@@ -519,3 +499,5 @@ body.narrow #wrap { justify-content: flex-start; padding-top: 6px; }
 body.narrow #phone { padding: 6px; border-radius: 16px; width: calc(var(--stage-w) + 12px); }
 body.narrow .ph-top, body.narrow #controls { display: none; }
 body.narrow .ph-keys { margin-top: 8px; }
+
+.cc-note { margin: 2px 0 0; font-size: 0.78em; color: #8a7a96; }

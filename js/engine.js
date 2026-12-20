@@ -26,8 +26,8 @@ const G = {
 };
 
 const DEFAULT_CUST = [
-  { name: '하진', gender: 'm', style: 'short3', hair: '#5a3420', eye: '#8a5a28', cloth: '#d04848' },
-  { name: '서우', gender: 'f', style: 'long', hair: '#1a1a22', eye: '#2a1a14', cloth: '#4878d0' },
+  { name: '하진', gender: 'm', tint: '#ff6a6a', style: 'short3', hair: '#5a3420', eye: '#8a5a28', cloth: '#d04848' },
+  { name: '서우', gender: 'f', tint: '#6ab4ff', style: 'long', hair: '#1a1a22', eye: '#2a1a14', cloth: '#4878d0' },
 ];
 let CUST = loadCust();
 
@@ -77,6 +77,7 @@ function loadCust() {
 }
 const SKIN = '#ffe3c8';
 const WEAR_OF = { m: 'cp', f: 'qp' };
+const TINT_COLORS = [['빨강', '#ff6a6a'], ['파랑', '#6ab4ff'], ['분홍', '#ff8ac8'], ['보라', '#b48aff'], ['하늘', '#6ae0e8'], ['초록', '#6ad890'], ['노랑', '#ffd060'], ['흰색', '#e8e4f0']];
 const GENDERS = [['m', '남 · 창파오'], ['f', '여 · 치파오']];
 function applyCust() {
   for (let i = 0; i < 2; i++) {
@@ -84,6 +85,9 @@ function applyCust() {
     c.name = (c.name || '').trim() || DEFAULT_CUST[i].name;
     NAMES[i] = c.name;
     if (c.gender !== 'm' && c.gender !== 'f') c.gender = DEFAULT_CUST[i].gender;
+    if (!/^#[0-9a-f]{6}$/i.test(c.tint || '')) c.tint = DEFAULT_CUST[i].tint;
+    PCOL[i] = c.tint;
+    document.documentElement.style.setProperty('--pc' + i, c.tint);
     const wear = WEAR_OF[c.gender];
     PALS['c' + i] = { k: '#0a0a0e', h: c.hair, s: SKIN, e: c.eye, c: c.cloth, p: '#2a2a3a', wear };
     PALS['c' + i + 'x'] = { k: '#0a0a0e', h: shade(c.hair, -0.2), s: '#e6cccc', e: '#ff1a1a', c: shade(c.cloth, -0.2), p: '#2a2a3a', wear };
@@ -355,8 +359,15 @@ function drawPixelFace(cv, i, palKey, style) {
   const k = cv.width / 20;
   g.drawImage(spr, 0, 2, 20, 19, 0, 6 * k, 20 * k, 19 * k);
 }
+// 말하는 사람의 색으로 대화창 테두리를 칠한다
+function setSpeakColor(col) {
+  const pn = $('panel');
+  if (col) { pn.style.setProperty('--spk', col); pn.classList.add('spk'); }
+  else { pn.style.removeProperty('--spk'); pn.classList.remove('spk'); }
+}
 function showPortrait(who) {
   const el = $('dlg-face'), box = D.box;
+  setSpeakColor(typeof who === 'number' ? PCOL[who] : null);
   const off = () => { el.classList.add('hidden'); el.classList.remove('in', 'r', 'p0', 'p1', 'npc', 'corrupt'); box.classList.remove('face-l', 'face-r'); };
   if (who === null || who === undefined) return off();
   const img = el.querySelector('img'), cvs = el.querySelector('canvas');
@@ -1096,7 +1107,9 @@ function buildCustom() {
     <div class="cc-styles">${HAIR_STYLES.map((h) => `<button class="st ${c.style === h.id ? 'on' : ''}" data-k="style" data-v="${h.id}">${h.name}</button>`).join('')}</div></div>
     ${colorRow('머리색', 'hair', HAIR_COLORS)}
     ${colorRow('눈 색', 'eye', EYE_COLORS)}
-    ${colorRow('옷 색', 'cloth', CLOTH_COLORS)}`;
+    ${colorRow('옷 색', 'cloth', CLOTH_COLORS)}
+    ${colorRow('대화 색', 'tint', TINT_COLORS)}
+    <p class="cc-note">대화창 테두리와 이름, 선택 표시에 쓰이는 색이에요.</p>`;
   body.querySelector('.cc-name input').addEventListener('input', (e) => {
     c.name = e.target.value;
     document.querySelector(`#custom .tab[data-p="${i}"]`).textContent = tabLabel(i);
@@ -1119,6 +1132,7 @@ function buildCustom() {
   drawCustPreview(i);
 }
 function drawCustPreview(i) {
+  if (/^#[0-9a-f]{6}$/i.test(CUST[i].tint || '')) document.documentElement.style.setProperty('--pc' + i, CUST[i].tint);
   const c = CUST[i];
   PALS['prev' + i] = { k: '#0a0a0e', h: c.hair, s: SKIN, e: c.eye, c: c.cloth, p: '#2a2a3a', wear: WEAR_OF[c.gender] || 'cp' };
   clearSpriteCache('prev' + i);
