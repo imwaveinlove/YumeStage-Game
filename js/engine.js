@@ -26,8 +26,8 @@ const G = {
 };
 
 const DEFAULT_CUST = [
-  { name: '하진', gender: 'm', tint: '#ff6a6a', style: 'short3', hair: '#5a3420', eye: '#8a5a28', cloth: '#d04848' },
-  { name: '서우', gender: 'f', tint: '#6ab4ff', style: 'long', hair: '#1a1a22', eye: '#2a1a14', cloth: '#4878d0' },
+  { name: '하진', gender: 'm', tint: '#ff6a6a', style: 'trident/short/', skin: '#ffe3c8', hair: '#5a3420', eye: '#8a5a28', cloth: '#d04848' },
+  { name: '서우', gender: 'f', tint: '#6ab4ff', style: 'part55/long/', skin: '#ffe3c8', hair: '#1a1a22', eye: '#2a1a14', cloth: '#4878d0' },
 ];
 let CUST = loadCust();
 
@@ -76,6 +76,11 @@ function loadCust() {
   return JSON.parse(JSON.stringify(DEFAULT_CUST));
 }
 const SKIN = '#ffe3c8';
+function mixHex(a, b, t) {
+  const p = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
+  const x = p(a), y = p(b);
+  return '#' + x.map((v, k) => Math.round(v + (y[k] - v) * t).toString(16).padStart(2, '0')).join('');
+}
 const WEAR_OF = { m: 'cp', f: 'qp' };
 const TINT_COLORS = [['빨강', '#ff6a6a'], ['파랑', '#6ab4ff'], ['분홍', '#ff8ac8'], ['보라', '#b48aff'], ['하늘', '#6ae0e8'], ['초록', '#6ad890'], ['노랑', '#ffd060'], ['흰색', '#e8e4f0']];
 const GENDERS = [['m', '남 · 창파오'], ['f', '여 · 치파오']];
@@ -90,11 +95,13 @@ function applyCust() {
     NAMES[i] = c.name;
     if (c.gender !== 'm' && c.gender !== 'f') c.gender = DEFAULT_CUST[i].gender;
     if (!/^#[0-9a-f]{6}$/i.test(c.tint || '')) c.tint = DEFAULT_CUST[i].tint;
+    if (!/^#[0-9a-f]{6}$/i.test(c.skin || '')) c.skin = SKIN;
+    c.style = normHair(c.style);
     PCOL[i] = c.tint;
     document.documentElement.style.setProperty('--pc' + i, c.tint);
     const wear = wearOf(c.gender);
-    PALS['c' + i] = { k: '#0a0a0e', h: c.hair, s: SKIN, e: c.eye, c: c.cloth, p: '#2a2a3a', wear };
-    PALS['c' + i + 'x'] = { k: '#0a0a0e', h: shade(c.hair, -0.2), s: '#e6cccc', e: '#ff1a1a', c: shade(c.cloth, -0.2), p: '#2a2a3a', wear };
+    PALS['c' + i] = { k: '#0a0a0e', h: c.hair, s: c.skin, e: c.eye, c: c.cloth, p: '#2a2a3a', wear };
+    PALS['c' + i + 'x'] = { k: '#0a0a0e', h: shade(c.hair, -0.2), s: mixHex(c.skin, '#c8b4bc', 0.5), e: '#ff1a1a', c: shade(c.cloth, -0.2), p: '#2a2a3a', wear };
     clearSpriteCache('c' + i);
   }
   if (NAMES[0] === NAMES[1]) { NAMES[1] += '2'; CUST[1].name = NAMES[1]; }
@@ -274,12 +281,6 @@ function updateKeys() {
   lastKeyMode = sig;
   const ph = $('phone');
   ph.dataset.mode = mode;
-  if (mode === 'next') $('k-next').textContent = label + (label === '다음' ? ' ▼' : '');
-  if (mode === 'choice') {
-    $('k-hint').textContent = label;
-    $('k-who').classList.toggle('hidden', !who);
-    if (who) $('k-who').querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.who === touchPlayer()));
-  }
   if (mode === 'move') {
     $('k-act').textContent = label;
     const wm = $('k-who-move');
@@ -301,10 +302,6 @@ document.querySelectorAll('[data-pad]').forEach((b) => {
   const up = () => { b.classList.remove('on'); touchRelease(a); };
   b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up);
   b.addEventListener('contextmenu', (e) => e.preventDefault());
-});
-$('k-who').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-who]');
-  if (b && dlg && dlg.joint && !dlg.lock[+b.dataset.who]) touchManual = +b.dataset.who;
 });
 // 화면 탭: 장 카드 넘기기 / 엔딩 넘기기
 $('chapter').addEventListener('click', () => { if (G.chapterWait) G.chapterWait(); });
@@ -363,9 +360,9 @@ function drawPixelFace(cv, i, palKey, style) {
   g.clearRect(0, 0, cv.width, cv.height);
   const pal = palKey || 'c' + i + (S && S.corr[i] >= 50 ? 'x' : '');
   const spr = getHumanSprite(pal, 'down', style || CUST[i].style);
-  // 머리와 어깨만 보이게 (가로 20 x 세로 25 비율 4:5)
-  const k = cv.width / 20;
-  g.drawImage(spr, 0, 2, 20, 19, 0, 6 * k, 20 * k, 19 * k);
+  // 머리와 어깨만 보이게 (가로 24 x 세로 30, 비율 4:5)
+  const k = cv.width / 24;
+  g.drawImage(spr, 3, 1, 24, 23, 0, 7 * k, 24 * k, 23 * k);
 }
 // 말하는 사람의 색으로 대화창 테두리를 칠한다
 function setSpeakColor(col) {
@@ -907,8 +904,8 @@ function render() {
   if (S) {
     for (const n of visibleNpcs()) {
       const oy = n.float || n.spr === 'umbrella' || n.spr === 'gate' ? Math.round(Math.sin(G.frame / 18 + n.x) * 1.5) : 0;
-      ents.push({ y: n.y * TS, draw: () => { if (n.spr === 'human') g.drawImage(getHumanSprite(n.pal, 'down', n.style), n.x * TS - 2, n.y * TS - 7); else g.drawImage(getSprite(n.spr, n.pal, false), n.x * TS, n.y * TS - 2 + oy); } });
-      if (G.speaker && G.speaker.npc === n.id) bubbles.push([n.x * TS + 8, n.y * TS - (n.spr === 'human' ? 8 : 4)]);
+      ents.push({ y: n.y * TS, draw: () => { if (n.spr === 'human') g.drawImage(getHumanSprite(n.pal, 'down', n.style), n.x * TS - HUM_OX, n.y * TS - HUM_OY); else g.drawImage(getSprite(n.spr, n.pal, false), n.x * TS, n.y * TS - 2 + oy); } });
+      if (G.speaker && G.speaker.npc === n.id) bubbles.push([n.x * TS + 8, n.y * TS - (n.spr === 'human' ? 9 : 4)]);
     }
     if (exploring) {
       const party = [leader(), follower()].filter(Boolean);
@@ -980,7 +977,7 @@ function drawChibi(g, i, x, y, dir, anim, hurt, mark) {
   if (anim && Math.floor(anim / 4) % 2) oy = -1;
   if (S && S.corr[i] >= 75 && Math.random() < 0.08) ox = Math.random() < 0.5 ? -1 : 1;
   if (hurt > 0 && Math.floor(hurt / 4) % 2) g.globalAlpha = 0.4;
-  g.drawImage(img, Math.round(x) - 2 + ox, Math.round(y) - 7 + oy);
+  g.drawImage(img, Math.round(x) - HUM_OX + ox, Math.round(y) - HUM_OY + oy);
   g.globalAlpha = 1;
   if (mark) {
     g.fillStyle = PCOL[i];
@@ -1145,13 +1142,19 @@ function buildCustom() {
   });
   const i = ccTab, c = CUST[i];
   const body = $('cc-body');
+  if (!c.skin) c.skin = SKIN;
+  c.style = normHair(c.style);
+  const hp = c.style.split('/');
+  const hairRow = (label, n, list) => `
+    <div class="cc-row"><div class="cc-lbl">${label}</div>
+    <div class="cc-styles c3">${list.map(([v, t]) => `<button class="st ${hp[n] === v ? 'on' : ''}" data-k="hair-part" data-n="${n}" data-v="${v}">${t}</button>`).join('')}</div></div>`;
   const colorRow = (label, key, presets) => `
     <div class="cc-row"><div class="cc-lbl">${label}</div>
     <div class="cc-sw">${presets.map(([nm, hex]) => `<button class="sw ${c[key].toLowerCase() === hex.toLowerCase() ? 'on' : ''}" data-k="${key}" data-v="${hex}" title="${nm}" style="background:${hex}"></button>`).join('')}
       <label class="picker" title="직접 고르기"><input type="color" data-k="${key}" value="${c[key]}"><span>직접</span></label></div></div>`;
   body.innerHTML = `
     <div class="cc-top">
-      <div class="cc-prev"><canvas width="20" height="23"></canvas></div>
+      <div class="cc-prev"><canvas width="30" height="24"></canvas></div>
       <div class="cc-photo">
         ${c.photo ? `<img src="${c.photo}" alt="${esc(c.name)}의 얼굴 사진">` : '<span class="cc-nophoto">사진 없음<br>도트 얼굴로 나와요</span>'}
       </div>
@@ -1166,8 +1169,10 @@ function buildCustom() {
     </div>
     <div class="cc-row"><div class="cc-lbl">성별</div>
     <div class="cc-styles">${GENDERS.map(([v, t]) => `<button class="st ${c.gender === v ? 'on' : ''}" data-k="gender" data-v="${v}">${idolMode() ? (v === 'm' ? '남 · 무대 정장' : '여 · 무대 드레스') : t}</button>`).join('')}</div></div>
-    <div class="cc-row"><div class="cc-lbl">헤어</div>
-    <div class="cc-styles">${HAIR_STYLES.map((h) => `<button class="st ${c.style === h.id ? 'on' : ''}" data-k="style" data-v="${h.id}">${h.name}</button>`).join('')}</div></div>
+    ${hairRow('앞머리', 0, HAIR_BANGS)}
+    ${hairRow('길이', 1, HAIR_LENS)}
+    ${hairRow('묶음', 2, HAIR_TIES)}
+    ${colorRow('피부색', 'skin', SKIN_COLORS)}
     ${colorRow('머리색', 'hair', HAIR_COLORS)}
     ${colorRow('눈 색', 'eye', EYE_COLORS)}
     ${colorRow('옷 색', 'cloth', CLOTH_COLORS)}
@@ -1184,7 +1189,11 @@ function buildCustom() {
     else if (act === 'del') { delete c.photo; delete c.photoSrc; delete c.crop; saveCust(); buildCustom(); }
   }));
   body.querySelectorAll('button[data-k]').forEach((b) => b.addEventListener('click', () => {
-    c[b.dataset.k] = b.dataset.v;
+    if (b.dataset.k === 'hair-part') {
+      const parts = normHair(c.style).split('/');
+      parts[+b.dataset.n] = b.dataset.v;
+      c.style = parts.join('/');
+    } else c[b.dataset.k] = b.dataset.v;
     buildCustom();
   }));
   body.querySelectorAll('input[type=color]').forEach((inp) => inp.addEventListener('input', () => {
@@ -1197,11 +1206,11 @@ function buildCustom() {
 function drawCustPreview(i) {
   if (/^#[0-9a-f]{6}$/i.test(CUST[i].tint || '')) document.documentElement.style.setProperty('--pc' + i, CUST[i].tint);
   const c = CUST[i];
-  PALS['prev' + i] = { k: '#0a0a0e', h: c.hair, s: SKIN, e: c.eye, c: c.cloth, p: '#2a2a3a', wear: wearOf(c.gender) };
+  PALS['prev' + i] = { k: '#0a0a0e', h: c.hair, s: c.skin || SKIN, e: c.eye, c: c.cloth, p: '#2a2a3a', wear: wearOf(c.gender) };
   clearSpriteCache('prev' + i);
   const g = document.querySelector('#cc-body .cc-prev canvas').getContext('2d');
   g.imageSmoothingEnabled = false;
-  g.clearRect(0, 0, 20, 23);
+  g.clearRect(0, 0, HUM_W, HUM_H);
   g.drawImage(getHumanSprite('prev' + i, 'down', c.style), 0, 0);
 }
 function saveCust() {
@@ -1631,6 +1640,7 @@ function fit() {
   r.setProperty('--stage-w', w + 'px');
   r.setProperty('--u', (w / 100) + 'px');
   r.setProperty('--keys-h', keysH + 'px');
+  r.setProperty('--keys-gap', (narrow ? 8 : w * 0.024) + 'px');
   document.body.classList.toggle('narrow', narrow);
 }
 window.addEventListener('resize', fit);

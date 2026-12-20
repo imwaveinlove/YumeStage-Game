@@ -459,14 +459,24 @@ function getItemIcon(id) {
 // =============================================================
 //  캐릭터 커스터마이징: 헤어스타일 / 색상 / 초상화
 // =============================================================
-const HAIR_STYLES = [
-  { id: 'short3', name: '숏컷 · 삼지창 앞머리' },
-  { id: 'short55', name: '숏컷 · 5:5 가르마' },
-  { id: 'back', name: '깐머리' },
-  { id: 'long', name: '장발' },
-  { id: 'twin', name: '양갈래' },
-  { id: 'braid', name: '땋은머리' },
-];
+// 머리 모양은 찜질방 도트(js/jj-sprite.js)와 같은 세 가지 조합: 앞머리 / 길이 / 묶음
+//  style 문자열은 '앞머리/길이/묶음' (예: 'part55/bob/tailDown')
+const HAIR_BANGS = [['trident', '삼지창'], ['part55', '5:5 가르마'], ['part28', '2:8 가르마'], ['twoblock', '투블럭'], ['slick', '깐머리']];
+const HAIR_LENS = [['short', '숏컷'], ['bob', '단발'], ['long', '장발']];
+const HAIR_TIES = [['', '안 묶음'], ['tailUp', '양갈래 위'], ['tailDown', '양갈래 아래'], ['tailMini', '짧은 양갈래'], ['side', '옆으로 묶음'], ['sideMini', '짧게 옆으로'], ['braid', '땋은머리'], ['ponyHi', '높은 포니테일'], ['ponyLo', '낮은 포니테일']];
+const SKIN_COLORS = [['밝음', '#ffe3c8'], ['분홍', '#ffd8cc'], ['보통', '#f6d0a8'], ['황색', '#eec08e'], ['구릿빛', '#d49a6a'], ['갈색', '#a8704a']];
+// 예전 헤어 이름 → 새 조합 (저장된 캐릭터와 NPC 호환)
+const OLD_HAIR = { short3: 'trident/short/', short55: 'part55/short/', back: 'slick/short/', long: 'part55/long/', twin: 'trident/bob/tailDown', braid: 'part55/bob/braid' };
+function normHair(style) {
+  const s = OLD_HAIR[style] || style || 'trident/short/';
+  const [b, l, t] = s.split('/');
+  const ok = (list, v, d) => (list.some((x) => x[0] === v) ? v : d);
+  return ok(HAIR_BANGS, b, 'trident') + '/' + ok(HAIR_LENS, l, 'short') + '/' + ok(HAIR_TIES, t || '', '');
+}
+function hairParts(style) {
+  const [b, l, t] = normHair(style).split('/');
+  return { hairStyle: b, hairLen: l, hairTie: t };
+}
 const HAIR_COLORS = [['흑발', '#1a1a22'], ['갈색', '#5a3420'], ['금발', '#e0b850'], ['은발', '#c8c8d8'], ['적발', '#b03a2a'], ['청발', '#3a5ab0'], ['분홍', '#e888b0'], ['녹색', '#3a8a5a']];
 const EYE_COLORS = [['흑색', '#2a1a14'], ['갈색', '#8a5a28'], ['청색', '#3a7ae0'], ['녹색', '#3aa060'], ['적색', '#d03030'], ['보라', '#8a4ad0'], ['금색', '#e0b030'], ['회색', '#8a8a9a']];
 const CLOTH_COLORS = [['빨강', '#d04848'], ['파랑', '#4878d0'], ['검정', '#2a2a32'], ['흰색', '#e0e0e8'], ['초록', '#3a8a5a'], ['보라', '#7a4aa0'], ['노랑', '#d8b040'], ['분홍', '#e080a8']];
@@ -480,65 +490,10 @@ function shade(hex, f) {
 }
 
 // =============================================================
-//  2등신 캐릭터 (20x23) — 큰 머리, 머리결 음영, 눈빛, 볼터치, 한 톤 의상
-//  a 외곽선  e 머리  d 머리그늘  H 머리광택  g 피부  i 볼터치  j 입
-//  E 눈(윗줄)  y 눈동자  w 눈빛  (의상 색은 CHIBI_WEAR 참고)
+//  2등신 캐릭터 — 머리·얼굴은 찜질방 도트(jj-sprite.js, 수건 없음), 몸은 이 게임의 의상
+//  캔버스 30x24, 가운데 x=15, 발끝 = 마지막 줄. 월드에는 (타일x - HUM_OX, 타일y - HUM_OY)에 그린다
 // =============================================================
-const CHB_W = 20, CHB_H = 23;
-// 머리 (0~14행) — 위 3행은 비워 둔다
-const CHIBI_HEAD = {
-  down: [
-    '................',
-    '................',
-    '................',
-    '.....aaaaaa.....',
-    '...aaeeeeeeaa...',
-    '..aeeHHeeeeeea..',
-    '..aeHeeeeeeeea..',
-    '.aeHeeeeeeeeeea.',
-    '.aeeedeeeedeeea.',
-    'aeeedgeeeegdeeea',
-    'aeeedgddddgdeeea',
-    'adegEEgddgEEgeda',
-    '.adgywggggywgda.',
-    '.adggggggggggda.',
-    '..aaiggjjggiaa..',
-  ],
-  up: [
-    '................',
-    '................',
-    '................',
-    '.....aaaaaa.....',
-    '...aaeeeeeeaa...',
-    '..aeeHHeeeeeea..',
-    '..aeHeeeeeeeea..',
-    '.aeHeeeeeeeeeea.',
-    '.aeeeeeeeeeeeea.',
-    'aeeeedeeeedeeeea',
-    'aeeeedeeeedeeeea',
-    'adeeedeeeedeeeda',
-    '.adeeeeeeeeeeda.',
-    '.adddddddddddda.',
-    '..aaaaaaaaaaaa..',
-  ],
-  side: [
-    '................',
-    '................',
-    '................',
-    '.....aaaaaa.....',
-    '...aaeeeeHHaa...',
-    '..aeeeeeeeeHea..',
-    '.aeeeeeeeeeeeea.',
-    'aeeeeeeeedeedeea',
-    'aeeeeeeedeedeeea',
-    'aeeeeeedgdggdgga',
-    'aeeeeeedggEEggga',
-    'aeeeeeedggywggga',
-    '.aeeeedgggiigja.',
-    '..adddaggggggaa.',
-    '....aaaaaaaa....',
-  ],
-};
+const HUM_W = 30, HUM_H = 24, HUM_OX = 7, HUM_OY = 8;
 // 의상 (15~22행): cp 창파오(남), qp 치파오(여)
 //  n 옷  l 옷그늘  c 깃·섶 테두리  b 매듭단추  g 손·다리  o 신발
 const CHIBI_WEAR = {
@@ -564,66 +519,8 @@ CHIBI_WEAR.dr = {
   up:   ['.....agnnga.....', '....agnnnnga....', '...agannnnaga...', '....alnnnnla....', '...alnnnnnnla...', '..abbbbbbbbbba..', '.....agaaga.....', '.....aoaaoa.....'],
   side: ['......agba......', '.....agnnla.....', '.....agnnga.....', '.....alnnla.....', '....alnnnnla....', '....abbbbbba....', '......agga......', '......aooa......'],
 };
-// 앞머리 (9~10행, 앞모습) 스타일별
-const CHIBI_BANGS = {
-  short3: ['aeeedeeeeeedeeea', 'aeeegdgddgdgeeea'],
-  short55: ['aeeeeggggggeeeea', 'aeeedggggggdeeea'],
-  back: ['aeedggggggggdeea', 'aeedggggggggdeea'],
-};
-function chibiGrid(dir, style, wear) {
-  const OX = 2;
-  const G = [];
-  for (let y = 0; y < CHB_H; y++) G.push(new Array(CHB_W).fill('.'));
-  const set = (x, y, c) => { if (x >= 0 && x < CHB_W && y >= 0 && y < CHB_H) G[y][x] = c; };
-  const get = (x, y) => (x >= 0 && x < CHB_W && y >= 0 && y < CHB_H ? G[y][x] : '.');
-  const put = (rows) => rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== '.') set(x + OX, y, r[x]); });
-  const base = CHIBI_HEAD[dir].concat((CHIBI_WEAR[wear] || CHIBI_WEAR.cp)[dir]);
-  if (dir === 'down' && CHIBI_BANGS[style]) { base[9] = CHIBI_BANGS[style][0]; base[10] = CHIBI_BANGS[style][1]; }
-  if (dir === 'down' && style === 'short55') { base[7] = '.aeeeeeddeeeeea.'; base[8] = '.aeeeeeggeeeeea.'; }
-  if (dir === 'down' && style === 'back') { base[7] = '.aeeddddddddeea.'; base[8] = '.aedggggggggdea.'; }
-  if (dir === 'side' && style === 'back') { base[7] = 'aeeeeeeeddddddda'; base[8] = 'aeeeeeedggggggga'; base[9] = 'aeeeeeedggggggga'; }
-  if (dir === 'side' && style === 'short3') { base[9] = 'aeeeeeedgdgdgdga'; }
-  put(base);
-  // 자동 외곽선: 지정한 칸들을 칠하고 빈 이웃을 외곽선으로
-  const blob = (px, c) => {
-    for (const [x, y, cc] of px) set(x, y, cc || c);
-    for (const [x, y] of px) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (get(x + dx, y + dy) === '.') set(x + dx, y + dy, 'a');
-  };
-  if (style === 'long') {
-    const px = [];
-    if (dir === 'down') {
-      for (let y = 11; y <= 19; y++) { px.push([2, y, 'e'], [3, y, 'd'], [16, y, 'd'], [17, y, 'e']); }
-      blob(px);
-    } else if (dir === 'up') {
-      for (let y = 12; y <= 19; y++) for (let x = 3; x <= 16; x++) px.push([x, y, (x === 9 || x === 10) && y > 13 ? 'd' : 'e']);
-      blob(px); for (let x = 4; x <= 15; x++) set(x, 20, x % 3 ? 'a' : get(x, 20));
-    } else {
-      for (let y = 12; y <= 19; y++) for (let x = 2; x <= 6; x++) px.push([x, y, x === 6 ? 'd' : 'e']);
-      blob(px);
-    }
-  }
-  if (style === 'twin') {
-    const tail = (mir) => {
-      const X = (x) => (mir ? CHB_W - 1 - x : x);
-      const px = [];
-      for (let y = 8; y <= 17; y++) {
-        px.push([X(1), y, y > 10 ? 'd' : 'e'], [X(2), y, 'e']);
-        if (y >= 9 && y <= 16) px.push([X(0), y, 'e']);
-      }
-      blob(px);
-    };
-    tail(false);
-    if (dir !== 'side') tail(true);
-  }
-  if (style === 'braid') {
-    const bx = dir === 'down' ? 4 : dir === 'up' ? 9 : 4;
-    const px = [];
-    for (let y = 13; y <= 20; y++) { px.push([bx, y, y % 2 ? 'e' : 'd'], [bx + 1, y, y % 2 ? 'd' : 'e']); }
-    blob(px);
-  }
-  return G;
-}
-
+// 찜질방 도트에서 머리로 칠하는 글자 (r 머리끈은 머리 그늘색으로 덮는다)
+const JJ_HAIR = { H: 1, s: 1, h: 1, R: 1, G: 1, u: 1, r: 1 };
 function chibiPalette(pal) {
   const h = pal.h, c = pal.c;
   const n = parseInt(c.slice(1, 7), 16), lum = 0.3 * ((n >> 16) & 255) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255);
@@ -642,16 +539,46 @@ function chibiPalette(pal) {
 }
 function getHumanSprite(palKey, dir, style) {
   const P = PALS[palKey];
-  const key = 'H|' + palKey + '|' + dir + '|' + (style || '') + '|' + (P.wear || 'cp');
+  const hs = normHair(style);
+  const key = 'H|' + palKey + '|' + dir + '|' + hs + '|' + (P.wear || 'cp') + '|' + P.h + P.s + P.e + P.c;
   if (_sprCache[key]) return _sprCache[key];
   const d = dir === 'left' || dir === 'right' ? 'side' : dir;
-  const grid = chibiGrid(d, style, P.wear), pal = chibiPalette(P), flip = dir === 'left';
-  const c = makeCanvas(CHB_W, CHB_H), g = c.getContext('2d');
-  for (let y = 0; y < CHB_H; y++) for (let x = 0; x < CHB_W; x++) {
-    const ch = grid[y][x];
-    if (ch === '.' || !pal[ch]) continue;
-    g.fillStyle = pal[ch];
-    g.fillRect(flip ? CHB_W - 1 - x : x, y, 1, 1);
+  const view = d === 'down' ? 'f' : d === 'up' ? 'b' : 's';
+  const ch = JJ.makeCharacter(Object.assign({ hair: P.h, skin: P.s, eyeL: P.e, towel: false, gender: 'n' }, hairParts(hs)));
+  let jg = JJ._grid(ch, { view, face: 'o' });
+  const JW = jg[0].length, JH = jg.length;
+  // 찜질방 도트의 몸 가운데: 앞 16, 뒤 14.5, 옆 13 (옆은 왼쪽을 보므로 뒤집어 오른쪽을 보게)
+  let cx = view === 'f' ? 16 : view === 'b' ? 14.5 : 13;
+  if (view === 's') { jg = jg.map((r) => r.slice().reverse()); cx = JW - cx; }
+  const jp = JJ._palette(ch);
+  jp.r = jp.s;
+  if (P.k && P.k !== '#0a0a0e' && P.k !== '#000000') jp.O = P.k;
+  if (P.faceless) for (const k of ['E', 'w', 'L', 'l', 'E2', 'w2', 'L2', 'l2', 'B', 'M', 'm', 'k']) jp[k] = P.s;
+  const isHair = (x, y) => y >= 0 && y < JH && x >= 0 && x < JW && JJ_HAIR[jg[y][x]];
+  // 아래쪽(16줄~)은 머리카락만 남기고 몸은 지운다
+  const low = [];
+  for (let y = 16; y < JH; y++) for (let x = 0; x < JW; x++) {
+    const k = jg[y][x];
+    if (!k) continue;
+    if (JJ_HAIR[k] || (k === 'O' && (isHair(x - 1, y) || isHair(x + 1, y) || isHair(x, y - 1) || isHair(x, y + 1)))) low.push([x, y, k]);
+  }
+  const c = makeCanvas(HUM_W, HUM_H), g = c.getContext('2d');
+  const sx = Math.floor(15 - cx);
+  const dot = (x, y, col) => { if (!col || x < 0 || x >= HUM_W) return; g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+  const drawLow = () => low.forEach(([x, y, k]) => dot(x + sx, y, jp[k]));
+  const drawWear = () => {
+    const wp = chibiPalette(P);
+    let rows = (CHIBI_WEAR[P.wear] || CHIBI_WEAR.cp)[d];
+    let wx = 7;
+    if (view === 'b') { rows = rows.map((r) => r.slice(0, 8) + r[7] + r.slice(8)); wx = 6; }   // 뒷모습은 가운데가 한 칸이라 폭을 맞춘다
+    rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== '.') dot(x + wx, 16 + y, wp[r[x]]); });
+  };
+  if (view === 'b') { drawWear(); drawLow(); } else { drawLow(); drawWear(); }
+  for (let y = 0; y < 16; y++) for (let x = 0; x < JW; x++) { const k = jg[y][x]; if (k) dot(x + sx, y, jp[k] || '#ff00ff'); }
+  if (dir === 'left') {
+    const f = makeCanvas(HUM_W, HUM_H), fg = f.getContext('2d');
+    fg.translate(HUM_W, 0); fg.scale(-1, 1); fg.drawImage(c, 0, 0);
+    return (_sprCache[key] = f);
   }
   return (_sprCache[key] = c);
 }

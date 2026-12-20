@@ -40,8 +40,8 @@
 
       <!-- 텍스트 / 메뉴 영역 -->
       <div id="panel">
-        <div id="dlg-face" class="hidden" aria-hidden="true"><img alt=""><canvas width="20" height="25"></canvas></div>
         <div id="dialog" class="hidden">
+          <div id="dlg-face" class="hidden" aria-hidden="true"><img alt=""><canvas width="24" height="30"></canvas></div>
           <div id="dlg-name"></div>
           <div id="dlg-text"></div>
           <div id="dlg-choices"></div>
@@ -107,15 +107,6 @@
     </div>
 
     <div class="ph-keys" id="keys">
-      <div class="kp kp-next">
-        <button class="kbig" data-pad="act" id="k-next">다음</button>
-      </div>
-      <div class="kp kp-choice">
-        <p class="k-hint" id="k-hint">선택지를 눌러 고르세요</p>
-        <div class="k-who" id="k-who" role="group" aria-label="고르는 사람">
-          <button data-who="0" class="w1">P1</button><button data-who="1" class="w2">P2</button>
-        </div>
-      </div>
       <div class="kp kp-move">
         <div class="dpad" aria-label="이동">
           <button data-pad="up" class="d-up" aria-label="위">▲</button>
@@ -165,6 +156,7 @@
 </div>
 <input type="file" id="photo-file" accept="image/*" hidden>
 
+<script src="js/jj-sprite.js"></script>
 <script src="js/sprites.js"></script>
 <script src="js/story.js"></script>
 <script src="js/maps.js"></script>
