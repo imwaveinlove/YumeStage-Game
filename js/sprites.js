@@ -121,14 +121,14 @@ const SPR_ROWS = {
 };
 
 const PALS = {
-  p1:  { k: '#0a0a0e', h: '#4a2418', s: '#f0c8a0', e: '#1a1a1a', c: '#d04848', p: '#2a2a3a' },
+  p1:  { k: '#0a0a0e', h: '#4a2418', s: '#ffe3c8', e: '#1a1a1a', c: '#d04848', p: '#2a2a3a' },
   p1x: { k: '#0a0a0e', h: '#3a1a14', s: '#d0b0b0', e: '#ff1a1a', c: '#a03848', p: '#2a2a3a' },
-  p2:  { k: '#0a0a0e', h: '#16161e', s: '#ecc49c', e: '#1a1a1a', c: '#4878d0', p: '#3a3428' },
+  p2:  { k: '#0a0a0e', h: '#16161e', s: '#ffe3c8', e: '#1a1a1a', c: '#4878d0', p: '#3a3428' },
   p2x: { k: '#0a0a0e', h: '#101018', s: '#c8b0b8', e: '#ff1a1a', c: '#3a58a0', p: '#3a3428' },
-  hong:   { k: '#0a0a0e', h: '#050505', s: '#f4e4e4', e: '#900000', c: '#b01020', p: '#8a0c18' },
-  aran:   { k: '#2a2a3a', h: '#101010', s: '#e4e8f0', e: '#000000', c: '#ecece8', p: '#d8d8d8' },
-  doshi:  { k: '#0a0a0e', h: '#d0d0d0', s: '#d8b088', e: '#2a1a0a', c: '#c89a30', p: '#7a5a1a' },
-  granny: { k: '#0a0a0e', h: '#a8a8a8', s: '#c8b8a8', e: '#c8b8a8', c: '#3a5a8a', p: '#2a3a5a' },
+  hong:   { k: '#0a0a0e', h: '#050505', s: '#f8ece8', e: '#900000', c: '#b01020', p: '#8a0c18', wear: 'qp' },
+  aran:   { k: '#2a2a3a', h: '#101010', s: '#eef0f6', e: '#000000', c: '#ecece8', p: '#d8d8d8', wear: 'qp' },
+  doshi:  { k: '#0a0a0e', h: '#d0d0d0', s: '#f6d6b6', e: '#2a1a0a', c: '#c89a30', p: '#7a5a1a' },
+  granny: { k: '#0a0a0e', h: '#a8a8a8', s: '#f0dcc8', e: '#f0dcc8', c: '#3a5a8a', p: '#2a3a5a', wear: 'qp', faceless: true },
   paper:   { k: '#1a1410', n: '#d8d0b8', l: '#5a5448', w: '#f0ece0', e: '#c01010' },
   mahjong: { k: '#0a0a0a', g: '#1e6a3a', w: '#f0ead8', e: '#e01010', s: '#e8d8c8', b: '#5a3a1a' },
   mandu:   { k: '#1a120a', w: 'rgba(255,255,255,0.6)', y: '#d8b870', b: '#8a6a30', e: '#1a1a1a', m: '#7a1010', c: '#6a4a8a', s: '#c8a888', p: '#3a2a4a' },
@@ -421,19 +421,20 @@ function shade(hex, f) {
 // =============================================================
 //  2등신 캐릭터 (20x23) — 큰 머리, 머리결 음영, 눈빛, 볼터치, 한 톤 의상
 //  a 외곽선  e 머리  d 머리그늘  H 머리광택  g 피부  i 볼터치  j 입
-//  E 눈(윗줄)  y 눈동자  w 눈빛  n 옷  l 옷그늘  o 바지  r 머리끈
+//  E 눈(윗줄)  y 눈동자  w 눈빛  (의상 색은 CHIBI_WEAR 참고)
 // =============================================================
 const CHB_W = 20, CHB_H = 23;
-const CHIBI_BASE = {
+// 머리 (0~14행) — 위 3행은 비워 둔다
+const CHIBI_HEAD = {
   down: [
-    '....aaaaaaaa....',
-    '..aaeeeeeeeeaa..',
-    '.aeeHHeeeeeeeea.',
+    '................',
+    '................',
+    '................',
+    '.....aaaaaa.....',
+    '...aaeeeeeeaa...',
+    '..aeeHHeeeeeea..',
+    '..aeHeeeeeeeea..',
     '.aeHeeeeeeeeeea.',
-    'aeeHeeeeeeeeeeea',
-    'aeeeeeeeeeeeeeea',
-    'aeeeeeeeeeeeeeea',
-    'aeeeedeeeedeeeea',
     '.aeeedeeeedeeea.',
     'aeeedgeeeegdeeea',
     'aeeedgddddgdeeea',
@@ -441,24 +442,16 @@ const CHIBI_BASE = {
     '.adgywggggywgda.',
     '.adggggggggggda.',
     '..aaiggjjggiaa..',
-    '....aaaaaaaa....',
-    '....llnnnnll....',
-    '...aglnnnnlga...',
-    '...aglnnnnlga...',
-    '....annnnnna....',
-    '....oooooooo....',
-    '.....agaaga.....',
-    '.....aaaaaa.....',
   ],
   up: [
-    '....aaaaaaaa....',
-    '..aaeeeeeeeeaa..',
-    '.aeeHHeeeeeeeea.',
+    '................',
+    '................',
+    '................',
+    '.....aaaaaa.....',
+    '...aaeeeeeeaa...',
+    '..aeeHHeeeeeea..',
+    '..aeHeeeeeeeea..',
     '.aeHeeeeeeeeeea.',
-    'aeeHeeeeeeeeeeea',
-    'aeeeeeeeeeeeeeea',
-    'aeeeeeeeeeeeeeea',
-    'aeeeeeeeeeeeeeea',
     '.aeeeeeeeeeeeea.',
     'aeeeedeeeedeeeea',
     'aeeeedeeeedeeeea',
@@ -466,23 +459,15 @@ const CHIBI_BASE = {
     '.adeeeeeeeeeeda.',
     '.adddddddddddda.',
     '..aaaaaaaaaaaa..',
-    '....aaaaaaaa....',
-    '....llnnnnll....',
-    '...aglnnnnlga...',
-    '...aglnnnnlga...',
-    '....annnnnna....',
-    '....oooooooo....',
-    '.....agaaga.....',
-    '.....aaaaaa.....',
   ],
   side: [
+    '................',
+    '................',
+    '................',
     '.....aaaaaa.....',
-    '...aaeeeeeeaa...',
-    '..aeeeeeeHHeea..',
-    '.aeeeeeeeeeHeea.',
+    '...aaeeeeHHaa...',
+    '..aeeeeeeeeHea..',
     '.aeeeeeeeeeeeea.',
-    'aeeeeeeeeeeeeeea',
-    'aeeeeeeeeeeeeeea',
     'aeeeeeeeedeedeea',
     'aeeeeeeedeedeeea',
     'aeeeeeedgdggdgga',
@@ -491,15 +476,21 @@ const CHIBI_BASE = {
     '.aeeeedgggiigja.',
     '..adddaggggggaa.',
     '....aaaaaaaa....',
-    '......aaaa......',
-    '.....alnnla.....',
-    '.....alnnga.....',
-    '.....alnnga.....',
-    '.....annnna.....',
-    '......oooo......',
-    '......agga......',
-    '......aaaa......',
   ],
+};
+// 의상 (15~22행): cp 창파오(남), qp 치파오(여)
+//  n 옷  l 옷그늘  c 깃·섶 테두리  b 매듭단추  g 손·다리  o 신발
+const CHIBI_WEAR = {
+  cp: {
+    down: ['.....alccla.....', '....alnnbnla....', '...anlnnbnlna...', '...aglnnnnlga...', '....alnnbnla....', '....alnnnnla....', '....aaaaaaaa....', '.....aoaaoa.....'],
+    up:   ['.....alnnla.....', '....alnnnnla....', '...anlnnnnlna...', '...aglnnnnlga...', '....alnnnnla....', '....alnnnnla....', '....aaaaaaaa....', '.....aoaaoa.....'],
+    side: ['......acca......', '.....alnbla.....', '.....alnnga.....', '.....alnnga.....', '.....alnnla.....', '.....alnnla.....', '.....aaaaaa.....', '......aooa......'],
+  },
+  qp: {
+    down: ['.....alccla.....', '....annnccna....', '...anlnnncnla...', '...agannnnaga...', '.....annbna.....', '....alnnnnga....', '.....agaaga.....', '.....aoaaoa.....'],
+    up:   ['.....alnnla.....', '....annnnnna....', '...anlnnnnlna...', '...agannnnaga...', '.....annnna.....', '....alnnnnla....', '.....agaaga.....', '.....aoaaoa.....'],
+    side: ['......acca......', '.....ancnla.....', '.....alnnga.....', '.....alnnga.....', '......anna......', '.....alnnga.....', '......agga......', '......aooa......'],
+  },
 };
 // 앞머리 (9~10행, 앞모습) 스타일별
 const CHIBI_BANGS = {
@@ -507,17 +498,17 @@ const CHIBI_BANGS = {
   short55: ['aeeeeggggggeeeea', 'aeeedggggggdeeea'],
   back: ['aeedggggggggdeea', 'aeedggggggggdeea'],
 };
-function chibiGrid(dir, style) {
+function chibiGrid(dir, style, wear) {
   const OX = 2;
   const G = [];
   for (let y = 0; y < CHB_H; y++) G.push(new Array(CHB_W).fill('.'));
   const set = (x, y, c) => { if (x >= 0 && x < CHB_W && y >= 0 && y < CHB_H) G[y][x] = c; };
   const get = (x, y) => (x >= 0 && x < CHB_W && y >= 0 && y < CHB_H ? G[y][x] : '.');
   const put = (rows) => rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== '.') set(x + OX, y, r[x]); });
-  const base = CHIBI_BASE[dir].slice();
+  const base = CHIBI_HEAD[dir].concat((CHIBI_WEAR[wear] || CHIBI_WEAR.cp)[dir]);
   if (dir === 'down' && CHIBI_BANGS[style]) { base[9] = CHIBI_BANGS[style][0]; base[10] = CHIBI_BANGS[style][1]; }
-  if (dir === 'down' && style === 'short55') { base[7] = 'aeeeeeeddeeeeeea'; base[8] = '.aeeeeeggeeeeea.'; }
-  if (dir === 'down' && style === 'back') { base[7] = 'aeeeddddddddeeea'; base[8] = '.aedggggggggdea.'; }
+  if (dir === 'down' && style === 'short55') { base[7] = '.aeeeeeddeeeeea.'; base[8] = '.aeeeeeggeeeeea.'; }
+  if (dir === 'down' && style === 'back') { base[7] = '.aeeddddddddeea.'; base[8] = '.aedggggggggdea.'; }
   if (dir === 'side' && style === 'back') { base[7] = 'aeeeeeeeddddddda'; base[8] = 'aeeeeeedggggggga'; base[9] = 'aeeeeeedggggggga'; }
   if (dir === 'side' && style === 'short3') { base[9] = 'aeeeeeedgdgdgdga'; }
   put(base);
@@ -543,12 +534,11 @@ function chibiGrid(dir, style) {
     const tail = (mir) => {
       const X = (x) => (mir ? CHB_W - 1 - x : x);
       const px = [];
-      for (let y = 7; y <= 17; y++) {
-        px.push([X(1), y, y > 9 ? 'd' : 'e']);
-        if (y >= 8 && y <= 16) px.push([X(0), y, 'e']);
+      for (let y = 8; y <= 17; y++) {
+        px.push([X(1), y, y > 10 ? 'd' : 'e'], [X(2), y, 'e']);
+        if (y >= 9 && y <= 16) px.push([X(0), y, 'e']);
       }
       blob(px);
-      set(X(2), 7, 'r'); set(X(2), 8, 'r'); set(X(1), 7, 'r');
     };
     tail(false);
     if (dir !== 'side') tail(true);
@@ -558,26 +548,32 @@ function chibiGrid(dir, style) {
     const px = [];
     for (let y = 13; y <= 20; y++) { px.push([bx, y, y % 2 ? 'e' : 'd'], [bx + 1, y, y % 2 ? 'd' : 'e']); }
     blob(px);
-    set(bx, 20, 'r'); set(bx + 1, 20, 'r');
   }
   return G;
 }
 
 function chibiPalette(pal) {
-  const h = pal.h;
-  return {
-    a: pal.k && pal.k !== '#0a0a0e' && pal.k !== '#000000' ? pal.k : '#3e2e34',
+  const h = pal.h, c = pal.c;
+  const n = parseInt(c.slice(1, 7), 16), lum = 0.3 * ((n >> 16) & 255) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255);
+  const P = {
+    a: pal.k && pal.k !== '#0a0a0e' && pal.k !== '#000000' ? pal.k : '#4f3d3f',
     e: h, d: shade(h, -0.2), H: shade(h, 0.35),
-    g: pal.s, i: '#ffbcb0', j: '#c86a6a',
+    g: pal.s, i: '#ffc8bc', j: '#d27a7a',
     E: shade(pal.e, -0.55), y: pal.e, w: '#ffffff',
-    n: pal.c, l: shade(pal.c, -0.25), o: pal.p, r: shade(pal.c, 0.2),
+    n: c, l: shade(c, -0.22),
+    // 어두운 옷은 밝은 테두리, 밝은 옷은 어두운 테두리
+    c: lum < 70 ? '#d8b860' : shade(c, -0.5), b: lum < 70 ? '#d8b860' : shade(c, 0.55),
+    o: '#3a2c2a',
   };
+  if (pal.faceless) { P.E = P.y = P.w = P.j = P.i = pal.s; }
+  return P;
 }
 function getHumanSprite(palKey, dir, style) {
-  const key = 'H|' + palKey + '|' + dir + '|' + (style || '');
+  const P = PALS[palKey];
+  const key = 'H|' + palKey + '|' + dir + '|' + (style || '') + '|' + (P.wear || 'cp');
   if (_sprCache[key]) return _sprCache[key];
   const d = dir === 'left' || dir === 'right' ? 'side' : dir;
-  const grid = chibiGrid(d, style), pal = chibiPalette(PALS[palKey]), flip = dir === 'left';
+  const grid = chibiGrid(d, style, P.wear), pal = chibiPalette(P), flip = dir === 'left';
   const c = makeCanvas(CHB_W, CHB_H), g = c.getContext('2d');
   for (let y = 0; y < CHB_H; y++) for (let x = 0; x < CHB_W; x++) {
     const ch = grid[y][x];

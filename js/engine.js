@@ -26,8 +26,8 @@ const G = {
 };
 
 const DEFAULT_CUST = [
-  { name: '하진', style: 'short3', hair: '#5a3420', eye: '#8a5a28', cloth: '#d04848' },
-  { name: '서우', style: 'long', hair: '#1a1a22', eye: '#2a1a14', cloth: '#4878d0' },
+  { name: '하진', gender: 'm', style: 'short3', hair: '#5a3420', eye: '#8a5a28', cloth: '#d04848' },
+  { name: '서우', gender: 'f', style: 'long', hair: '#1a1a22', eye: '#2a1a14', cloth: '#4878d0' },
 ];
 let CUST = loadCust();
 
@@ -75,13 +75,18 @@ function loadCust() {
   try { const c = JSON.parse(localStorage.getItem(CUST_KEY)); if (c && c.length === 2 && c[0].hair) return c; } catch (e) { /* */ }
   return JSON.parse(JSON.stringify(DEFAULT_CUST));
 }
+const SKIN = '#ffe3c8';
+const WEAR_OF = { m: 'cp', f: 'qp' };
+const GENDERS = [['m', '남 · 창파오'], ['f', '여 · 치파오']];
 function applyCust() {
   for (let i = 0; i < 2; i++) {
     const c = CUST[i];
     c.name = (c.name || '').trim() || DEFAULT_CUST[i].name;
     NAMES[i] = c.name;
-    PALS['c' + i] = { k: '#0a0a0e', h: c.hair, s: '#f0c8a0', e: c.eye, c: c.cloth, p: '#2a2a3a' };
-    PALS['c' + i + 'x'] = { k: '#0a0a0e', h: shade(c.hair, -0.2), s: '#d0b0b0', e: '#ff1a1a', c: shade(c.cloth, -0.2), p: '#2a2a3a' };
+    if (c.gender !== 'm' && c.gender !== 'f') c.gender = DEFAULT_CUST[i].gender;
+    const wear = WEAR_OF[c.gender];
+    PALS['c' + i] = { k: '#0a0a0e', h: c.hair, s: SKIN, e: c.eye, c: c.cloth, p: '#2a2a3a', wear };
+    PALS['c' + i + 'x'] = { k: '#0a0a0e', h: shade(c.hair, -0.2), s: '#e6cccc', e: '#ff1a1a', c: shade(c.cloth, -0.2), p: '#2a2a3a', wear };
     clearSpriteCache('c' + i);
   }
   if (NAMES[0] === NAMES[1]) { NAMES[1] += '2'; CUST[1].name = NAMES[1]; }
@@ -329,38 +334,60 @@ function setSpeaker(name) {
   const pi = NAMES.indexOf(name);
   if (pi >= 0) G.speaker = { player: pi };
   else if (NPC_ID_OF[name]) G.speaker = { npc: NPC_ID_OF[name] };
-  showPortrait(pi >= 0 ? pi : null);
+  if (pi >= 0) showPortrait(pi);
+  else if (NPC_ID_OF[name]) showPortrait({ npc: NPC_ID_OF[name] });
+  else showPortrait(null);
 }
 
-// 노벨식 얼굴 표시: 말하는 플레이어의 사진(없으면 도트 얼굴)을 그림 위에 띄운다. P1은 왼쪽, P2는 오른쪽
-function drawPixelFace(cv, i) {
+// 사람 모습의 NPC 정의 (얼굴 표시용)
+function humanNpc(id) {
+  for (const k in MAPS) for (const n of MAPS[k].npcs || []) if (n.id === id && n.spr === 'human') return n;
+  return null;
+}
+// 노벨식 얼굴: 대화창 안, P1·NPC는 왼쪽 / P2는 오른쪽. 사진이 없으면 도트 얼굴
+function drawPixelFace(cv, i, palKey, style) {
   const g = cv.getContext('2d');
   g.imageSmoothingEnabled = false;
   g.clearRect(0, 0, cv.width, cv.height);
-  const pal = 'c' + i + (S && S.corr[i] >= 50 ? 'x' : '');
-  const spr = getHumanSprite(pal, 'down', CUST[i].style);
+  const pal = palKey || 'c' + i + (S && S.corr[i] >= 50 ? 'x' : '');
+  const spr = getHumanSprite(pal, 'down', style || CUST[i].style);
   // 머리와 어깨만 보이게 (가로 20 x 세로 25 비율 4:5)
   const k = cv.width / 20;
-  g.drawImage(spr, 0, 0, 20, 20, 0, 5 * k, 20 * k, 20 * k);
+  g.drawImage(spr, 0, 2, 20, 19, 0, 6 * k, 20 * k, 19 * k);
 }
-function showPortrait(pi) {
-  for (let i = 0; i < 2; i++) {
-    const el = $('pt' + i);
-    if (pi !== i) { el.classList.add('hidden'); el.classList.remove('in'); continue; }
-    const img = el.querySelector('img'), cvs = el.querySelector('canvas');
-    const photo = CUST[i].photo;
-    img.classList.toggle('hidden', !photo);
-    cvs.classList.toggle('hidden', !!photo);
-    if (photo) { if (img.getAttribute('src') !== photo) img.src = photo; }
-    else drawPixelFace(cvs, i);
-    el.querySelector('figcaption').textContent = N(i);
-    el.classList.toggle('corrupt', !!(S && S.corr[i] >= 50));
-    if (el.classList.contains('hidden')) {
-      el.classList.remove('hidden');
-      void el.offsetWidth;
-    }
-    el.classList.add('in');
+function showPortrait(who) {
+  const el = $('dlg-face'), box = D.box;
+  const off = () => { el.classList.add('hidden'); el.classList.remove('in', 'r', 'p0', 'p1', 'npc', 'corrupt'); box.classList.remove('face-l', 'face-r'); };
+  if (who === null || who === undefined) return off();
+  const img = el.querySelector('img'), cvs = el.querySelector('canvas');
+  let right = false, photo = null, key;
+  el.classList.remove('p0', 'p1', 'npc', 'corrupt');
+  if (typeof who === 'number') {
+    photo = CUST[who].photo || null;
+    right = who === 1;
+    el.classList.add('p' + who);
+    el.classList.toggle('corrupt', !!(S && S.corr[who] >= 50));
+    key = 'p' + who + (photo ? 'img' : '');
+    if (!photo) drawPixelFace(cvs, who);
+  } else {
+    const n = humanNpc(who.npc);
+    if (!n) return off();
+    el.classList.add('npc');
+    key = 'n' + n.id;
+    drawPixelFace(cvs, 0, n.pal, n.style);
   }
+  img.classList.toggle('hidden', !photo);
+  cvs.classList.toggle('hidden', !!photo);
+  if (photo && img.getAttribute('src') !== photo) img.src = photo;
+  el.classList.toggle('r', right);
+  box.classList.toggle('face-l', !right);
+  box.classList.toggle('face-r', right);
+  if (el.dataset.key !== key || el.classList.contains('hidden')) {
+    el.dataset.key = key;
+    el.classList.remove('hidden', 'in');
+    void el.offsetWidth;
+  }
+  el.classList.add('in');
 }
 function setHead(name, kaii) {
   D.name.textContent = name || '';
@@ -415,18 +442,31 @@ function prepChoices() {
   D.next.style.visibility = 'hidden';
   G.speaker = null;
 }
-const scrollDown = () => { D.box.scrollTop = D.box.scrollHeight; };
+// 선택지 머리말이 위에 오도록 스크롤 (앞 대사는 위로 밀려도 된다)
+const scrollDown = () => { D.box.scrollTop = Math.max(0, D.choices.offsetTop - 6); };
+
+// 선택지 한 줄: 끝의 "(10전)" "(침식 +10)" 같은 대가는 따로 표시
+function optBody(o) {
+  const m = /^(.*?)\s*\(([^()]*[0-9+][^()]*)\)\s*$/.exec(o);
+  if (!m) return `<span class="txt">${esc(o)}</span>`;
+  const kind = /침식/.test(m[2]) ? 'risk' : /전/.test(m[2]) ? 'cost' : 'info';
+  return `<span class="txt">${esc(m[1])}</span><span class="tag ${kind}">${esc(m[2])}</span>`;
+}
+function optRow(o, k, cls, l, r) {
+  return `<div data-k="${k}" class="opt ${cls}" role="button"><span class="mk l">${l || ''}</span>${optBody(o)}${r !== undefined ? `<span class="mk r">${r}</span>` : ''}</div>`;
+}
 
 // 한 사람이 고르는 선택지
 function choose(options, p, prompt) {
   if (G.pendingEnding) return NEVER();
   return new Promise((resolve) => {
     prepChoices();
+    showPortrait(p);
     let idx = 0;
     const render = () => {
       D.choices.innerHTML =
-        `<div class="ch-head" style="color:${PCOL[p]}">▶ ${esc(N(p))}의 선택${prompt ? ' — ' + esc(prompt) : ''}</div>` +
-        options.map((o, k) => `<div data-k="${k}" class="opt ${k === idx ? 'sel' : ''}"><span class="${p === 0 ? 'c1' : 'c2'}">${k === idx ? '▶' : ''}</span><span class="txt">${esc(o)}</span></div>`).join('');
+        `<div class="ch-head"><span class="who p${p}">${esc(N(p))}의 선택</span>${prompt ? `<span class="q">${esc(prompt)}</span>` : ''}</div>` +
+        options.map((o, k) => optRow(o, k, (k === idx ? 'sel ' : '') + 'by' + p, k === idx ? '▶' : '')).join('');
       scrollDown();
     };
     render();
@@ -448,15 +488,16 @@ function joint(options, prompt) {
   if (G.pendingEnding) return NEVER();
   return new Promise((resolve) => {
     prepChoices();
+    showPortrait(null);
     const idx = [0, 0], lock = [false, false];
     touchManual = null;
     const render = () => {
-      const st = (p) => (lock[p] ? '✔' : '…');
+      const st = (p) => (lock[p] ? '결정' : '고르는 중');
       D.choices.innerHTML =
-        `<div class="ch-head">◆ 함께 선택${prompt ? ' — ' + esc(prompt) : ''}<br><span class="k1">${esc(N(0))}${st(0)}</span> <span class="k2">${esc(N(1))}${st(1)}</span></div>` +
+        `<div class="ch-head"><span class="who both">함께 선택</span>${prompt ? `<span class="q">${esc(prompt)}</span>` : ''}<span class="jst"><span class="k1 ${lock[0] ? 'ok' : ''}">${esc(N(0))} ${st(0)}</span><span class="k2 ${lock[1] ? 'ok' : ''}">${esc(N(1))} ${st(1)}</span></span></div>` +
         options.map((o, k) => {
           const a = idx[0] === k, b = idx[1] === k;
-          return `<div data-k="${k}" class="opt ${a && b ? 'both' : a || b ? 'sel' : ''}"><span class="c1">${a ? (lock[0] ? '✔' : '▶') : ''}</span><span class="txt">${esc(o)}</span><span class="c2">${b ? (lock[1] ? '✔' : '◀') : ''}</span></div>`;
+          return optRow(o, k, (a && b ? 'both' : a ? 'sel by0' : b ? 'sel by1' : ''), a ? (lock[0] ? '✔' : '▶') : '', b ? (lock[1] ? '✔' : '◀') : '');
         }).join('');
       scrollDown();
     };
@@ -490,8 +531,8 @@ function menu(options, head, text) {
     D.text.textContent = text || '';
     let idx = 0;
     const render = () => {
-      D.choices.innerHTML = `<div class="ch-head">${esc(head || '무엇을 할까?')}</div>` +
-        options.map((o, k) => `<div data-k="${k}" class="opt ${k === idx ? 'sel' : ''} ${o.startsWith('◀') ? 'dim' : ''}"><span class="cm">${k === idx ? '▶' : ''}</span><span class="txt">${esc(o)}</span></div>`).join('');
+      D.choices.innerHTML = `<div class="ch-head"><span class="who">${esc(head || '무엇을 할까?')}</span></div>` +
+        options.map((o, k) => optRow(o, k, (k === idx ? 'sel ' : '') + 'menu' + (o.startsWith('◀') ? ' dim' : ''), k === idx ? '▶' : '')).join('');
       const sel = D.choices.querySelector('.opt.sel');
       if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: 'nearest' });
     };
@@ -1049,6 +1090,8 @@ function buildCustom() {
         </div>
       </div>
     </div>
+    <div class="cc-row"><div class="cc-lbl">성별</div>
+    <div class="cc-styles">${GENDERS.map(([v, t]) => `<button class="st ${c.gender === v ? 'on' : ''}" data-k="gender" data-v="${v}">${t}</button>`).join('')}</div></div>
     <div class="cc-row"><div class="cc-lbl">헤어</div>
     <div class="cc-styles">${HAIR_STYLES.map((h) => `<button class="st ${c.style === h.id ? 'on' : ''}" data-k="style" data-v="${h.id}">${h.name}</button>`).join('')}</div></div>
     ${colorRow('머리색', 'hair', HAIR_COLORS)}
@@ -1077,7 +1120,7 @@ function buildCustom() {
 }
 function drawCustPreview(i) {
   const c = CUST[i];
-  PALS['prev' + i] = { k: '#0a0a0e', h: c.hair, s: '#f0c8a0', e: c.eye, c: c.cloth, p: '#2a2a3a' };
+  PALS['prev' + i] = { k: '#0a0a0e', h: c.hair, s: SKIN, e: c.eye, c: c.cloth, p: '#2a2a3a', wear: WEAR_OF[c.gender] || 'cp' };
   clearSpriteCache('prev' + i);
   const g = document.querySelector('#cc-body .cc-prev canvas').getContext('2d');
   g.imageSmoothingEnabled = false;
