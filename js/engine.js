@@ -245,6 +245,7 @@ function touchPlayer() {
 }
 // 폰 키패드는 상황에 맞는 버튼만 보여 준다 (대사: 다음 / 선택지: 안내 / 이동·자물쇠: 방향키)
 function keyMode() {
+  if (G.overlay) return ['none'];
   if (G.scene === 'warning') return ['next', '확인'];
   if (G.scene === 'title') return ['choice', '메뉴를 눌러 고르세요'];
   if (G.scene === 'custom' || G.scene === 'ending') return ['none'];
@@ -312,6 +313,7 @@ $('t-gallery').addEventListener('click', () => { if (G.scene === 'title' && T.ga
 $('warning').addEventListener('click', () => { if (G.scene === 'warning') closeWarning(); });
 
 function onPress(p, a) {
+  if (G.overlay) return;
   if (G.scene === 'warning') { if (a === 'act') closeWarning(); return; }
   if (G.scene === 'title') return titleInput(p, a);
   if (G.scene === 'custom') return;
@@ -664,11 +666,32 @@ function toast(msg) {
 // -------------------------------------------------------------
 const TILE_ACTS = { B: 'bed', T: 'table', H: 'shrine', K: 'backdoor', G: 'gateBars', '=': 'neon', S: 'stall', W: 'water', R: 'burner' };
 
+// 걸어 다니며 조사하는 곳 (explore cfg.spots: { name, at: [[x,y]...], look, use })
+function spotAt(x, y) {
+  return ((G.ex && G.ex.spots) || []).find((s) => (!s.show || s.show()) && s.at.some(([sx, sy]) => sx === x && sy === y));
+}
+async function checkSpot(sp) {
+  const inv = sp.use ? invList().filter((k) => k !== 'tablets') : [];
+  if (!inv.length) return sp.look();
+  const c = await menu(['살펴본다', '소지품을 쓴다', '◀ 그만둔다'], sp.name);
+  if (c === 0) return sp.look();
+  if (c !== 1) return;
+  const k = await menu(inv.map((id) => ITEM_INFO[id][0]).concat('◀ 그만둔다'), `${sp.name} — 무엇을 쓸까?`);
+  if (k >= inv.length) return;
+  const ok = await sp.use(inv[k]);
+  if (!ok) await narr('아무 일도 일어나지 않았다.');
+}
 function interact(p) {
   const pl = players[p];
   if (pl.moving) return;
   const [dx, dy] = DIRV[pl.dir];
   const fx = pl.x + dx, fy = pl.y + dy;
+  const sp = spotAt(fx, fy) || spotAt(pl.x, pl.y);
+  if (sp) {
+    return runScript(checkSpot, sp).then(() => {
+      if (G.ex && G.ex.done && G.ex.done() && !G.pendingEnding) finishExplore('done');
+    });
+  }
   let npc = npcAt(fx, fy);
   if (!npc && 'SC'.includes(tileAt(fx, fy))) npc = npcAt(fx + dx, fy + dy);
   if (npc) return runScript(Story[npc.script], p, npc);
@@ -805,7 +828,8 @@ function update() {
 }
 function loop() {
   G.frame++;
-  if (G.scene === 'novel' || G.scene === 'explore') update();
+  if ((G.scene === 'novel' || G.scene === 'explore') && !G.overlay) update();
+  $('btn-look').classList.toggle('hidden', !S || !!G.overlay || !(G.scene === 'novel' || G.scene === 'explore'));
   render();
   updateKeys();
   requestAnimationFrame(loop);
@@ -899,6 +923,7 @@ function render() {
   ents.sort((a, b) => a.y - b.y).forEach((e) => e.draw());
   if (S) drawDarkness(g, m, exploring);
   bubbles.forEach(([x, y]) => drawBubble(g, x, y));
+  if (exploring && G.ex.spots && !G.busy) drawSpotMarks(g);
 
   // 카메라 영역만 화면으로
   moveCam();
@@ -912,6 +937,29 @@ function render() {
     const t = G.trans.t;
     ctx.fillStyle = `rgba(0,0,0,${t < 14 ? t / 14 : (28 - t) / 14})`;
     ctx.fillRect(0, 0, VW, VH);
+  }
+}
+
+// 조사할 수 있는 곳: 은은한 반짝임, 바라보고 있으면 「?」
+function drawSpotMarks(g) {
+  const pl = leader();
+  const [dx, dy] = DIRV[pl.dir];
+  const face = pl.moving ? null : spotAt(pl.x + dx, pl.y + dy) || spotAt(pl.x, pl.y);
+  for (const sp of G.ex.spots) {
+    if (sp.show && !sp.show()) continue;
+    const [x, y] = sp.at[0];
+    if (sp === face) continue;
+    const a = 0.25 + 0.35 * Math.abs(Math.sin(G.frame / 26 + x));
+    g.fillStyle = `rgba(255,236,170,${a})`;
+    g.fillRect(x * TS + 7, y * TS + 3, 2, 2);
+  }
+  if (face) {
+    const [x, y] = [pl.x + dx, pl.y + dy];
+    const bx = x * TS + 4, by = y * TS - 6 + (Math.floor(G.frame / 20) % 2);
+    g.fillStyle = '#140a12'; g.fillRect(bx - 1, by - 1, 10, 10);
+    g.fillStyle = '#ffe08a'; g.fillRect(bx, by, 8, 8);
+    g.fillStyle = '#140a12';
+    g.fillRect(bx + 2, by + 1, 4, 1); g.fillRect(bx + 5, by + 2, 1, 2); g.fillRect(bx + 3, by + 4, 2, 1); g.fillRect(bx + 3, by + 6, 2, 1);
   }
 }
 
@@ -1262,9 +1310,37 @@ $('crop-ok').addEventListener('click', () => {
   buildCustom();
 });
 $('cc-start').addEventListener('click', () => {
+  if (G.overlay === 'custom') return closeLook();
   applyCust();
   $('custom').classList.add('hidden');
   startGame();
+});
+// 게임 도중 외모 바꾸기: 진행을 멈추고 캐릭터 만들기 화면을 연다
+function openLook() {
+  if (!S || G.overlay || G.scene === 'ending' || G.trans) return;
+  G.overlay = 'custom';
+  dirStack[0].length = 0; dirStack[1].length = 0;
+  const el = $('custom');
+  el.classList.add('ingame');
+  el.classList.remove('hidden');
+  $('cc-start').textContent = '게임으로 돌아가기 ▶';
+  ccTab = 0;
+  buildCustom();
+}
+function closeLook() {
+  applyCust();
+  G.overlay = null;
+  const el = $('custom');
+  el.classList.add('hidden'); el.classList.remove('ingame');
+  $('cc-start').textContent = '시작 ▶';
+  if (G.speaker && G.speaker.player != null) showPortrait(G.speaker.player);
+  updateHUD(); updateIdle();
+}
+$('btn-look').addEventListener('click', openLook);
+document.addEventListener('keydown', (e) => {
+  if (e.code !== 'Escape' || (e.target && e.target.tagName === 'INPUT')) return;
+  if (G.overlay === 'custom' && $('crop').classList.contains('hidden')) closeLook();
+  else if (!G.overlay) openLook();
 });
 $('cc-back').addEventListener('click', () => {
   $('custom').classList.add('hidden');
@@ -1516,9 +1592,9 @@ function fit() {
   if (narrow) {
     // 휴대폰: 테두리를 줄이고 화면 아래 남는 공간을 큰 키패드에 쓴다
     keysH = Math.max(150, Math.min(230, vh * 0.27));
-    w = Math.min(vw - 12, (vh - keysH - 22) * 0.75);
+    w = Math.min(vw - 12, (vh - keysH - 22) / 1.2);
   } else {
-    w = Math.min(480, (vw - 60) / 1.08, (vh - 60) / 1.72);
+    w = Math.min(480, (vw - 60) / 1.08, (vh - 60) / 1.6);
     keysH = w * 0.36;
   }
   w = Math.max(200, w);

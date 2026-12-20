@@ -94,7 +94,7 @@ async function prologue() {
   await narr('곰팡이 핀 벽. 나란히 놓인 침대 두 개. 창밖에서 붉은 빛이 새어 들어온다.');
   await say(B, '문… 안 열려. 밖에서 잠겼어. 손잡이 밑에 번호 자물쇠가 달렸어.');
   await say(A, '갇힌 거야? …일단 방을 뒤져 보자. 뭔가 있을 거야.');
-  await narr('【안내】 「조사한다 · 소지품 · 이동한다」 커맨드로 진행합니다.\n커서는 두 사람 누구의 키로든 움직일 수 있습니다. 상의해서 고르세요.\n◆ 「함께 선택」은 두 사람이 각자 고릅니다. 같은 답이면 신뢰가 쌓입니다.');
+  await narr(`【안내】 ${J(A, '이', '가')} 방 안을 걸어 다니며 조사합니다. 살펴볼 곳을 바라보고 조사 버튼을 누르세요.\n(${A}: W A S D 이동 · F 조사 / 휴대폰: 아래 방향키와 조사 버튼)\n주운 물건은 조사할 때 「소지품을 쓴다」로 사용할 수 있습니다.\n◆ 「함께 선택」은 두 사람이 각자 고릅니다. 같은 답이면 신뢰가 쌓입니다.`);
   await room302();
   if (G.pendingEnding) return;
   await narr('철컥.\n자물쇠가 풀리고, 문이 저절로 안쪽으로 밀려 열렸다.');
@@ -122,16 +122,19 @@ async function prologue() {
   await narr('【침식】 괴이와 엮이면 침식도가 오릅니다. 100이 되면 괴이가 됩니다.\n40을 넘으면… 괴이의 말이 들리기 시작합니다.');
 }
 
-// 302호 탈출 — 조사 커맨드 (정답 203: 문패 302 + 「문은 방을 거꾸로 기억한다」)
+// 302호 탈출 — 방 안을 걸어 다니며 조사 (정답 203: 문패 302 + 「문은 방을 거꾸로 기억한다」)
 async function room302() {
   const A = N(0), B = N(1);
   const F = S.flags;
   let wrong = 0;
-  await investigate({
+  await explore({
+    map: 'room', arr: [[8, 7], [10, 7]], active: 0, dir: 'down', resetCoins: false,
+    goal: '방을 걸어 다니며 조사하자 · 문의 자물쇠를 풀어야 한다',
     done: () => F.roomOpen,
+    exitRule: (to) => (F.roomOpen ? 'end' : '문이 잠겨 있다. 문 앞에서 조사해 자물쇠를 살펴보자.'),
     spots: [
       {
-        name: '침대',
+        name: '침대', at: [[5, 5], [6, 5]],
         look: async () => {
           if (F.bedClue) { await narr('침대 밑 바닥의 글씨.\n「문은 방을 거꾸로 기억한다」'); return; }
           await narr('나란히 놓인 침대 두 개. 시트에 누군가 누웠던 자국이 아직 따뜻하다.');
@@ -149,7 +152,7 @@ async function room302() {
         },
       },
       {
-        name: '탁자',
+        name: '탁자', at: [[14, 5], [14, 6]],
         look: async () => {
           if (!S.items.lighter) {
             S.items.lighter = true;
@@ -163,7 +166,7 @@ async function room302() {
         },
       },
       {
-        name: '창문',
+        name: '창문', at: [[7, 4], [8, 4], [9, 4], [10, 4], [11, 4], [12, 4]],
         look: async () => {
           await narr('창밖은 끝도 없이 겹쳐 쌓인 건물의 숲. 하늘이 보이지 않는다.\n간판의 글자는 한자 같지만… 어느 나라 글자도 아니다.');
           if (F.windowTalk) return;
@@ -174,7 +177,7 @@ async function room302() {
         },
       },
       {
-        name: '상자',
+        name: '상자', at: [[13, 5], [5, 9]],
         look: async () => {
           if (!F.boxOpen) {
             F.boxOpen = true;
@@ -188,7 +191,7 @@ async function room302() {
         },
       },
       {
-        name: '벽의 얼룩',
+        name: '벽의 얼룩', at: [[15, 7], [15, 8], [15, 9]],
         look: async () => {
           await narr('벽에 사람 모양의 검은 얼룩이 번져 있다.\n가만히 보고 있으면, 조금씩 키가 자라는 것 같다.');
         },
@@ -200,7 +203,7 @@ async function room302() {
         },
       },
       {
-        name: '문',
+        name: '문', at: [[9, 10], [10, 10]],
         look: async () => {
           await narr('녹슨 철문. 문패에 「302」. 손잡이 아래에 3자리 번호 자물쇠가 달려 있다.');
           const c = await menu(['번호를 맞춰 본다', '그만둔다'], '자물쇠');
@@ -214,9 +217,6 @@ async function room302() {
           else if (wrong >= 2 && F.bedClue) await say(B, `「거꾸로 기억한다」… 문에 적힌 숫자를 거꾸로 하면?`);
         },
       },
-    ],
-    exits: [
-      { name: '방을 나간다', go: async () => { await narr('문이 잠겨 있다. 나가려면 자물쇠를 풀어야 한다.'); return false; } },
     ],
   });
 }

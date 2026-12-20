@@ -99,7 +99,7 @@ input { -webkit-user-select: text; user-select: text; }
 #stage {
   position: relative;
   width: var(--stage-w);
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 5 / 6;
   background: #000;
   border: 3px solid #0c0a0e;
   box-shadow: 0 0 0 2px #2a2630;
@@ -152,13 +152,13 @@ input { -webkit-user-select: text; user-select: text; }
 #panel.spk { box-shadow: inset 0 0 0 2px var(--spk), inset 0 0 18px color-mix(in srgb, var(--spk) 22%, transparent); }
 #dialog {
   position: absolute; inset: 0;
-  padding: calc(var(--u) * 4.2) calc(var(--u) * 3) calc(var(--u) * 2);
-  line-height: 1.5;
+  padding: calc(var(--u) * 3.6) calc(var(--u) * 3) calc(var(--u) * 1.4);
+  line-height: 1.45;
   overflow-y: auto;
 }
 #dialog.kaii { background: #0c0414; }
 #dlg-name {
-  position: absolute; top: calc(var(--u) * 0.8); left: calc(var(--u) * 3);
+  position: absolute; top: calc(var(--u) * 0.4); left: calc(var(--u) * 3);
   font-size: 0.9em;
 }
 #dlg-name::before { content: '■ '; font-size: 0.7em; }
@@ -215,13 +215,13 @@ input { -webkit-user-select: text; user-select: text; }
 
 /* 대화창 안 얼굴 (P1·NPC 왼쪽, P2 오른쪽) */
 #dlg-face {
-  position: absolute; z-index: 2; top: calc(var(--u) * 4.4); left: calc(var(--u) * 3);
-  width: calc(var(--u) * 21); aspect-ratio: 4 / 5; max-height: calc(100% - var(--u) * 6);
+  position: absolute; z-index: 2; top: calc(var(--u) * 2); left: calc(var(--u) * 2.4);
+  width: calc(var(--u) * 21); aspect-ratio: 4 / 5; max-height: calc(100% - var(--u) * 4);
   background: linear-gradient(#efe2c8, #d8c4a4); border: 2px solid var(--spk, #c8b8d8);
   box-shadow: 0 0 0 2px #07040b; overflow: hidden; pointer-events: none;
   opacity: 0; transform: translateX(-8px); transition: opacity .16s ease-out, transform .2s ease-out;
 }
-#dlg-face.r { left: auto; right: calc(var(--u) * 3); transform: translateX(8px); }
+#dlg-face.r { left: auto; right: calc(var(--u) * 2.4); transform: translateX(8px); }
 #dlg-face.in { opacity: 1; transform: none; }
 #dlg-face img, #dlg-face canvas { width: 100%; height: 100%; display: block; object-fit: cover; }
 #dlg-face canvas { image-rendering: pixelated; }
@@ -487,9 +487,9 @@ input { -webkit-user-select: text; user-select: text; }
 
 /* ---------- 터치 기기: 누르기 쉬운 크기 ---------- */
 @media (pointer: coarse) {
-  .opt { min-height: 2.6em; padding: 4px 8px; }
+  .opt { min-height: 2.4em; padding: 3px 8px; }
   #t-menu div { padding: 10px; }
-  #dialog { padding-bottom: calc(var(--u) * 6); }
+  #dialog { padding-bottom: calc(var(--u) * 3); }
   .sw { width: 34px; height: 34px; }
   .st, .pb { min-height: 36px; }
 }
@@ -501,3 +501,14 @@ body.narrow .ph-top, body.narrow #controls { display: none; }
 body.narrow .ph-keys { margin-top: 8px; }
 
 .cc-note { margin: 2px 0 0; font-size: 0.78em; color: #8a7a96; }
+
+/* 게임 중 외모 바꾸기 버튼 */
+#btn-look {
+  position: absolute; right: calc(var(--u) * 1.4); top: calc(var(--u) * 1.2); z-index: 3;
+  font: inherit; font-size: calc(var(--u) * 2.9); color: #f0e4f4;
+  background: rgba(14, 6, 20, 0.78); border: 1px solid #6a4a7a; padding: 2px 8px;
+  min-height: 28px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+#btn-look:hover { border-color: #c8a8d8; }
+#btn-look:focus-visible { outline: 2px solid #ffd870; outline-offset: 2px; }
+#custom.ingame #cc-back { display: none; }
