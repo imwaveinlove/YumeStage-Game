@@ -289,12 +289,14 @@ async function room304() {
           if (code === '1479') {
             F.room304Open = true;
             await narr('철컹— 자물쇠가 떨어지고, 셔터가 드르륵 말려 올라갔다.');
-            await persona(1, 'win');
+            await persona(1, 'solve');
+            await persona(0, 'thanks');
             return;
           }
           F.room304Fail = (F.room304Fail || 0) + 1;
           addCorr(0, 2); addCorr(1, 2);
           await narr('삐— 번호가 틀렸다. 셔터 안쪽에서 누군가 긁는 소리가 났다. (둘 다 침식 +2)');
+          await persona(0, 'wrong');
           if (F.room304Fail >= 2) {
             if (!F.jarSeen) await say(B, '…선반의 병부터 봐야 할 것 같아. 숫자가 적혀 있었어.');
             else await say(B, '물이 많은 병부터야. 파랑·노랑·빨강·검정 순서로 라벨 숫자를 읽어.');
@@ -353,7 +355,9 @@ async function chapter2() {
   await narr('김이 피어오르는 찜기 머리의 괴이가 둘 앞을 막아섰다.');
   await persona(0, 'scare');
   await kaii('만두 괴이', '◉◉ ♨♨♨ ▣! ◇ → 二', '만두! 갓 찐 만두! 처음 온 손님에겐 공짜야!');
+  await persona(1, 'kaii');
   await narr('내민 만두에서 이상하게 달큰한 냄새가 난다.');
+  await persona(1, 'food');
   const [a, b] = await joint(['받아 먹는다', '거절한다'], '만두를 먹을까?');
   if (a === 0 && b === 0) {
     addCorr(0, 8); addCorr(1, 8); addTrust(3);
@@ -547,6 +551,7 @@ async function backroomPlan() {
 
 // 월병 — 둘 다 먹으면 메리배드엔딩. false 반환 시 진행 중단
 async function mooncake() {
+  await persona(0, 'food');
   const [a, b] = await joint(['월병을 먹는다', '먹지 않는다'], '월병을 먹을까?');
   if (a === 0 && b === 0) {
     await narr('둘은 눈을 마주쳤다. 그리고 동시에, 월병을 베어 물었다.');
@@ -578,6 +583,7 @@ async function chapter4() {
   await say(B, '있잖아. 만약 나만 괴이가 되면… 날 두고 가.');
   await sync('어떻게 대답할까?', ['"절대 안 두고 가."', '"…알았어."'],
     '둘의 대답이 겹쳤다. 어둠 속에서 피식 웃음이 새어 나왔다.', '엇갈린 대답 뒤로 어색한 침묵이 흘렀다.', 8, 3);
+  await personaPair('night', 'night', 0);
   await narr(`[현재] 명패 ${tabletCount()}/4 · 통행증 ${S.items.pass ? '있음' : '없음'} · 신뢰 ${S.trust}`);
   await narr('갈 수 있는 길은 셋.\n옥상 사당에서 명패를 태우거나, 지하 수로의 문지기에게 가거나, 홍월다실의 월병을 받아들이거나.');
   await narr('밤의 골목엔 그림자 괴이가 돌아다닌다. 닿으면 침식이 오른다.');

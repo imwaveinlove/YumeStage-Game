@@ -10,9 +10,10 @@
 <body>
 <div id="wrap">
   <div id="phone">
-    <div class="ph-top"><span class="ph-speaker"></span></div>
-
-    <div id="stage">
+    <!-- 위 화면 (그림) -->
+    <div class="ds-top">
+      <div class="ph-top"><span class="ph-dot"></span><span class="ph-speaker"></span><span class="ph-dot"></span></div>
+      <div id="screen-top" class="ds-screen">
       <!-- 상태 표시줄 -->
       <div id="status">
         <div class="st-row">
@@ -38,6 +39,27 @@
         <button id="btn-look" class="hidden" type="button" aria-label="게임 중 외모 바꾸기">외모</button>
       </div>
 
+      <!-- 장 카드 -->
+      <div id="chapter" class="hidden"><div class="c-num"></div><div class="c-title"></div></div>
+
+      <!-- 시작 화면에서 위 화면에 보이는 로고 -->
+      <div id="top-deco" aria-hidden="true">
+        <div class="td-stars"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="td-cloud c1"></div><div class="td-cloud c2"></div><div class="td-cloud c3"></div>
+        <div class="td-logo">
+          <div class="td-sub">두 사람이 함께 꾸는</div>
+          <div class="td-name">꿈길 이야기</div>
+          <div class="td-pick" id="td-pick"></div>
+        </div>
+      </div>
+      </div>
+    </div>
+
+    <div class="ds-hinge" aria-hidden="true"><span></span></div>
+
+    <!-- 아래 화면 (글·메뉴) -->
+    <div class="ds-bot">
+    <div id="stage" class="ds-screen">
       <!-- 텍스트 / 메뉴 영역 -->
       <div id="panel">
         <div id="dialog" class="hidden">
@@ -50,34 +72,20 @@
         <div id="idle"></div>
       </div>
 
-      <!-- 장 카드 -->
-      <div id="chapter" class="hidden"><div class="c-num"></div><div class="c-title"></div></div>
-
-      <!-- 주의 문구 -->
-      <div id="warning">
+      <!-- 주의 문구 (이야기에 들어갈 때 그 이야기에 맞는 내용으로) -->
+      <div id="warning" class="hidden">
         <div class="w-icon">⚠</div>
         <div class="w-title">주의</div>
-        <div class="w-body">
-          이 게임에는 <b>공포 요소</b>가 포함되어 있습니다.<br><br>
-          · 괴이(귀신·요괴)와 기괴한 묘사<br>
-          · 신체 변이, 죽음과 관련된 표현<br>
-          · 불안감을 주는 분위기와 화면 연출<br><br>
-          공포 표현에 민감하신 분은<br>플레이에 주의해 주세요.<br><br>
-          본 작품은 픽션이며 실제 인물·장소·단체와 관계없습니다.
-        </div>
-        <div class="w-foot">F / Enter 또는 클릭 — 확인</div>
+        <div class="w-body" id="w-body"></div>
+        <div class="w-foot">F / Enter 또는 눌러서 확인</div>
       </div>
 
-      <!-- 타이틀 -->
-      <div id="title" class="hidden">
-        <div class="t-sub">홍콩 괴이 텍스트 어드벤처 · 두 사람의 이야기</div>
-        <h1>九龍<br>異聞</h1>
-        <div class="t-kr">구룡이문 — 둘이서 살아남기</div>
+      <!-- 타이틀 메뉴 -->
+      <div id="title">
+        <div class="t-head">이야기를 고르세요</div>
         <div id="t-menu"></div>
         <div id="t-gallery" class="hidden"></div>
-        <div class="t-keys">
-          방향키·WASD 이동 · Enter·F 확인
-        </div>
+        <div class="t-keys">방향키·WASD 이동 · Enter·F 확인</div>
       </div>
 
       <!-- 캐릭터 만들기 -->
@@ -105,7 +113,6 @@
         </div>
       </div>
     </div>
-
     <div class="ph-keys" id="keys">
       <div class="kp kp-move">
         <div class="dpad" aria-label="이동">
@@ -123,6 +130,7 @@
         <div class="rp"><button data-rp="left" aria-label="왼쪽">◀</button><button data-rp="down" aria-label="아래">▼</button><button data-rp="up" aria-label="위">▲</button><button data-rp="right" aria-label="오른쪽">▶</button></div>
       </div>
     </div>
+  </div>
   </div>
 
   <div id="controls">

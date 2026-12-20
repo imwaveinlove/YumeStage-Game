@@ -555,6 +555,7 @@ async function idolRound(k) {
     ['하얀 조명 속, 아스트라가 천천히 손을 맞잡는다. 한 치의 흔들림도 없다.', '지난 시즌 준우승 팀다운 완벽한 무대. 심사위원들이 고개를 끄덕인다.'],
   ][k];
   for (const l of rivalLines) await narr(l);
+  await persona(1, 'nervous');
   await say('MC 하루', `「${R.rivalName}」의 점수는… ${rivalScore}점!`);
   // 우리 무대
   I.onstage = null;
@@ -578,6 +579,7 @@ async function idolRound(k) {
   const pc = (v) => Math.round(v * 100) + '%';
   await narr(`【무대 결과】 PERFECT ${res.perfect} · GOOD ${res.good} · MISS ${res.miss} · 최대 콤보 ${res.maxCombo}\n${N(0)} 파트 ${pc(res.part[0])} · ${N(1)} 파트 ${pc(res.part[1])}\n듀엣 ${res.syncHit}/${res.syncTotal}${syncRate >= 0.7 ? ' (호흡 +4)' : syncRate < 0.3 ? ' (호흡 -3)' : ''}`);
   await narr(`퍼포먼스 ${perf} + 콘셉트 ${cBonus} + 어필 ${appeal} = ${score}점`);
+  if (syncRate >= 0.5) await persona(0, 'cheer');
   const conceptTalk = concept === R.best ? '오늘 주제를 정확하게 꿰뚫은 콘셉트였어요.' : concept === R.bad ? '콘셉트가 주제와는 조금 어긋났네요.' : '콘셉트는 무난했어요.';
   await say('MC 하루', `심사평입니다. "${conceptTalk}"`);
   await say('MC 하루', `「${I.unit}」의 점수는… ${score}점!`);
@@ -591,7 +593,7 @@ async function idolRound(k) {
   }
   await say('MC 하루', `${score} 대 ${rivalScore}! 다음 라운드 진출 팀은… 「${I.unit}」!`);
   await narr('관객석의 응원봉이 일제히 둘의 색으로 바뀌었다.');
-  await persona(0, 'win');
+  await personaPair('win', 'win', 0);
   if (k === 0) await afterRound1();
   else if (k === 1) await afterRound2();
   else {

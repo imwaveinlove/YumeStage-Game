@@ -20,7 +20,7 @@ let S = null;
 let players = [];
 let mobs = [];
 const G = {
-  scene: 'warning', mapId: 'alley', busy: false, frame: 0, trans: null, pendingEnding: null,
+  scene: 'title', mapId: 'alley', busy: false, frame: 0, trans: null, pendingEnding: null,
   ex: null, exDone: null, chapterTitle: '', chapterWait: null, place: '',
   sceneChars: null, speaker: null, cam: { x: 40, y: 32 }, focus: null,
 };
@@ -29,60 +29,6 @@ const DEFAULT_CUST = [
   { name: '하진', gender: 'm', tint: '#ff6a6a', style: 'trident/short/', skin: '#ffe3c8', hair: '#5a3420', eye: '#8a5a28', cloth: '#d04848', call: '', persona: 'calm' },
   { name: '서우', gender: 'f', tint: '#6ab4ff', style: 'part55/long/', skin: '#ffe3c8', hair: '#1a1a22', eye: '#2a1a14', cloth: '#4878d0', call: '', persona: 'bright' },
 ];
-// 성격: 같은 상황에서 다르게 말한다. {o} = 상대를 부르는 말(호칭)
-const PERSONAS = {
-  calm:   { name: '침착함', lines: {
-    wake: ['괜찮아, {o}. 침착하자. 숨부터 고르고.'], scare: ['…당황하지 마. 천천히 보면 길이 보여.'],
-    relief: ['그래. 이 정도면 됐어.'], think: ['잠깐. 순서를 맞춰 보면 될 것 같아.'],
-    agree: ['나도 같은 생각이야.'], worry: ['{o}, 무리하진 마.'], tease: ['…너답네.'],
-    idolStart: ['떨 거 없어. 연습한 대로만 하자, {o}.'], win: ['봤지? 우리, 할 수 있어.'], lose: ['괜찮아. 다음엔 더 잘하면 돼.'] } },
-  bright: { name: '활발함', lines: {
-    wake: ['아야야— {o}! 살아 있네, 다행이다!'], scare: ['으악! 뭐야 저거!! …아니, 안 무서워. 하나도.'],
-    relief: ['휴우— 살았다! 방금 좀 멋있지 않았어?'], think: ['오! 이거 수수께끼잖아. 내가 풀어 볼래!'],
-    agree: ['그치그치! 내 말이!'], worry: ['{o}, 너 얼굴 하얘졌어… 손 잡아 줄까?'], tease: ['{o} 또 심각한 표정 짓는다~'],
-    idolStart: ['자, 웃어 {o}! 무대는 즐기는 거야!'], win: ['이겼다아아! {o}, 안아 줘!'], lose: ['으으… 분해. 다음엔 꼭 이긴다!'] } },
-  shy:    { name: '소심함', lines: {
-    wake: ['{o}… 나 무서워. 손, 잡아도 돼…?'], scare: ['히익…! {o}, 뒤에 숨어도 돼?'],
-    relief: ['다…다행이다. 심장 떨어지는 줄 알았어.'], think: ['이거… 함부로 건드려도 될까…?'],
-    agree: ['으응… 나도 그게 나을 것 같아.'], worry: ['우리… 정말 나갈 수 있겠지?'], tease: ['노…놀리지 마.'],
-    idolStart: ['사람… 너무 많아. {o}, 옆에 있어 줘.'], win: ['우리가… 이긴 거야? 정말로?'], lose: ['미안해… 나 때문인 것 같아.'] } },
-  bold:   { name: '대담함', lines: {
-    wake: ['일어나, {o}. 겁먹을 시간 없어.'], scare: ['흥, 귀신 따위. 올 테면 와 봐.'],
-    relief: ['이 정도로 끝? 시시하네.'], think: ['답은 하나뿐이야. 밀어붙이자.'],
-    agree: ['좋아. 결정했으면 바로 간다.'], worry: ['{o}, 내 뒤에 있어. 내가 길 뚫을게.'], tease: ['쫄았어? {o}.'],
-    idolStart: ['오늘 무대, 다 씹어 먹는다. 가자 {o}.'], win: ['당연한 결과지. 다음!'], lose: ['…이번만이야. 기억해 둬.'] } },
-  playful:{ name: '장난꾸러기', lines: {
-    wake: ['{o}~ 깼어? 꿈인가 했네. 꼬집어 줄까?'], scare: ['우와 진짜 무섭다! …농담이고. 좀 무섭다 진짜.'],
-    relief: ['거봐, 내가 괜찮다 그랬지?'], think: ['수수께끼 타임! 틀리면 {o}가 벌칙.'],
-    agree: ['콜! 그걸로 가자.'], worry: ['{o}, 울 것 같은 표정 하지 마~ 내가 있잖아.'], tease: ['{o} 방금 완전 쫄았지? 다 봤어 ㅋㅋ'],
-    idolStart: ['관객들 심장 뺏으러 가 볼까, {o}?'], win: ['우리 혹시… 천재? {o} 손!'], lose: ['에이— 리허설이었다 치자.'] } },
-  caring: { name: '다정함', lines: {
-    wake: ['{o}, 다친 덴 없어? 천천히 일어나.'], scare: ['무서우면 내 손 꽉 잡아. 내가 있잖아.'],
-    relief: ['고생했어, {o}. 잘 버텼어.'], think: ['같이 생각해 보자. 혼자 끙끙대지 말고.'],
-    agree: ['응, 네 말이 맞아. 그렇게 하자.'], worry: ['{o}, 너 무리하는 거 다 보여.'], tease: ['귀엽게 왜 그래~'],
-    idolStart: ['손 줘, {o}. 같이 올라가자.'], win: ['우리가 해냈어. 네 덕분이야, {o}.'], lose: ['괜찮아. 넌 충분히 멋졌어.'] } },
-};
-const PERSONA_LIST = Object.keys(PERSONAS).map((id) => [id, PERSONAS[id].name]);
-// 호칭(상대를 부르는 말) 프리셋
-const CALL_PRESETS = [['', '이름'], ['너', '너'], ['야', '야'], ['자기', '자기'], ['얘', '얘']];
-// speaker(화자)가 listener(상대)를 부르는 말
-function addr(speaker, listener) {
-  const c = (CUST[speaker] && CUST[speaker].call || '').trim();
-  if (c) return c;
-  return V(NAMES[listener]);
-}
-// 성격에 맞는 대사. i번 캐릭터가 tag 상황에서 하는 말 (없으면 null)
-function pq(i, tag) {
-  const p = PERSONAS[(CUST[i] && CUST[i].persona) || 'calm'] || PERSONAS.calm;
-  const arr = (p.lines && p.lines[tag]) || null;
-  if (!arr || !arr.length) return null;
-  return arr[(Math.random() * arr.length) | 0].replace(/\{o\}/g, addr(i, 1 - i));
-}
-// 성격 대사를 말풍선으로. i가 상대에 대한 tag 상황에서 한마디
-async function persona(i, tag) {
-  const t = pq(i, tag);
-  if (t) await say(NAMES[i], t);
-}
 let CUST = loadCust();
 
 const DIRV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -894,6 +840,7 @@ function loop() {
   $('btn-look').classList.toggle('hidden', !S || !!G.overlay || !!G.rhythm || !(G.scene === 'novel' || G.scene === 'explore'));
   render();
   updateKeys();
+  syncScreens();
   requestAnimationFrame(loop);
 }
 
@@ -1139,11 +1086,65 @@ function updateIdle() {
 // -------------------------------------------------------------
 //  주의 문구 / 타이틀
 // -------------------------------------------------------------
+// 이야기에 들어갈 때, 그 이야기에 주의할 요소가 있으면 그때 알린다
+const NOTICES = {
+  new: { mood: 'horror', body: `이 이야기에는 <b>공포 요소</b>가 있습니다.<br><br>
+    · 괴이(귀신·요괴)와 기괴한 묘사<br>
+    · 신체 변이, 죽음과 관련된 표현<br>
+    · 불안감을 주는 분위기와 화면 연출<br><br>
+    공포 표현에 민감하신 분은<br>플레이에 주의해 주세요.<br><br>
+    본 작품은 픽션이며 실제 인물·장소·단체와 관계없습니다.` },
+  idol: { mood: 'dream', body: `이 이야기에는 공포 요소가 없어요.<br>대신 이런 연출이 있어요.<br><br>
+    · 리듬 무대에서 <b>음악과 효과음</b>이 나와요.<br>　소리 크기를 먼저 확인해 주세요.<br>
+    · 무대 조명이 <b>빠르게 깜빡이는</b> 장면이 있어요.<br><br>
+    빛 깜빡임에 민감하신 분은 주의해 주세요.` },
+};
+function openNotice(mode) {
+  G.nextMode = mode;
+  const n = NOTICES[mode];
+  $('title').classList.add('hidden');
+  if (!n) return openCustom();
+  $('w-body').innerHTML = n.body;
+  const w = $('warning');
+  w.classList.remove('hidden', 'horror', 'dream');
+  w.classList.add(n.mood);
+  G.scene = 'warning';
+}
 function closeWarning() {
   $('warning').classList.add('hidden');
-  $('title').classList.remove('hidden');
-  G.scene = 'title';
-  buildTitle();
+  openCustom();
+}
+// 위 화면 로고 / 페이지 분위기: 시작 화면은 유메카와, 구룡이문은 어둡게
+const TD_STORY = {
+  new: ['홍콩 괴이 텍스트 어드벤처', '九龍異聞', '구룡이문 — 둘이서 살아남기'],
+  idol: ['라이벌과 겨루는 아이돌 배틀', '꿈의 무대', 'YUME STAGE'],
+};
+let lastScreenSig = '';
+function syncScreens() {
+  const pre = G.scene === 'title' || G.scene === 'warning' || G.scene === 'custom';
+  const mode = G.scene === 'title' ? (T.items[T.idx] || [])[1] : (S ? (S.mode === 'idol' ? 'idol' : 'new') : G.nextMode);
+  const horror = (G.scene === 'warning' || G.scene === 'custom' || (S && G.scene !== 'title')) && mode === 'new';
+  const sig = [G.scene, pre, mode, horror, T.gallery].join('|');
+  if (sig === lastScreenSig) return;
+  lastScreenSig = sig;
+  const ph = $('phone');
+  ph.dataset.scene = G.scene;
+  ph.dataset.mood = horror ? 'horror' : 'dream';
+  document.body.classList.toggle('dream', !horror);
+  document.body.classList.toggle('horror', horror);
+  $('top-deco').classList.toggle('hidden', !pre);
+  const el = $('top-deco');
+  const sub = el.querySelector('.td-sub'), name = el.querySelector('.td-name'), pick = $('td-pick');
+  if (G.scene === 'title') {
+    sub.textContent = '두 사람이 함께 꾸는';
+    name.textContent = '꿈길 이야기';
+    const desc = { new: '▸ 구룡이문 · 괴이가 사는 홍콩 슬럼에서 살아남기', idol: '▸ 꿈의 무대 · 라이벌 팀과 겨루는 아이돌 배틀', gallery: '▸ 지금까지 본 엔딩 모아 보기' };
+    pick.textContent = T.gallery ? '▸ 엔딩 목록' : desc[mode] || '';
+  } else {
+    const t = TD_STORY[mode] || TD_STORY.idol;
+    sub.textContent = t[0]; name.textContent = t[1]; pick.textContent = t[2];
+  }
+  el.classList.toggle('horror', horror);
 }
 const T = { idx: 0, items: [], gallery: false };
 function buildTitle() {
@@ -1174,7 +1175,7 @@ function titleInput(p, a) {
   else if (a === 'down') T.idx = (T.idx + 1) % T.items.length;
   else if (a === 'act') {
     if (T.items[T.idx][1] === 'gallery') T.gallery = true;
-    else { G.nextMode = T.items[T.idx][1]; return openCustom(); }
+    else return openNotice(T.items[T.idx][1]);
   }
   renderTitle();
 }
@@ -1693,26 +1694,34 @@ async function drawPlaque(g, x, y, w, h, i, fate) {
 //  화면 크기 (세로형 핸드폰)
 // -------------------------------------------------------------
 function fit() {
+  // 닌텐도 DS처럼 위(그림)·아래(글) 두 화면. 위 화면 높이는 폭으로 정해지고, 아래 화면은 남는 높이를 쓴다
   const vw = window.innerWidth, vh = window.innerHeight;
   const narrow = vw < 600;
-  let w, keysH;
+  const TOP = 0.82;   // 위 화면(상태줄 + 그림) 높이 / 폭
+  let w, keysH, botH, gap;
   if (narrow) {
-    // 휴대폰: 테두리를 줄이고 화면 아래 남는 공간을 큰 키패드에 쓴다
-    keysH = Math.max(150, Math.min(230, vh * 0.27));
-    w = Math.min(vw - 12, (vh - keysH - 22) / 1.2);
+    keysH = Math.max(140, Math.min(210, vh * 0.24));
+    gap = 8;
+    const chrome = 46;   // 껍데기 여백 + 경첩
+    w = Math.min(vw - 16, (vh - keysH - gap - chrome) / (TOP + 0.48));
+    w = Math.max(200, w);
+    botH = Math.max(w * 0.48, vh - chrome - keysH - gap - w * TOP - 12);
   } else {
-    w = Math.min(480, (vw - 60) / 1.08, (vh - 60) / 1.6);
-    keysH = w * 0.36;
+    w = Math.min(440, (vw - 60) / 1.1, (vh - 110) / (TOP + 0.55 + 0.34));
+    w = Math.max(200, w);
+    keysH = w * 0.34; gap = w * 0.024;
+    botH = w * 0.55;
   }
-  w = Math.max(200, w);
   const r = document.documentElement.style;
   r.setProperty('--stage-w', w + 'px');
   r.setProperty('--u', (w / 100) + 'px');
   r.setProperty('--keys-h', keysH + 'px');
-  r.setProperty('--keys-gap', (narrow ? 8 : w * 0.024) + 'px');
+  r.setProperty('--keys-gap', gap + 'px');
+  r.setProperty('--bot-h', botH + 'px');
   document.body.classList.toggle('narrow', narrow);
 }
 window.addEventListener('resize', fit);
 fit();
 applyCust();
-requestAnimationFrame(loop);
+// idol.js(엔딩 목록 등)까지 읽은 뒤 타이틀을 만든다
+document.addEventListener('DOMContentLoaded', () => { buildTitle(); requestAnimationFrame(loop); });
