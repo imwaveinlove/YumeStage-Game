@@ -326,7 +326,7 @@ async function chapter1() {
   await chapter('제1장', '흑룡가');
   await narr('302호를 나서자 좁은 골목이 펼쳐졌다. 빨래와 전선이 하늘을 가리고, 홍등은 낮인데도 켜져 있다.');
   await narr('신문 더미가 혼자 바스락거린다. 구석엔 맨발의 아이가, 안쪽엔 노란 도포의 노인이 보인다.');
-  await say(B, `${addr(1, 0)}, 네가 앞장서. 난 바로 뒤에 붙어 있을게.`);
+  await say(B, fillAddr('{o}, {너가} 앞장서. 난 바로 뒤에 붙어 있을게.', 1, 0));
   await narr(`【탐색 파트】 ${J(A, '이', '가')} 직접 걸어 다닙니다. \n${J(B, '은', '는')} 뒤를 따라옵니다.`);
   await explore({
     map: 'alley', arr: [[10, 1], [11, 1]], active: 0,
@@ -378,7 +378,7 @@ async function chapter2() {
   addCorr(0, -5); addCorr(1, -5);
   await narr('따뜻한 주먹밥. 평범한 밥 냄새에 눈물이 날 것 같다. (둘 다 침식 -5)');
   await say('얼굴 없는 할머니', '너희 둘, 서로 얼굴 자주 봐 둬. 여기선 얼굴부터 잊어버리거든.');
-  await say(A, `${addr(0, 1)}, 이번엔 네가 앞장서 줄래? 나 좀… 어지러워.`);
+  await say(A, fillAddr('{o}, 이번엔 {너가} 앞장서 줄래? 나 좀… 어지러워.', 0, 1));
   await say(B, '알았어. 내 뒤에 꼭 붙어.');
   await narr(`【탐색 파트】 ${J(B, '이', '가')} 걸어 다닙니다. ${J(A, '은', '는')} 뒤를 따라옵니다.`);
   await explore({

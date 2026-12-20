@@ -537,6 +537,14 @@ function chibiPalette(pal) {
   if (pal.faceless) { P.E = P.y = P.w = P.j = P.i = pal.s; }
   return P;
 }
+function openEyes(jg) {
+  for (let y = 1; y < jg.length; y++) for (let x = 0; x < jg[y].length - 1; x++) {
+    if (jg[y][x] !== 'e' || jg[y][x + 1] !== 'e') continue;
+    jg[y - 1][x] = 'w'; jg[y - 1][x + 1] = 'E';
+    jg[y][x] = 'E'; jg[y][x + 1] = 'E';
+    x++;
+  }
+}
 function getHumanSprite(palKey, dir, style) {
   const P = PALS[palKey];
   const hs = normHair(style);
@@ -545,7 +553,9 @@ function getHumanSprite(palKey, dir, style) {
   const d = dir === 'left' || dir === 'right' ? 'side' : dir;
   const view = d === 'down' ? 'f' : d === 'up' ? 'b' : 's';
   const ch = JJ.makeCharacter(Object.assign({ hair: P.h, skin: P.s, eyeL: P.e, towel: false, gender: 'n' }, hairParts(hs)));
-  let jg = JJ._grid(ch, { view, face: 'o' });
+  // 기본 표정은 눈을 뜬 얼굴: 키트의 -_- 눈 위치를 받아 2×2 눈(왼쪽 위에 하이라이트)으로 바꾼다
+  let jg = JJ._grid(ch, { view, face: 'flat' });
+  if (view !== 'b') openEyes(jg);
   const JW = jg[0].length, JH = jg.length;
   // 찜질방 도트의 몸 가운데: 앞 16, 뒤 14.5, 옆 13 (옆은 왼쪽을 보므로 뒤집어 오른쪽을 보게)
   let cx = view === 'f' ? 16 : view === 'b' ? 14.5 : 13;
@@ -553,7 +563,7 @@ function getHumanSprite(palKey, dir, style) {
   const jp = JJ._palette(ch);
   jp.r = jp.s;
   if (P.k && P.k !== '#0a0a0e' && P.k !== '#000000') jp.O = P.k;
-  if (P.faceless) for (const k of ['E', 'w', 'L', 'l', 'E2', 'w2', 'L2', 'l2', 'B', 'M', 'm', 'k']) jp[k] = P.s;
+  if (P.faceless) for (const k of ['E', 'e', 'w', 'L', 'l', 'Y', 'Z', 'E2', 'w2', 'L2', 'l2', 'B', 'M', 'm', 'k']) jp[k] = P.s;
   const isHair = (x, y) => y >= 0 && y < JH && x >= 0 && x < JW && JJ_HAIR[jg[y][x]];
   // 아래쪽(16줄~)은 머리카락만 남기고 몸은 지운다
   const low = [];

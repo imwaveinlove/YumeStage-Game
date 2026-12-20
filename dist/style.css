@@ -511,6 +511,8 @@ body.narrow .ph-top, body.narrow #controls { display: none; }
 /* 머리 모양 버튼은 세 칸씩 */
 .cc-styles.c3 { grid-template-columns: repeat(3, 1fr); }
 .cc-styles.c3 .st { font-size: 0.82em !important; }
+.cc-styles.c4 { grid-template-columns: repeat(4, 1fr); }
+.cc-styles.c4 .st { font-size: 0.82em !important; }
 /* 호칭 직접 입력 */
 .cc-call { display: flex; align-items: center; gap: 6px; font-size: 0.9em; color: #c8b8d0; }
 .cc-call input { font: inherit; flex: 1; background: #1a1020; color: #fff; border: 1px solid #6a3a5a; padding: 2px 6px; }

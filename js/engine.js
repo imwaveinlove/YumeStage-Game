@@ -1240,9 +1240,9 @@ function buildCustom() {
     <div class="cc-row"><div class="cc-lbl">성격</div>
     <div class="cc-styles c3">${PERSONA_LIST.map(([v, t]) => `<button class="st ${c.persona === v ? 'on' : ''}" data-k="persona" data-v="${v}">${t}</button>`).join('')}</div></div>
     <div class="cc-row"><div class="cc-lbl">${esc(other)} 부를 때</div>
-    <div class="cc-styles c3">${CALL_PRESETS.map(([v, t]) => `<button class="st ${(c.call || '') === v ? 'on' : ''}" data-k="call" data-v="${v}">${t}</button>`).join('')}</div></div>
+    <div class="cc-styles c4">${CALL_PRESETS.map(([v, t]) => `<button class="st ${(c.call || '') === v ? 'on' : ''}" data-k="call" data-v="${v}">${t}</button>`).join('')}</div></div>
     <label class="cc-call">직접 호칭 <input type="text" class="call-input" maxlength="6" placeholder="${esc(V(other))}" value="${esc(c.call || '')}"></label>
-    <p class="cc-note">성격과 호칭에 따라 대사가 달라져요. 호칭은 ${esc(c.name || N(i))}${'이(가)'}  ${esc(other)}을(를) 부르는 말이에요. 「이름」이면 ${esc(V(other))}처럼 불러요.</p>`;
+    <p class="cc-note">성격과 호칭에 따라 대사가 달라져요. 호칭은 ${esc(josa(c.name || N(i), '가'))} ${esc(josa(other, '를'))} 부르는 말이에요. 「이름」이면 ${esc(V(other))}처럼 부르고, 「오빠·언니」 같은 호칭이면 대사 속 '너'도 그 호칭으로 바뀌어요.</p>`;
   body.querySelector('.cc-name input').addEventListener('input', (e) => {
     c.name = e.target.value;
     document.querySelector(`#custom .tab[data-p="${i}"]`).textContent = tabLabel(i);

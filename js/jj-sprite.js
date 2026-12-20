@@ -1,6 +1,6 @@
 /*! jj-sprite — 찜질방 캐릭터 도트 (단일 파일 번들)
- * 원본: imwaveinlove/jjimjilbang-game  js/sprite.js @ 66374cc
- * 만든 시각: 2026-12-20T07:35:14.076Z
+ * 원본: imwaveinlove/jjimjilbang-game  js/sprite.js @ f58d0dc
+ * 만든 시각: 2026-12-20T15:31:10.320Z
  * 이 파일은 sprite-kit/build.js 가 자동으로 만듭니다. 직접 고치지 말고 js/sprite.js 를 고친 뒤 다시 빌드하세요.
  * 사용: <script src="jj-sprite.js"></script> → JJ.makeCharacter({...}), JJ.sprite(ch, {view, face}) */
 /* 찜질방 캐릭터 도트를 게임 밖에서 쓸 때 필요한 최소 설정.
@@ -22,6 +22,9 @@ window.JJ = window.JJ || {};
     eyepatch: ['', 'white', 'black'],                          // 안대: 없음 / 흰색(의료용) / 검은색 — 한쪽 눈
     face: ['o', 'm', 'flat', 'hot', 'sad'],                   // ^_^  ^ㅇ^  -_-  >_<  ㅜ_ㅜ
     view: ['f', 'b', 's'],                                    // 앞 / 뒤 / 옆
+    // hairRoot: 아무 색 문자열 — 뿌리 염색 (정수리부터 4~5줄, 양머리 수건을 써도 보임)
+    hairBridge: ['', '#ffffff', '#ffd23f', '#ff7aa2', '#5fb8ff', '#b48cff'],   // 브릿지: 앞머리 한 가닥만 이 색 (아무 색 문자열 가능, '' 은 없음)
+    swim: [false, true],                                      // 수영복: 양머리 수건을 벗고 여자는 비키니, 남자·선택 안 함은 사각 수영복 (옷 색 그대로)
     gender: ['m', 'f', 'n']                                   // 찜질복 기본색: 하늘 / 분홍 / 주황
   };
 
@@ -32,7 +35,7 @@ window.JJ = window.JJ || {};
       id: o.id || 0, gender: o.gender || 'n', skin: o.skin || '#ffe3c8',
       hair: o.hair || J.BEIGE.hair, eyeL: o.eyeL || J.BEIGE.eye, eyeR: o.eyeR, odd: !!o.odd,
       hairStyle: o.hairStyle || 'trident', hairLen: o.hairLen || 'short', hairTie: o.hairTie || '',
-      hairRoot: o.hairRoot || '', cloth: o.cloth, towel: o.towel !== undefined ? !!o.towel : true,
+      hairRoot: o.hairRoot || '', hairBridge: o.hairBridge || '', cloth: o.cloth, towel: o.towel !== undefined ? !!o.towel : true,
       towelColor: o.towelColor, glasses: o.glasses || '', glassColor: o.glassColor, eyepatch: o.eyepatch || '', state: 'idle', x: 0, y: 0
     };
     return ch;
@@ -179,11 +182,6 @@ window.JJ = window.JJ || {};
       if (view !== 'b') { set(mid - 3, 4, 'h'); set(mid - 2, 4, 'h'); set(mid - 4, 5, 'h'); set(mid - 3, 5, 'h'); }
       else { set(mid - 2, 4, 'h'); set(mid - 1, 4, 'h'); set(mid - 3, 5, 'h'); }
       outlineRows(0, 10);
-      // 뿌리 염색: 정수리 가운데에 점 몇 개만
-      if (ch.hairRoot) {
-        var c = view === 'b' ? Math.floor(W / 2) : mid;
-        [[c - 2, 3], [c - 1, 3], [c, 3], [c + 1, 3], [c - 1, 4], [c, 4]].forEach(function (q) { if (g[q[1]][q[0]]) g[q[1]][q[0]] = 'R'; });
-      }
     }
 
     // 헤어스타일 변형 (레퍼런스 위에 조금만 더함)
@@ -248,20 +246,20 @@ window.JJ = window.JJ || {};
       groups.forEach(function (gr, i) {
         gr.c.forEach(function (p) { g[p[1]][p[0]] = 'S'; });
         var x0 = gr.x0, y0 = gr.y0, left = view === 's' || i === 0;
-        if (face === 'flat') { set(x0, y0 + 1, 'E'); set(x0 + 1, y0 + 1, 'E'); }
+        if (face === 'flat') { set(x0, y0 + 1, 'e'); set(x0 + 1, y0 + 1, 'e'); }
         else if (face === 'happy') {
           var a = view === 's' ? x0 - 1 : left ? x0 : x0 - 1;   // ^ (진하게)
-          set(a, y0 + 1, 'E'); set(a + 1, y0, 'E'); set(a + 2, y0 + 1, 'E');
+          set(a, y0 + 1, 'e'); set(a + 1, y0, 'e'); set(a + 2, y0 + 1, 'e');
         } else if (face === 'hot') {
-          if (left) { set(x0, y0, 'E'); set(x0 + 1, y0 + 1, 'E'); set(x0, y0 + 2, 'E'); }
-          else { set(x0 + 1, y0, 'E'); set(x0, y0 + 1, 'E'); set(x0 + 1, y0 + 2, 'E'); }
+          if (left) { set(x0, y0, 'e'); set(x0 + 1, y0 + 1, 'e'); set(x0, y0 + 2, 'e'); }
+          else { set(x0 + 1, y0, 'e'); set(x0, y0 + 1, 'e'); set(x0 + 1, y0 + 2, 'e'); }
         } else if (face === 'sad') {
           var b = left && view !== 's' ? x0 - 1 : view === 's' ? x0 - 1 : x0;
-          set(b, y0 + 1, 'E'); set(b + 1, y0 + 1, 'E'); set(b + 2, y0 + 1, 'E');
+          set(b, y0 + 1, 'e'); set(b + 1, y0 + 1, 'e'); set(b + 2, y0 + 1, 'e');
           set(b + 1, y0 + 2, 'Y'); set(b + 1, y0 + 3, 'Y');
         } else {   // ^ 기본 눈 (가운데 꼭대기는 눈동자 색)
           var c0 = view === 's' ? x0 - 1 : left ? x0 : x0 - 1;
-          set(c0, y0 + 1, 'Z'); set(c0 + 1, y0, 'Z'); set(c0 + 2, y0 + 1, 'Z');
+          set(c0, y0 + 1, 'e'); set(c0 + 1, y0, 'e'); set(c0 + 2, y0 + 1, 'e');
         }
       });
       // 눈 양옆에서 머리와 이어지던 한 칸을 지움
@@ -270,6 +268,26 @@ window.JJ = window.JJ || {};
         if (face === 'm') { set(10, 13, 'M'); set(11, 13, 'M'); set(9, 14, 'M'); set(10, 14, 'k'); set(11, 14, 'k'); set(12, 14, 'M'); }   // ㅇ (안쪽 분홍)
         else { set(10, 14, 'm'); set(11, 14, 'm'); }   // _
       }
+    }
+
+    // 수영복: 윗옷을 벗고(피부) 남자는 사각 수영복, 여자는 비키니 (색은 찜질방 옷 색 → 팔레트에서 D = 옷 색)
+    if (f.swim) {
+      var rowsB = [];
+      for (y = 14; y < H; y++) if (g[y].some(function (v) { return v === 'C' || v === 'c' || v === 'K'; })) rowsB.push(y);
+      var girl = ch.gender === 'f';
+      rowsB.forEach(function (yy, i) {
+        var keep = girl ? (i === 2 || (rowsB.length < 4 && i === 1)) : i === rowsB.length - 1;   // 비키니 윗단 / 수영복 허리
+        for (x = 0; x < W; x++) {
+          var bv = g[yy][x];
+          if (bv === 'C' || bv === 'c' || bv === 'K') g[yy][x] = keep ? 'D' : 'S';
+        }
+        if (keep && girl && view === 'f') { set(10, yy, 'S'); set(11, yy, 'S'); }   // 비키니 가운데는 살짝 비움
+        if (keep && girl && view !== 'b') {   // 어깨끈: 비키니 윗단 양 끝에서 어깨까지 한 줄
+          var ds = []; for (x = 0; x < W; x++) if (g[yy][x] === 'D') ds.push(x);
+          var straps = !ds.length ? [] : view === 'f' ? [ds[0], ds[ds.length - 1]] : [ds[0] + 1];
+          straps.forEach(function (sx) { for (var uy = yy - 1; uy >= yy - 3 && g[uy][sx] === 'S'; uy--) g[uy][sx] = 'D'; });
+        }
+      });
     }
 
     // 옷 둘레 외곽선은 옷 색에 맞춘 진한 색 (레퍼런스처럼)
@@ -304,6 +322,24 @@ window.JJ = window.JJ || {};
       else { r.splice(W - 5, 1); r.push(null); r.splice(4, 1); r.unshift(null); }
       return r;
     });
+
+    // 옆모습: 뒤통수가 볼록했다가 안으로 꺾이지 않게, 머리 뒤쪽 선을 일직선으로 내림 (얼굴은 왼쪽을 봄)
+    if (view === 's' && !ch.towel) {
+      var HAIR = { H: 1, s: 1, h: 1, u: 1, R: 1 };
+      var lastHair = function (yy) { for (var xx = g[yy].length - 1; xx >= 0; xx--) if (HAIR[g[yy][xx]]) return xx; return -1; };
+      var edge = -1, yy2, xx2;
+      for (yy2 = 4; yy2 <= 7; yy2++) edge = Math.max(edge, lastHair(yy2));   // 가장 넓은 뒤통수 폭
+      var bot = 4;
+      for (yy2 = 4; yy2 < g.length - 3; yy2++) if (lastHair(yy2) >= edge - 2) bot = yy2;   // 뒤 머리가 내려오는 마지막 줄
+      for (yy2 = 5; yy2 <= bot; yy2++) {
+        var lh = lastHair(yy2);
+        if (lh < 0 || lh >= edge) continue;
+        var fillC = g[yy2][lh] === 's' && yy2 === bot ? 's' : 'H';
+        for (xx2 = lh + 1; xx2 <= edge; xx2++) g[yy2][xx2] = fillC;
+        g[yy2][edge + 1] = 'O';
+      }
+      for (xx2 = 0; xx2 <= edge + 1; xx2++) if (HAIR[g[bot][xx2]] && !g[bot + 1][xx2]) g[bot + 1][xx2] = 'O';
+    }
 
     // 좌우 여백 (묶은 머리 자리)
     g = g.map(function (r) { var e = []; for (var k = 0; k < PAD; k++) e.push(null); return e.concat(r).concat(e); });
@@ -424,7 +460,7 @@ window.JJ = window.JJ || {};
     var ep = ch.eyepatch;
     if (ep && view !== 'b') {
       var OK2 = { S: 1, B: 1, s: 1, H: 1, h: 1, u: 1, Y: 1, O: 1, R: 1, G: 1, V: 1, X: 1, v: 1, E: 1, w: 1, L: 1, l: 1 };
-      var FACE = { S: 1, B: 1, u: 1, E: 1, w: 1, L: 1, l: 1, Z: 1, V: 1, X: 1, v: 1, k: 1 };
+      var FACE = { S: 1, B: 1, u: 1, E: 1, w: 1, L: 1, l: 1, Z: 1, e: 1, V: 1, X: 1, v: 1, k: 1 };
       var pset = function (xx, yy, v, hairOk) { var cur = get(xx, yy); if (cur && (FACE[cur] || (hairOk && OK2[cur] && cur !== 'O'))) set(xx, yy, v); };
       var sset = function (xx, yy) { var cur = get(xx, yy); if (cur && OK2[cur] && 'EwLlO'.indexOf(cur) < 0) set(xx, yy, 'j'); };
       if (view === 'f') {
@@ -438,6 +474,32 @@ window.JJ = window.JJ || {};
         for (var sx2 = 8; sx2 <= 11; sx2++) { pset(sx2, 10, 'P'); pset(sx2, 11, 'P'); }
         pset(8, 12, 'q'); pset(9, 12, 'q'); pset(10, 12, 'q'); pset(11, 11, 'q');
         sset(12, 10); sset(13, 9); sset(14, 9); sset(15, 9);
+      }
+    }
+    // 뿌리 염색: 보이는 머리의 맨 윗줄부터 4줄 + 다음 줄은 한 칸씩 (양머리 수건을 써도 수건 사이로 보임)
+    if (ch.hairRoot) {
+      var RT = { H: 'R', u: 'R', s: 'n', h: 'G' }, rTop = -1;
+      for (y = 0; y < Math.min(g.length, 12) && rTop < 0; y++) for (x = 0; x < W; x++) if (RT[g[y][x]]) { rTop = y; break; }
+      if (rTop >= 0) for (y = rTop; y <= rTop + 4 && y < g.length; y++) for (x = 0; x < W; x++) {
+        if (!RT[g[y][x]]) continue;
+        if (y === rTop + 4 && (x + y) % 2) continue;   // 끝줄은 들쭉날쭉하게 번진 느낌
+        g[y][x] = RT[g[y][x]];
+      }
+    }
+    // 브릿지: 앞머리 한 가닥만 다른 색 (머리 칸만 칠함)
+    if (ch.hairBridge) {
+      var HB = { H: 1, s: 1, h: 1, u: 1, R: 1, G: 1, n: 1 };
+      var bx = -1, by;
+      if (view === 'f') bx = Math.round((W - 1) / 2) - 3;
+      else if (view === 'b') bx = Math.round((W - 1) / 2) - 2;
+      else { for (by = 0; by < W && bx < 0; by++) if (HB[g[6][by]]) bx = by + 1; }   // 옆모습: 이마 쪽 앞머리
+      if (bx >= 0) {
+        var started = false;
+        for (by = 0; by < H; by++) {
+          var bv = g[by][bx];
+          if (HB[bv]) { g[by][bx] = bv === 's' || bv === 'n' ? 'a' : 'A'; started = true; }
+          else if (started && bv !== 'O') break;
+        }
       }
     }
     return g;
@@ -455,16 +517,19 @@ window.JJ = window.JJ || {};
       S: ch.skin, B: J.mix(ch.skin, '#ff8aa0', 0.3),
       E: J.mix(eyeL, '#140c12', 0.75), w: '#fbfbff', L: eyeL, l: eyeL,
       E2: J.mix(eyeR, '#140c12', 0.75), w2: '#fbfbff', L2: eyeR, l2: eyeR,
+      e: J.mix(eyeL, '#2a1520', 0.45), e2: J.mix(eyeR, '#2a1520', 0.45),   // 감은 눈 · 웃는 눈(^_^ -_- >_<) 선: 눈 색이 비치게
       M: '#9a4848', m: '#d27a7a', Y: '#7fc5ee', Z: '#2a1c1c', k: '#ff9fb4',
       P: ch.eyepatch === 'black' ? '#26222a' : '#f6f3ec', q: ch.eyepatch === 'black' ? '#141016' : '#d9d2c4', j: ch.eyepatch === 'black' ? '#141016' : '#c9bca8',
       V: ch.glassColor || '#6a4a3a', X: J.mix(ch.glassColor || '#6a4a3a', '#141018', 0.7), v: '#ffffff',
-      R: ch.hairRoot || hair, G: J.mix(ch.hairRoot || hair, '#ffffff', 0.3),
+      R: ch.hairRoot || hair, G: J.mix(ch.hairRoot || hair, '#ffffff', 0.3), n: J.mix(ch.hairRoot || hair, '#3a2028', 0.28),
+      A: ch.hairBridge || hair, a: J.mix(ch.hairBridge || hair, '#5a3a40', 0.2),
       C: cloth, c: J.shade(cloth, -0.3), K: J.mix(cloth, '#ffffff', 0.88), D: J.shade(cloth, -0.5), Q: J.mix(J.shade(cloth, -0.7), O, 0.5)
     };
   }
 
   function render(ch, f) {
     var g = grid(ch, f), pal = palette(ch);
+    if (f.swim) { pal = Object.assign({}, pal); pal.D = pal.C; }
     var H = g.length, W = g[0].length;
     var cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
@@ -473,7 +538,7 @@ window.JJ = window.JJ || {};
     for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
       var k = g[y][x];
       if (!k) continue;
-      if (front && x >= W / 2 && 'EwLl'.indexOf(k) >= 0) k = k + '2';   // 오드아이: 오른쪽 눈
+      if (front && x >= W / 2 && 'EwLle'.indexOf(k) >= 0) k = k + '2';   // 오드아이: 오른쪽 눈
       c.fillStyle = pal[k] || '#ff00ff';
       c.fillRect(f.flip ? W - 1 - x : x, y, 1, 1);
     }
@@ -496,7 +561,8 @@ window.JJ = window.JJ || {};
   J._palette = function (ch) { return palette(ch); };   // 글자 → 색 (도트 키트에서 사용)
   J.sprite = function (ch, f) {
     if (!ch.spr) ch.spr = {};
-    var key = (ch.glasses || '') + (ch.eyepatch || '') + (f.lie ? 'l' : '') + (f.sit ? 's' : '') + (f.frame || 0) + (f.face || 'o') + (f.view || 'f') + (f.flip ? 'x' : '');
+    if (f.swim && ch.towel) { ch = Object.create(ch); ch.towel = false; }   // 수영장에서는 양모자를 벗음
+    var key = (ch.glasses || '') + (ch.eyepatch || '') + (ch.hairBridge || '') + (f.swim ? 'w' : '') + (f.lie ? 'l' : '') + (f.sit ? 's' : '') + (f.frame || 0) + (f.face || 'o') + (f.view || 'f') + (f.flip ? 'x' : '');
     if (!ch.spr[key]) ch.spr[key] = render(ch, f);
     return ch.spr[key];
   };
@@ -517,21 +583,35 @@ window.JJ = window.JJ || {};
 
   function poseOf(ch) { return ch.state === 'walk' ? 'walk' : ch.state === 'drag' ? 'drag' : (ch.pose || 'stand'); }
 
+  // 튜브 고리 (front = 몸 앞쪽 아래 절반만)
+  function tubeRing(c, x, y, col, front) {
+    var rows = [[-3, 6], [-2, 9], [-1, 10], [0, 10], [1, 10], [2, 9], [3, 6]];
+    rows.forEach(function (q) {
+      if (front && q[0] < 0) return;
+      c.fillStyle = '#4f3d3f'; c.fillRect(x - q[1] - 1, y + q[0], q[1] * 2 + 3, 1);
+      c.fillStyle = col; c.fillRect(x - q[1], y + q[0], q[1] * 2 + 1, 1);
+      if (Math.abs(q[0]) <= 1 && !front) { c.fillStyle = '#4f3d3f'; c.fillRect(x - q[1] + 4, y + q[0], q[1] * 2 - 7, 1); }
+    });
+    if (front) { c.fillStyle = '#ffffff'; c.fillRect(x - 7, y + 1, 2, 1); c.fillRect(x + 5, y + 2, 2, 1); }
+  }
+
   /* 월드에 캐릭터 그리기 (x,y = 발 위치). 스프라이트 22x23 (방향별 폭 다름), 누우면 23x22 */
+  J.SWIM_ROOMS = { pool: 1, river: 1, wslide: 1 };   // 수영복으로 갈아입는 곳
   J.drawChar = function (c, ch, t, selected) {
     var x = Math.round(ch.x), y = Math.round(ch.y);
     var pose = poseOf(ch), face = J.faceOf(ch, t);
     var frame = pose === 'walk' ? (((t * 7) + ch.id) | 0) % 2 : 0;
-    var img;
+    var img, swim = !!J.SWIM_ROOMS[J.roomAt ? J.roomAt(ch.x, ch.y) : ''];
+    function spr(o) { o.swim = swim; return J.sprite(ch, o); }
     if (ch.act === 'chill' && ch.state === 'act') x += ((t * 20) | 0) % 2;
 
     if (pose === 'lie') {
-      img = J.sprite(ch, { lie: true, face: face });
+      img = spr({ lie: true, face: face });
       c.fillStyle = 'rgba(40,20,10,0.2)';
       c.fillRect(x - 11, y + 4, 22, 2);
       c.drawImage(img, x - 12, y - 11 - PAD);
     } else if (pose === 'swim' || pose === 'pit') {
-      img = J.sprite(ch, { face: face });
+      img = spr({ face: face });
       var bob = Math.round(Math.sin(t * 3 + ch.id) * 1);
       c.drawImage(img, 0, 0, img.width, 17, Math.round(x - img.ax), y - 15 + bob, img.width, 17);
       if (pose === 'swim') {
@@ -541,14 +621,21 @@ window.JJ = window.JJ || {};
         var cols = ['#f05a5a', '#ffd23f', '#4aa3df', '#6cc070', '#f59a3c'];
         for (var bi = 0; bi < 6; bi++) { c.fillStyle = cols[(bi + ch.id) % 5]; c.fillRect(x - 10 + bi * 3, y + 1 + (bi % 2), 3, 2); }
       }
+    } else if (pose === 'tube') {   // 튜브에 쏙 끼어 둥둥 (워터 슬라이드 2인 튜브는 튜브를 따로 그림)
+      img = spr({ face: face });
+      var tb = Math.round(Math.sin(t * 2.4 + ch.id) * 1), shared = ch.act === 'wslide';
+      var tc = ['#ff7aa2', '#ffd23f', '#b48cff', '#7ed27a', '#ffb44a'][ch.id % 5];
+      if (!shared) { tubeRing(c, x, y + tb, tc, false); c.fillStyle = 'rgba(255,255,255,0.7)'; c.fillRect(x - 12, y + 3 + tb, 3, 1); c.fillRect(x + 10, y + 3 + tb, 3, 1); }
+      c.drawImage(img, 0, 0, img.width, 17, Math.round(x - img.ax), y - 16 + tb, img.width, 17);
+      if (!shared) tubeRing(c, x, y + tb, tc, true);
     } else if (pose === 'sit') {
-      img = J.sprite(ch, { sit: true, face: face });
+      img = spr({ sit: true, face: face });
       var sb = (ch.act === 'seesaw' && ch.state === 'act') ? Math.round(Math.sin(t * 4 + ch.id * 2) * 2) : 0;
       c.fillStyle = 'rgba(40,20,10,0.2)';
       c.fillRect(x - 8, y - 1, 16, 2);
       c.drawImage(img, Math.round(x - img.ax), y - 21 + sb);
     } else if (pose === 'pc') {   // PC 앞 의자에 앉은 뒷모습 (의자 등받이가 몸을 가림)
-      img = J.sprite(ch, { view: 'b', face: face });
+      img = spr({ view: 'b', face: face });
       var tap = ((t * 6 + ch.id) | 0) % 2;
       c.drawImage(img, 0, 0, img.width, 18, Math.round(x - img.ax), y - 20 - tap * 0, img.width, 18);
       c.fillStyle = '#2a2230'; c.fillRect(x - 6, y - 9, 12, 7); c.fillRect(x - 1, y - 2, 2, 2); c.fillRect(x - 4, y, 8, 1);
@@ -556,19 +643,19 @@ window.JJ = window.JJ || {};
       c.fillStyle = '#e25b4b'; c.fillRect(x - 5, y - 8, 10, 1); c.fillRect(x - 2, y - 6, 4, 2);
       if (tap) { c.fillStyle = '#ffe2a8'; c.fillRect(x - 9, y - 13, 2, 1); c.fillRect(x + 7, y - 13, 2, 1); }
     } else if (pose === 'arcade') {   // 오락기 앞에 선 뒷모습
-      img = J.sprite(ch, { view: 'b', face: face });
+      img = spr({ view: 'b', face: face });
       var bounce = ((t * 4 + ch.id) | 0) % 2;
       c.fillStyle = 'rgba(40,20,10,0.2)';
       c.fillRect(x - 6, y - 1, 12, 2);
       c.drawImage(img, Math.round(x - img.ax), y - 22 - bounce);
     } else if (pose === 'drag') {
-      img = J.sprite(ch, { face: face });
+      img = spr({ face: face });
       c.fillStyle = 'rgba(40,20,10,0.28)';
       c.fillRect(x - 5, y - 1, 10, 2);
       c.drawImage(img, Math.round(x - img.ax), y - 28 + Math.round(Math.sin(t * 10) * 1));
     } else {
       var dir = pose === 'walk' ? (ch.dir || 'f') : 'f';
-      img = J.sprite(ch, { frame: frame, face: face, view: dir === 'l' || dir === 'r' ? 's' : dir, flip: dir === 'r' });
+      img = spr({ frame: frame, face: face, view: dir === 'l' || dir === 'r' ? 's' : dir, flip: dir === 'r' });
       var hop = pose === 'play' ? Math.round(Math.abs(Math.sin(t * 5 + ch.id)) * 3) : 0;
       c.fillStyle = 'rgba(40,20,10,0.2)';
       c.fillRect(x - 6, y - 1, 12, 2);
@@ -603,7 +690,7 @@ window.JJ = window.JJ || {};
   J.headY = function (ch) {
     var pose = poseOf(ch);
     if (pose === 'lie') return ch.y - 11;
-    if (pose === 'swim' || pose === 'pit') return ch.y - 15;
+    if (pose === 'swim' || pose === 'pit' || pose === 'tube') return ch.y - 16;
     if (pose === 'sit') return ch.y - 21;
     if (pose === 'pc') return ch.y - 20;
     if (pose === 'drag') return ch.y - 28;
@@ -616,7 +703,7 @@ window.JJ = window.JJ || {};
   J.charBox = function (ch) {
     var pose = poseOf(ch);
     if (pose === 'lie') return { x: ch.x - 12, y: ch.y - 11, w: 23, h: 17 };
-    if (pose === 'swim' || pose === 'pit') return { x: ch.x - 11, y: ch.y - 15, w: 22, h: 18 };
+    if (pose === 'swim' || pose === 'pit' || pose === 'tube') return { x: ch.x - 11, y: ch.y - 16, w: 22, h: 19 };
     if (pose === 'drag') return { x: ch.x - 11, y: ch.y - 28, w: 22, h: 28 };
     return { x: ch.x - 11, y: ch.y - 22, w: 22, h: 23 };
   };
