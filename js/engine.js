@@ -212,7 +212,8 @@ document.addEventListener('keydown', (e) => {
   if (!m) return;
   e.preventDefault();
   if (tag === 'BUTTON') e.target.blur();
-  const [p, a] = m;
+  // 조작자는 한 명: 어느 키든 「지금 차례인 캐릭터」에게 간다
+  const a = m[1], p = touchPlayer();
   if (a !== 'act') {
     const st = dirStack[p];
     const k = st.indexOf(a); if (k >= 0) st.splice(k, 1);
@@ -224,8 +225,7 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('keyup', (e) => {
   const m = KEYMAP[e.code];
   if (!m) return;
-  const st = dirStack[m[0]];
-  const k = st.indexOf(m[1]); if (k >= 0) st.splice(k, 1);
+  for (const st of dirStack) { const k = st.indexOf(m[1]); if (k >= 0) st.splice(k, 1); }
 });
 window.addEventListener('blur', () => { dirStack[0].length = 0; dirStack[1].length = 0; });
 $('panel').addEventListener('click', (e) => {
@@ -259,8 +259,8 @@ function keyMode() {
     if (dlg.isSay) return ['next', '다음'];
     if (dlg.dial) return ['move', '결정'];
     if (dlg.wait) return ['choice', '…'];
-    if (dlg.joint) return ['choice', `${N(touchPlayer())}의 차례예요. 선택지를 누르세요`, true];
-    if (dlg.p != null) return ['choice', `${N(dlg.p)}만 고를 수 있어요`];
+    if (dlg.joint) return ['choice', `${N(touchPlayer())}의 선택을 고르세요 (${touchPlayer() + 1}/2)`];
+    if (dlg.p != null) return ['choice', `${N(dlg.p)}의 선택을 고르세요`];
     return ['choice', '선택지를 눌러 고르세요'];
   }
   if (G.scene === 'explore' && G.ex && !G.busy) return ['move', '조사'];
@@ -283,7 +283,7 @@ function updateKeys() {
   if (mode === 'move') {
     $('k-act').textContent = label;
     const wm = $('k-who-move');
-    if (G.scene === 'explore' && G.ex && !dlg) { wm.textContent = `${N(G.ex.active)} 조작 중`; wm.className = 'k-who-move ' + (G.ex.active ? 'k2' : 'k1'); }
+    if (G.scene === 'explore' && G.ex && !dlg) { wm.textContent = `${N(G.ex.active)} 이동 중`; wm.className = 'k-who-move ' + (G.ex.active ? 'k2' : 'k1'); }
     else { wm.textContent = '▲▼ 숫자, ◀▶ 자리'; wm.className = 'k-who-move'; }
   }
 }
@@ -511,11 +511,12 @@ function joint(options, prompt) {
     const idx = [0, 0], lock = [false, false];
     touchManual = null;
     const render = () => {
-      const st = (p) => (lock[p] ? '결정' : '고르는 중');
+      const cur = lock[0] ? 1 : 0;
+      const st = (p) => (lock[p] ? '결정' : p === cur ? '고르는 중' : '다음 차례');
       D.choices.innerHTML =
         `<div class="ch-head"><span class="who both">함께 선택</span>${prompt ? `<span class="q">${esc(prompt)}</span>` : ''}<span class="jst"><span class="k1 ${lock[0] ? 'ok' : ''}">${esc(N(0))} ${st(0)}</span><span class="k2 ${lock[1] ? 'ok' : ''}">${esc(N(1))} ${st(1)}</span></span></div>` +
         options.map((o, k) => {
-          const a = idx[0] === k, b = idx[1] === k;
+          const a = idx[0] === k, b = idx[1] === k && (lock[1] || cur === 1);
           return optRow(o, k, (a && b ? 'both' : a ? 'sel by0' : b ? 'sel by1' : ''), a ? (lock[0] ? '✔' : '▶') : '', b ? (lock[1] ? '✔' : '◀') : '');
         }).join('');
       scrollDown();
@@ -1076,7 +1077,7 @@ function updateIdle() {
   let h = '';
   if (G.ex.timer != null) h += `<span class="timer">⏱ 남은 시간 ${Math.ceil(G.ex.timer / 60)}초</span>\n`;
   h += `<span class="goal">목표: ${esc(G.ex.goal || '')}</span>\n\n`;
-  h += `<span class="${a === 0 ? 'k1' : 'k2'}">▶ ${esc(N(a))} 조작 중</span>\n${IS_TOUCH ? '아래 방향키로 이동, 조사 버튼으로 조사/대화' : a === 0 ? 'W A S D 이동 · F 조사/대화' : '방향키 이동 · Enter 조사/대화'}`;
+  h += `<span class="${a === 0 ? 'k1' : 'k2'}">▶ ${esc(N(a))} 이동 중</span>\n${IS_TOUCH ? '아래 방향키로 이동, 조사 버튼으로 조사/대화' : '방향키(또는 WASD) 이동 · Enter(또는 F, Space) 조사/대화'}`;
   if (!G.ex.solo) h += `\n${esc(J(N(1 - a), '이', '가'))} 뒤를 따라온다.`;
   el.innerHTML = h;
 }

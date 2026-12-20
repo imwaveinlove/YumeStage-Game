@@ -2,7 +2,7 @@
 // =============================================================
 //  꿈의 무대 (YUME STAGE) — 둘이 한 팀으로 아이돌 서바이벌 배틀
 //  예선 → 준결승 → 결승. 라운드마다 대기실 준비(탐색) → 콘셉트(함께 선택)
-//  → 상대 팀 무대 → 우리 무대(2인 리듬) → 점수 비교
+//  → 상대 팀 무대 → 우리 무대(리듬, 조작자 한 명) → 점수 비교
 // =============================================================
 
 // ---------- 등장인물 팔레트 ----------
@@ -178,41 +178,41 @@ function hitBlip(hz, peak) {
 }
 
 // =============================================================
-//  2인 리듬 무대
-//  P1: A S W D (◀ ▼ ▲ ▶) / P2: 방향키 / 휴대폰: 아래 버튼 (왼쪽 P1, 오른쪽 P2)
+//  리듬 무대 (조작자 한 명)
+//  방향키 또는 A S W D (◀ ▼ ▲ ▶) / 휴대폰: 아래 버튼 4개
+//  화살표 색은 지금 부르는 사람의 파트, 금색은 둘이 함께 부르는 「듀엣」 파트
 // =============================================================
 const SONGS = [
-  { title: '첫 번째 별', bpm: 108, bars: 17, density: 0.5, key: 60, seed: 11, chords: [[0, ''], [7, ''], [9, 'm'], [5, '']] },
-  { title: '거울 속 너에게', bpm: 120, bars: 17, density: 0.6, key: 57, seed: 23, chords: [[0, 'm'], [8, ''], [3, ''], [10, '']] },
-  { title: '꿈의 무대', bpm: 132, bars: 19, density: 0.68, key: 62, seed: 37, chords: [[0, ''], [9, 'm'], [5, ''], [7, '']] },
+  { title: '첫 번째 별', bpm: 108, bars: 17, density: 0.55, key: 60, seed: 11, chords: [[0, ''], [7, ''], [9, 'm'], [5, '']] },
+  { title: '거울 속 너에게', bpm: 120, bars: 17, density: 0.62, key: 57, seed: 23, chords: [[0, 'm'], [8, ''], [3, ''], [10, '']] },
+  { title: '꿈의 무대', bpm: 132, bars: 19, density: 0.7, key: 62, seed: 37, chords: [[0, ''], [9, 'm'], [5, ''], [7, '']] },
 ];
 const LANE_OF = { left: 0, down: 1, up: 2, right: 3 };
 const LANE_DIR = ['left', 'down', 'up', 'right'];
-const TRAVEL = 1.5, HIT_Y = 152;
+const TRAVEL = 1.5, HIT_Y = 152, LANE_X = 70, LANE_W = 25;
 
+// 2마디씩 파트가 바뀐다: 하진 → 서우 → … / 4마디마다 첫 박은 듀엣
+function partOf(bar) { return Math.floor((bar - 1) / 2) % 2; }
 function makeChart(song, easy) {
   const rnd = seeded(song.seed * 101 + (easy ? 7 : 0));
   const step = 60 / song.bpm / 2;
   const notes = [];
-  let sid = 0;
+  let duet = 0;
   const lead = 4 * 60 / song.bpm; // 첫 마디는 카운트
+  let lastLane = -1;
   for (let s = 8; s < song.bars * 8; s++) {
     const bar = Math.floor(s / 8), pos = s % 8, t = s * step;
     const last = bar === song.bars - 1;
     if (last && pos > 0) continue;
+    let lane = Math.floor(rnd() * 4);
+    if (lane === lastLane && rnd() < 0.5) lane = (lane + 1 + Math.floor(rnd() * 3)) % 4;
     if ((pos === 0 && bar % 4 === 0) || last) {
-      const lane = Math.floor(rnd() * 4); sid++;
-      notes.push({ p: 0, lane, t, sync: sid }, { p: 1, lane: 3 - lane, t, sync: sid });
-      continue;
+      duet++; notes.push({ part: 2, lane, t }); lastLane = lane; continue;
     }
-    const focus = Math.floor((bar - 1) / 2) % 2;
-    const dens = song.density * (easy ? 0.55 : 1) * (pos % 2 === 0 ? 1 : 0.42);
-    for (const p of [0, 1]) {
-      const pr = p === focus ? dens : dens * 0.38;
-      if (rnd() < pr) notes.push({ p, lane: Math.floor(rnd() * 4), t, sync: null });
-    }
+    const pr = song.density * (easy ? 0.55 : 1) * (pos % 2 === 0 ? 1 : 0.4);
+    if (rnd() < pr) { notes.push({ part: partOf(bar), lane, t }); lastLane = lane; }
   }
-  return { notes, lead, end: song.bars * 8 * step + 1.2 };
+  return { notes, lead, duet, end: song.bars * 8 * step + 1.2 };
 }
 
 function rhythm(song) {
@@ -232,40 +232,36 @@ function rhythm(song) {
     }
     const t0Perf = performance.now() / 1000 + startDelay;
     const now = () => (useAudio ? ac.currentTime - t0Audio : performance.now() / 1000 - t0Perf);
-    const R = [0, 1].map(() => ({ perfect: 0, good: 0, miss: 0, combo: 0, maxCombo: 0, last: null, lastT: -9, flash: [-9, -9, -9, -9] }));
-    let syncHit = 0, syncFlash = -9;
-    const syncTotal = new Set(ch.notes.filter((n) => n.sync).map((n) => n.sync)).size;
+    // 파트별 기록 (0: P1 파트, 1: P2 파트, 2: 듀엣)
+    const R = { perfect: 0, good: 0, miss: 0, combo: 0, maxCombo: 0, last: null, lastT: -9, flash: [-9, -9, -9, -9], part: [0, 0, 0].map(() => ({ hit: 0, total: 0 })) };
+    ch.notes.forEach((n) => R.part[n.part].total++);
+    let duetFlash = -9;
     const judge = (n, j, t) => {
-      n.j = j; n.jt = t;
-      const r = R[n.p];
-      if (j === 'miss') { r.miss++; r.combo = 0; } else { r[j]++; r.combo++; r.maxCombo = Math.max(r.maxCombo, r.combo); }
-      r.last = j; r.lastT = t;
-      if (n.sync && j !== 'miss') {
-        const mate = ch.notes.find((m) => m.sync === n.sync && m !== n);
-        if (mate && mate.j && mate.j !== 'miss') { syncHit++; syncFlash = t; hitBlip(1320, 0.12); }
-      }
+      n.j = j;
+      if (j === 'miss') { R.miss++; R.combo = 0; } else { R[j]++; R.combo++; R.maxCombo = Math.max(R.maxCombo, R.combo); R.part[n.part].hit++; }
+      R.last = j; R.lastT = t;
+      if (n.part === 2 && j !== 'miss') { duetFlash = t; hitBlip(1320, 0.1); }
     };
     const idle = $('idle');
     $('place').classList.add('hidden');
-    idle.innerHTML = `<span class="goal">♪ ${esc(song.title)}</span>\n<span class="k1">${esc(N(0))}</span> ${IS_TOUCH ? '왼쪽 버튼' : 'A S W D'} · <span class="k2">${esc(N(1))}</span> ${IS_TOUCH ? '오른쪽 버튼' : '방향키'}\n떨어지는 화살표가 선에 닿을 때 누르세요. 금색 화살표는 둘이 동시에!`;
+    idle.innerHTML = `<span class="goal">♪ ${esc(song.title)}</span>\n${IS_TOUCH ? '아래 버튼 4개' : '방향키 또는 A S W D'}로, 화살표가 선에 닿을 때 누르세요.\n<span class="k1">${esc(N(0))}</span> 파트 · <span class="k2">${esc(N(1))}</span> 파트 · <span class="duet">금색은 둘의 듀엣</span>`;
     let done = false;
     G.rhythm = {
       input(p, a) {
         if (done || !(a in LANE_OF)) return;
         const lane = LANE_OF[a], t = now();
-        R[p].flash[lane] = t;
+        R.flash[lane] = t;
         let best = null;
         for (const n of ch.notes) {
-          if (n.p !== p || n.lane !== lane || n.j) continue;
+          if (n.lane !== lane || n.j) continue;
+          if (n.t - t > win.good) break;
           const dt = Math.abs(n.t - t);
           if (dt <= win.good && (!best || dt < Math.abs(best.t - t))) best = n;
-          if (n.t - t > win.good) break;
         }
         if (!best) return;
-        const dt = Math.abs(best.t - t);
-        const j = dt <= win.perfect ? 'perfect' : 'good';
+        const j = Math.abs(best.t - t) <= win.perfect ? 'perfect' : 'good';
         judge(best, j, t);
-        hitBlip(midiHz(song.key + 12 + [0, 4, 7, 12][lane] + (p ? 7 : 0)), j === 'perfect' ? 0.1 : 0.06);
+        hitBlip(midiHz(song.key + 12 + [0, 4, 7, 12][lane] + (best.part === 1 ? 7 : 0)), j === 'perfect' ? 0.1 : 0.06);
       },
       update() {
         if (done) return;
@@ -273,18 +269,19 @@ function rhythm(song) {
         for (const n of ch.notes) if (!n.j && t - n.t > win.good) judge(n, 'miss', t);
         if (t >= ch.end) finish();
       },
-      draw(c) { drawRhythm(c, now(), song, ch, R, syncFlash, syncHit, syncTotal); },
+      draw(c) { drawRhythm(c, now(), song, ch, R, duetFlash); },
       notes: ch.notes, now,
     };
     function finish() {
       done = true;
       if (out) { const t = ac.currentTime; out.gain.setValueAtTime(out.gain.value, t); out.gain.linearRampToValueAtTime(0, t + 0.6); setTimeout(() => out.disconnect(), 900); }
       const total = ch.notes.length;
-      const pts = R.reduce((a, r) => a + r.perfect * 3 + r.good * 2, 0);
+      const pts = R.perfect * 3 + R.good * 2;
       const res = {
         acc: total ? pts / (total * 3) : 0,
-        players: R.map((r) => ({ perfect: r.perfect, good: r.good, miss: r.miss, maxCombo: r.maxCombo })),
-        syncHit, syncTotal,
+        perfect: R.perfect, good: R.good, miss: R.miss, maxCombo: R.maxCombo,
+        part: R.part.map((x) => (x.total ? x.hit / x.total : 0)),
+        syncHit: R.part[2].hit, syncTotal: R.part[2].total,
       };
       setTimeout(() => { G.rhythm = null; idle.innerHTML = ''; updateHUD(); resolve(res); }, 700);
     }
@@ -300,72 +297,79 @@ function drawArrow(c, cx, cy, dir, fill, stroke, s = 1) {
   if (stroke) { c.lineWidth = 1; c.strokeStyle = stroke; c.stroke(); }
   c.restore();
 }
-function drawRhythm(c, T, song, ch, R, syncFlash, syncHit, syncTotal) {
-  c.fillStyle = 'rgba(8,4,14,0.58)'; c.fillRect(0, 0, VW, VH);
+function drawRhythm(c, T, song, ch, R, duetFlash) {
+  // 무대가 보이도록 레인 바깥은 옅게
+  c.fillStyle = 'rgba(8,4,14,0.25)'; c.fillRect(0, 0, VW, VH);
+  c.fillStyle = 'rgba(8,4,14,0.6)'; c.fillRect(LANE_X - 4, 12, LANE_W * 4 + 8, VH - 12);
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  for (let p = 0; p < 2; p++) {
-    const x0 = p === 0 ? 8 : 132, lw = 25, col = PCOL[p];
-    c.fillStyle = 'rgba(255,255,255,0.035)';
-    for (let l = 0; l < 4; l++) if (l % 2 === 0) c.fillRect(x0 + l * lw, 16, lw, VH - 16);
-    c.fillStyle = col; c.globalAlpha = 0.5; c.fillRect(x0, HIT_Y + 8, lw * 4, 1); c.globalAlpha = 1;
-    for (let l = 0; l < 4; l++) {
-      const fl = Math.max(0, 1 - (T - R[p].flash[l]) / 0.15);
-      if (fl > 0) { c.fillStyle = col; c.globalAlpha = 0.25 * fl; c.fillRect(x0 + l * lw, HIT_Y - 30, lw, 40); c.globalAlpha = 1; }
-      drawArrow(c, x0 + l * lw + lw / 2, HIT_Y, LANE_DIR[l], fl > 0 ? col : null, col, 1.15);
-    }
-    for (const n of ch.notes) {
-      if (n.p !== p) continue;
-      if (n.j && n.j !== 'miss') continue;
-      const dt = n.t - T;
-      if (dt > TRAVEL || dt < -0.25) continue;
-      const y = HIT_Y - (dt / TRAVEL) * (HIT_Y - 16);
-      const cx = x0 + n.lane * lw + lw / 2;
-      if (n.j === 'miss') c.globalAlpha = 0.3;
-      if (n.sync) drawArrow(c, cx, y, LANE_DIR[n.lane], '#ffe066', '#ffffff', 1.25);
-      else drawArrow(c, cx, y, LANE_DIR[n.lane], col, '#140a18', 1.1);
-      c.globalAlpha = 1;
-    }
-    c.font = '8px Galmuri11, "Apple SD Gothic Neo", monospace';
-    c.fillStyle = col; c.fillText(N(p), x0 + lw * 2, 22);
-    const r = R[p], age = T - r.lastT;
-    if (r.last && age < 0.6) {
-      c.globalAlpha = 1 - age / 0.6;
-      c.fillStyle = r.last === 'perfect' ? '#ffe066' : r.last === 'good' ? '#9af0c0' : '#ff6a8a';
-      c.font = '9px Galmuri11, monospace';
-      c.fillText(r.last === 'perfect' ? 'PERFECT' : r.last === 'good' ? 'GOOD' : 'MISS', x0 + lw * 2, HIT_Y - 38 - age * 10);
-      c.globalAlpha = 1;
-    }
-    if (r.combo >= 5) { c.font = '8px Galmuri11, monospace'; c.fillStyle = '#fff'; c.fillText(`${r.combo} COMBO`, x0 + lw * 2, HIT_Y - 54); }
+  const stepBar = 60 / song.bpm * 4;
+  const bar = Math.max(1, Math.floor(T / stepBar));
+  const nowPart = bar % 4 === 0 ? 2 : partOf(bar);
+  const partCol = nowPart === 2 ? '#ffe066' : PCOL[nowPart];
+  c.fillStyle = 'rgba(255,255,255,0.04)';
+  for (let l = 0; l < 4; l += 2) c.fillRect(LANE_X + l * LANE_W, 12, LANE_W, VH - 12);
+  c.fillStyle = partCol; c.globalAlpha = 0.6; c.fillRect(LANE_X, HIT_Y + 8, LANE_W * 4, 1); c.globalAlpha = 1;
+  for (let l = 0; l < 4; l++) {
+    const fl = Math.max(0, 1 - (T - R.flash[l]) / 0.15);
+    if (fl > 0) { c.fillStyle = '#ffffff'; c.globalAlpha = 0.18 * fl; c.fillRect(LANE_X + l * LANE_W, HIT_Y - 30, LANE_W, 40); c.globalAlpha = 1; }
+    drawArrow(c, LANE_X + l * LANE_W + LANE_W / 2, HIT_Y, LANE_DIR[l], fl > 0 ? '#ffffff' : null, '#d8cce4', 1.15);
   }
+  for (const n of ch.notes) {
+    if (n.j && n.j !== 'miss') continue;
+    const dt = n.t - T;
+    if (dt > TRAVEL || dt < -0.25) continue;
+    const y = HIT_Y - (dt / TRAVEL) * (HIT_Y - 14);
+    const cx = LANE_X + n.lane * LANE_W + LANE_W / 2;
+    if (n.j === 'miss') c.globalAlpha = 0.3;
+    if (n.part === 2) drawArrow(c, cx, y, LANE_DIR[n.lane], '#ffe066', '#ffffff', 1.3);
+    else drawArrow(c, cx, y, LANE_DIR[n.lane], PCOL[n.part], '#140a18', 1.12);
+    c.globalAlpha = 1;
+  }
+  // 좌우: 지금 부르는 사람 표시
+  c.font = '8px Galmuri11, "Apple SD Gothic Neo", monospace';
+  for (let p = 0; p < 2; p++) {
+    const x = p === 0 ? 34 : 206, on = nowPart === p || nowPart === 2;
+    c.globalAlpha = on ? 1 : 0.35;
+    c.fillStyle = PCOL[p]; c.fillText(N(p), x, 26);
+    if (on) { c.fillStyle = '#fff'; c.fillText('♪', x, 38 + (Math.floor(T * 4) % 2)); }
+    c.globalAlpha = 1;
+  }
+  if (nowPart === 2) { c.fillStyle = '#ffe066'; c.fillText('DUET', VW / 2, 22); }
+  const age = T - R.lastT;
+  if (R.last && age < 0.6) {
+    c.globalAlpha = 1 - age / 0.6;
+    c.fillStyle = R.last === 'perfect' ? '#ffe066' : R.last === 'good' ? '#9af0c0' : '#ff6a8a';
+    c.font = '10px Galmuri11, monospace';
+    c.fillText(R.last === 'perfect' ? 'PERFECT' : R.last === 'good' ? 'GOOD' : 'MISS', VW / 2, HIT_Y - 40 - age * 10);
+    c.globalAlpha = 1;
+  }
+  if (R.combo >= 5) { c.font = '8px Galmuri11, monospace'; c.fillStyle = '#fff'; c.fillText(`${R.combo} COMBO`, VW / 2, HIT_Y - 56); }
   // 위쪽 진행 막대 + 곡 이름
   const prog = clamp(T / ch.end, 0, 1);
   c.fillStyle = '#2a2034'; c.fillRect(0, 0, VW, 3);
   c.fillStyle = '#ff6ab0'; c.fillRect(0, 0, VW * prog, 3);
   c.font = '7px Galmuri11, monospace'; c.fillStyle = '#e8dcf0';
   c.fillText(`♪ ${song.title}`, VW / 2, 9);
-  c.fillStyle = '#ffe066'; c.fillText(`SYNC ${syncHit}/${syncTotal}`, VW / 2, 30);
-  // 카운트다운
   if (T < ch.lead) {
     const n = Math.ceil((ch.lead - T) / (ch.lead / 4));
     c.font = '20px Galmuri11, monospace'; c.fillStyle = '#fff';
     c.fillText(T < 0 ? 'READY' : n >= 1 && n <= 3 ? String(n) : 'GO!', VW / 2, 80);
   }
-  const sa = T - syncFlash;
+  const sa = T - duetFlash;
   if (sa < 0.5) {
-    c.globalAlpha = 1 - sa / 0.5; c.font = '14px Galmuri11, monospace'; c.fillStyle = '#ffe066';
-    c.fillText('SYNC!', VW / 2, 70 - sa * 16); c.globalAlpha = 1;
+    c.globalAlpha = 1 - sa / 0.5; c.font = '12px Galmuri11, monospace'; c.fillStyle = '#ffe066';
+    c.fillText('HARMONY!', VW / 2, 70 - sa * 16); c.globalAlpha = 1;
   }
   c.textAlign = 'left'; c.textBaseline = 'alphabetic';
 }
-// 휴대폰 리듬 버튼 (왼쪽 P1, 오른쪽 P2) — 여러 손가락 동시 입력
+// 휴대폰 리듬 버튼 4개 — 여러 손가락 동시 입력
 document.querySelectorAll('[data-rp]').forEach((b) => {
-  const [p, a] = b.dataset.rp.split(':');
-  b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.classList.add('on'); if (G.rhythm) G.rhythm.input(+p, a); });
+  const a = b.dataset.rp;
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.classList.add('on'); if (G.rhythm) G.rhythm.input(0, a); });
   const up = () => b.classList.remove('on');
   b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up);
   b.addEventListener('contextmenu', (e) => e.preventDefault());
 });
-
 // =============================================================
 //  라운드 데이터
 // =============================================================
@@ -492,7 +496,7 @@ async function idolStory() {
   await say(A, `${V(B)}, 떨려?`);
   await say(B, '…조금. 너는?');
   await say(A, '나도. 그래도 둘이니까 괜찮아.');
-  await narr('【안내】 라운드마다 대기실에서 준비하고, 둘이 함께 콘셉트를 고른 뒤 무대에 섭니다.\n무대는 리듬 게임입니다. 화살표가 선에 닿을 때 자기 쪽 버튼을 누르세요.\n금색 화살표는 둘이 동시에 누르는 「싱크」 노트입니다.');
+  await narr('【안내】 라운드마다 대기실에서 준비하고, 두 사람의 의견을 각각 골라 콘셉트를 정한 뒤 무대에 섭니다.\n무대는 리듬 게임입니다. 화살표가 선에 닿을 때 같은 방향 버튼을 누르세요.\n화살표 색은 그 소절을 부르는 사람, 금색은 둘이 함께 부르는 듀엣입니다.');
   const d = await menu(['보통', '쉬움 (화살표가 적고 판정이 넉넉해요)'], '리듬 난이도');
   S.idol.diff = d === 1 ? 'easy' : 'normal';
   // 유닛 이름
@@ -571,8 +575,8 @@ async function idolRound(k) {
   if (syncRate >= 0.7) { addTrust(4); }
   else if (syncRate < 0.3) { addTrust(-3); }
   addFans(Math.round(score * 12 + res.syncHit * 40));
-  const pl = res.players;
-  await narr(`【무대 결과】\n${N(0)}: PERFECT ${pl[0].perfect} · GOOD ${pl[0].good} · MISS ${pl[0].miss}\n${N(1)}: PERFECT ${pl[1].perfect} · GOOD ${pl[1].good} · MISS ${pl[1].miss}\n싱크 ${res.syncHit}/${res.syncTotal}${syncRate >= 0.7 ? ' (호흡 +4)' : syncRate < 0.3 ? ' (호흡 -3)' : ''}`);
+  const pc = (v) => Math.round(v * 100) + '%';
+  await narr(`【무대 결과】 PERFECT ${res.perfect} · GOOD ${res.good} · MISS ${res.miss} · 최대 콤보 ${res.maxCombo}\n${N(0)} 파트 ${pc(res.part[0])} · ${N(1)} 파트 ${pc(res.part[1])}\n듀엣 ${res.syncHit}/${res.syncTotal}${syncRate >= 0.7 ? ' (호흡 +4)' : syncRate < 0.3 ? ' (호흡 -3)' : ''}`);
   await narr(`퍼포먼스 ${perf} + 콘셉트 ${cBonus} + 어필 ${appeal} = ${score}점`);
   const conceptTalk = concept === R.best ? '오늘 주제를 정확하게 꿰뚫은 콘셉트였어요.' : concept === R.bad ? '콘셉트가 주제와는 조금 어긋났네요.' : '콘셉트는 무난했어요.';
   await say('MC 하루', `심사평입니다. "${conceptTalk}"`);
