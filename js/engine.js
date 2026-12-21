@@ -152,6 +152,7 @@ function enterMap(id, arr) {
 
 // 노벨/조사 파트 배경 전환
 function scene(mapId, opts = {}) {
+  G.illust = null;
   if (G.pendingEnding) return;
   G.mapId = mapId;
   S.night = !!opts.night;
@@ -869,6 +870,7 @@ function moveCam() {
 function darkness() {
   const m = curMap();
   let a = S.night ? 0.72 : S.dusk ? 0.32 : 0.05;
+  if (S.mode === 'idol') a = 0;
   if (m.indoor) a *= 0.55;
   if (m.dark) a = Math.max(a, 0.6);
   return a;
@@ -917,7 +919,7 @@ function render() {
       }
     } else if (G.sceneChars) {
       G.sceneChars.forEach((c, i) => {
-        ents.push({ y: c.y * TS, draw: () => drawChibi(g, i, c.x * TS, c.y * TS, c.dir, 0, 0, false) });
+        ents.push({ y: c.y * TS, draw: () => (G.dance ? drawDancer(g, i, c.x * TS, c.y * TS) : drawChibi(g, i, c.x * TS, c.y * TS, c.dir, 0, 0, false)) });
         if (G.speaker && G.speaker.player === i) bubbles.push([c.x * TS + 8, c.y * TS - 8]);
       });
     }
@@ -938,6 +940,7 @@ function render() {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(wcv, Math.round(G.cam.x), Math.round(G.cam.y), VW, VH, 0, 0, VW * SCALE, VH * SCALE);
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  if (S && G.illust && ILLUST[G.illust]) { ctx.save(); ILLUST[G.illust](ctx, G.frame / 60); ctx.restore(); }
   if (S) drawCorruptionFx();
   if (G.rhythm) G.rhythm.draw(ctx);
   if (!S) { ctx.fillStyle = 'rgba(6,2,16,0.55)'; ctx.fillRect(0, 0, VW, VH); }
@@ -986,6 +989,30 @@ function drawChibi(g, i, x, y, dir, anim, hurt, mark) {
     const mx = Math.round(x) + 7, my = Math.round(y) - 11 + (Math.floor(G.frame / 20) % 2);
     g.fillRect(mx - 1, my, 3, 1); g.fillRect(mx, my + 1, 1, 1);
   }
+}
+// 리듬 무대에서 춤추는 두 사람: 박자마다 통통 튀고, 반 박자마다 몸을 기울이고,
+// 2박마다 방향을 바꾸고, 마디 첫 박에는 한 바퀴 돈다. 두 사람은 거울처럼 반대로 움직인다
+const DANCE_DIRS = ['down', 'left', 'down', 'right'];
+// 도입부 그림을 켠다 (다음 scene() 에서 꺼진다)
+function illust(key) { G.illust = key; }
+function drawDancer(g, i, x, y) {
+  const b = Math.max(0, G.dance.now()) * G.dance.bpm / 60;   // 지금 몇 번째 박
+  const ph = b % 1, beat = Math.floor(b), barBeat = beat % 4;
+  const bounce = Math.round(Math.sin(Math.PI * ph) * 3);
+  let dir = DANCE_DIRS[Math.floor(b / 2) % 4];
+  if (i === 1) dir = dir === 'left' ? 'right' : dir === 'right' ? 'left' : dir;
+  if (barBeat === 0 && ph < 0.5) dir = ['down', 'right', 'up', 'left'][Math.floor(ph * 8) % 4];
+  const tilt = (Math.floor(b * 2) % 2 ? 1 : -1) * (i ? -1 : 1) * 0.1;
+  const squash = ph < 0.12 ? 1.12 : 1;
+  const img = getHumanSprite('c' + i, dir, CUST[i].style);
+  const fx = Math.round(x) + 8, fy = Math.round(y) + img.height - HUM_OY;
+  g.save();
+  g.translate(fx, fy - bounce);
+  g.rotate(tilt);
+  g.scale(squash, 1 / squash);
+  g.drawImage(img, -8 - HUM_OX, -img.height);
+  g.restore();
+  g.fillStyle = 'rgba(80,40,120,0.18)'; g.fillRect(fx - 6 + bounce, fy - 1, 12 - bounce * 2, 2);
 }
 // 말풍선 (…)
 function drawBubble(g, cx, by) {

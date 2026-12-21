@@ -9,7 +9,7 @@ const JO = require('javascript-obfuscator');
 
 const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
-const FILES = ['js/jj-sprite.js', 'js/sprites.js', 'js/story.js', 'js/maps.js', 'js/persona.js', 'js/engine.js', 'js/idol.js', 'js/school.js', 'js/fx.js', 'js/epilogue.js'];
+const FILES = ['js/jj-sprite.js', 'js/sprites.js', 'js/story.js', 'js/maps.js', 'js/persona.js', 'js/engine.js', 'js/idol.js', 'js/school.js', 'js/fx.js', 'js/illust.js', 'js/epilogue.js'];
 
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(DIST, { recursive: true });
@@ -43,6 +43,8 @@ fs.copyFileSync(path.join(ROOT, 'style.css'), path.join(DIST, 'style.css'));
 // 갈무리 폰트 (SIL OFL 1.1) 도 함께 복사
 fs.mkdirSync(path.join(DIST, 'fonts'), { recursive: true });
 for (const f of fs.readdirSync(path.join(ROOT, 'fonts'))) fs.copyFileSync(path.join(ROOT, 'fonts', f), path.join(DIST, 'fonts', f));
+fs.mkdirSync(path.join(DIST, 'audio'), { recursive: true });
+for (const f of fs.readdirSync(path.join(ROOT, 'audio'))) fs.copyFileSync(path.join(ROOT, 'audio', f), path.join(DIST, 'audio', f));
 
 // index.html: 여섯 개의 <script> 를 한 줄로 교체
 let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');

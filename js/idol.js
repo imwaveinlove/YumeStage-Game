@@ -29,34 +29,120 @@ Object.assign(NPC_ID_OF, {
 });
 
 // ---------- 맵 ----------
-WALK.add('F'); WALK.add('_');
+// 대기실: 연말 시상식 「드림 어워즈」 백스테이지. 파스텔 벽, 별 전구, 전구 거울, 꽃다발
+WALK.add('F'); WALK.add('_'); WALK.add('3'); WALK.add('4'); WALK.add('!');
+Object.assign(EXTRA_TILES, {
+  1: ({ Rc, P, v }) => {   // 파스텔 벽 (분홍 줄무늬 + 작은 별)
+    Rc(0, 0, 16, 16, '#fbe9f4');
+    for (let x = 0; x < 16; x += 4) Rc(x, 0, 2, 16, '#f6dcec');
+    Rc(0, 13, 16, 3, '#f1cfe4'); Rc(0, 13, 16, 1, '#ffffff');
+    if (v === 1) { P(7, 5, '#ffd36e'); P(6, 6, '#ffd36e'); P(8, 6, '#ffd36e'); P(7, 7, '#ffd36e'); P(7, 6, '#fff6c8'); }
+  },
+  2: ({ Rc, P, f }) => {   // 별 전구 줄이 걸린 벽
+    Rc(0, 0, 16, 16, '#fbe9f4');
+    for (let x = 0; x < 16; x += 4) Rc(x, 0, 2, 16, '#f6dcec');
+    Rc(0, 13, 16, 3, '#f1cfe4'); Rc(0, 13, 16, 1, '#ffffff');
+    for (let x = 0; x < 16; x++) P(x, 3 + Math.round(Math.sin(x / 2.5) * 1.5), '#c9a7d8');
+    const cols = ['#ffd36e', '#ff9ccf', '#9fd8ff', '#b9f0c8'];
+    [2, 7, 12].forEach((x, k) => {
+      const on = (f + k) % 2 === 0;
+      const y = 5 + Math.round(Math.sin(x / 2.5) * 1.5);
+      Rc(x, y, 2, 2, on ? cols[k % 4] : '#efe2ea');
+      if (on) { P(x - 1, y, '#ffffff'); P(x + 2, y + 1, '#ffffff'); }
+    });
+  },
+  3: ({ Rc, v }) => {   // 바닥: 하양·연보라 체크
+    Rc(0, 0, 16, 16, '#fdf8fd'); Rc(0, 0, 8, 8, '#efe6fb'); Rc(8, 8, 8, 8, '#efe6fb');
+    Rc(0, 15, 16, 1, '#e6dcf2');
+    if (v === 2) { Rc(3, 3, 1, 1, '#ffffff'); Rc(11, 11, 1, 1, '#ffffff'); }
+  },
+  4: ({ Rc, P }) => {   // 무대로 가는 장미색 카펫 (금색 테두리)
+    Rc(0, 0, 16, 16, '#f48fb8');
+    Rc(0, 0, 16, 1, '#f7a6c8'); Rc(0, 8, 16, 1, '#ee80ad');
+    P(4, 4, '#ffd4e6'); P(12, 12, '#ffd4e6');
+  },
+  5: ({ Rc, P, f }) => {   // 전구 화장대 거울
+    Rc(0, 0, 16, 16, '#fbe9f4');
+    Rc(1, 1, 14, 12, '#ffffff'); Rc(3, 3, 10, 8, '#d7eefc'); Rc(4, 4, 3, 1, '#ffffff'); Rc(4, 5, 1, 2, '#ffffff');
+    for (const [x, y] of [[1, 1], [6, 1], [11, 1], [14, 1], [1, 6], [14, 6], [1, 11], [14, 11]]) Rc(x, y, 1, 1, f % 2 ? '#ffe9a6' : '#fff6d6');
+    Rc(0, 13, 16, 3, '#f3d2e6'); Rc(2, 12, 4, 2, '#ff9ccf'); Rc(9, 12, 2, 2, '#b49be8'); P(12, 12, '#ffd36e');
+  },
+  6: ({ Rc, P }) => {   // 응원 꽃다발 (화환)
+    Rc(0, 0, 16, 16, '#fdf8fd'); Rc(0, 0, 8, 8, '#efe6fb'); Rc(8, 8, 8, 8, '#efe6fb');
+    Rc(7, 9, 2, 6, '#7fbf8a'); Rc(5, 13, 6, 2, '#c9a7d8');
+    const fl = [[4, 3, '#ff9ccf'], [8, 2, '#ffd36e'], [11, 4, '#9fd8ff'], [6, 6, '#ffffff'], [10, 7, '#ff9ccf'], [3, 7, '#b9f0c8']];
+    fl.forEach(([x, y, c]) => { Rc(x, y, 3, 3, c); P(x + 1, y + 1, '#fff6c8'); });
+    Rc(4, 10, 8, 2, '#ffffff'); P(6, 10, '#f48fb8'); P(9, 10, '#f48fb8');
+  },
+  7: ({ Rc, P, v }) => {   // 반짝이 무대 의상 행거
+    Rc(0, 0, 16, 16, '#fbe9f4'); Rc(0, 13, 16, 3, '#f1cfe4');
+    Rc(0, 2, 16, 1, '#b8a6c8');
+    const c = ['#b49be8', '#ff9ccf', '#9fd8ff'][v];
+    Rc(2, 3, 5, 9, c); Rc(9, 3, 5, 9, v === 1 ? '#ffffff' : '#ffd36e');
+    P(3, 5, '#ffffff'); P(5, 8, '#ffffff'); P(10, 6, '#ffffff'); P(12, 9, '#ffffff');
+  },
+  8: ({ Rc }) => {   // 민트 소파
+    Rc(0, 0, 16, 16, '#fdf8fd');
+    Rc(1, 2, 14, 12, '#a8e6cf'); Rc(1, 2, 3, 12, '#8ed8bb'); Rc(4, 4, 10, 8, '#c4f0de'); Rc(6, 6, 4, 3, '#ffd0e4');
+  },
+  9: ({ Rc, P, v }) => {   // 「드림 어워즈」 포스터
+    Rc(0, 0, 16, 16, '#fbe9f4'); Rc(0, 13, 16, 3, '#f1cfe4');
+    Rc(1, 1, 14, 12, '#b49be8'); Rc(2, 2, 12, 10, '#cdb9f2');
+    if (v !== 1) { Rc(7, 3, 2, 6, '#ffd36e'); Rc(5, 4, 6, 2, '#ffd36e'); Rc(6, 9, 4, 2, '#ffe9a6'); }
+    else { Rc(4, 4, 8, 1, '#ffffff'); Rc(4, 6, 6, 1, '#ffffff'); Rc(4, 8, 8, 1, '#ffffff'); P(12, 10, '#ffd36e'); }
+  },
+  '+': ({ Rc, P, f }) => {   // 무대 모니터 (앞 팀 무대 중계)
+    Rc(0, 0, 16, 16, '#fbe9f4'); Rc(0, 13, 16, 3, '#f1cfe4');
+    Rc(1, 2, 14, 10, '#4a4560'); Rc(2, 3, 12, 8, f % 2 ? '#7a5ab8' : '#b06ab8');
+    Rc(2, 9, 12, 2, '#3a3050'); Rc(5 + (f % 3), 5, 2, 4, '#ffffff'); Rc(9 - (f % 2), 6, 2, 3, '#ffe9a6');
+    P(3, 4, '#ffd36e'); P(12, 4, '#9fd8ff');
+  },
+  '*': ({ Rc, P }) => {   // 풍선 다발
+    Rc(0, 0, 16, 16, '#fdf8fd'); Rc(0, 0, 8, 8, '#efe6fb'); Rc(8, 8, 8, 8, '#efe6fb');
+    Rc(2, 1, 5, 6, '#ff9ccf'); Rc(8, 0, 5, 6, '#9fd8ff'); Rc(5, 5, 5, 6, '#ffd36e');
+    P(3, 2, '#ffffff'); P(9, 1, '#ffffff'); P(6, 6, '#ffffff');
+    Rc(7, 11, 1, 5, '#c9a7d8');
+  },
+  $: ({ Rc, P }) => {   // 간식 테이블 (컵케이크)
+    Rc(0, 0, 16, 16, '#fdf8fd');
+    Rc(0, 6, 16, 8, '#ffffff'); Rc(0, 13, 16, 1, '#e6dcf2'); Rc(0, 6, 16, 1, '#ffd0e4');
+    [[2, '#ff9ccf'], [7, '#b9f0c8'], [12, '#9fd8ff']].forEach(([x, c]) => { Rc(x, 4, 3, 3, c); Rc(x, 7, 3, 2, '#e8b88a'); P(x + 1, 3, '#f4425a'); });
+  },
+  '!': ({ Rc, P, f }) => {   // 무대로 나가는 문 (반짝이 커튼)
+    Rc(0, 0, 16, 16, '#b49be8');
+    for (let x = 0; x < 16; x += 3) Rc(x, 0, 1, 16, '#cdb9f2');
+    P((f * 5) % 16, 4, '#ffffff'); P((f * 7 + 8) % 16, 10, '#ffe9a6');
+    Rc(0, 0, 16, 2, '#ffd36e');
+  },
+});
+Object.assign(LIGHT_TILES, { 5: ['rgba(255,236,170,', 16], 2: ['rgba(255,220,240,', 14] });
 MAPS.studio = {
-  name: '대기실 겸 연습실',
-  indoor: true,
+  name: '드림 어워즈 대기실',
+  indoor: true, bright: true,
   rows: [
-    '                    ',
-    ' ################## ',
-    ' #XXXXXXXX#VVVV#=## ',
-    ' #FFFFFFFFMMMMMMMQ# ',
-    ' #FFFFFFFFMMMMMMMQ# ',
-    ' #FFFFFFFFMMMMMMMM# ',
-    ' #FFFFFFFFMMMMIMMM# ',
-    ' #FFFFFFFFMMMMMMMM# ',
-    ' #FFFFFFFFMMMMMMMM# ',
-    ' #FFFFFFFFMMMMMbbM# ',
-    ' ########DD######## ',
-    '                    ',
-    '                    ',
-    '                    ',
-    '                    ',
+    '12121212121212121212',
+    '15555119+9991+777711',
+    '1*333333334433333381',
+    '13333333334433333381',
+    '13333333334433333381',
+    '13333333334433333331',
+    '1$333333334433333331',
+    '1$333333334433333331',
+    '13333333334433333331',
+    '13333333334433333331',
+    '13333333334433333331',
+    '16333333334433333361',
+    '13333333334433333331',
+    '13333333334433333331',
+    '111111111!!111111111',
   ],
   exits: [
-    { x: 9, y: 10, to: 'stage', arr: [[8, 7], [11, 7]] },
-    { x: 10, y: 10, to: 'stage', arr: [[8, 7], [11, 7]] },
+    { x: 9, y: 14, to: 'stage', arr: [[8, 7], [11, 7]] },
+    { x: 10, y: 14, to: 'stage', arr: [[8, 7], [11, 7]] },
   ],
   npcs: [
-    { id: 'coach', x: 4, y: 6, spr: 'human', pal: 'coach', style: 'short55', script: 'idolCoach' },
-    { id: 'stylist', x: 12, y: 3, spr: 'human', pal: 'stylist', style: 'braid', script: 'idolStylist' },
+    { id: 'coach', x: 5, y: 6, spr: 'human', pal: 'coach', style: 'short55', script: 'idolCoach' },
+    { id: 'stylist', x: 3, y: 2, spr: 'human', pal: 'stylist', style: 'braid', script: 'idolStylist' },
     { id: 'petal1', x: 15, y: 7, spr: 'human', pal: 'petal1', style: 'twin', script: 'idolRival', show: () => S && S.idol && S.idol.round === 0 && G.mapId === 'studio' },
     { id: 'moon1', x: 15, y: 7, spr: 'human', pal: 'moon1', style: 'short3', script: 'idolRival', show: () => S && S.idol && S.idol.round === 1 && G.mapId === 'studio' },
     { id: 'astra1', x: 15, y: 7, spr: 'human', pal: 'astra1', style: 'back', script: 'idolRival', show: () => S && S.idol && S.idol.round === 2 && G.mapId === 'studio' },
@@ -85,7 +171,7 @@ MAPS.stage = {
   ],
   exits: [],
   npcs: [
-    { id: 'mc', x: 2, y: 7, spr: 'human', pal: 'mc', style: 'short55', show: () => S && S.idol && S.idol.mc },
+    { id: 'mc', x: 4, y: 7, spr: 'human', pal: 'mc', style: 'short55', show: () => S && S.idol && S.idol.mc },
     { id: 'petal1', x: 8, y: 6, spr: 'human', pal: 'petal1', style: 'twin', show: () => S && S.idol && S.idol.onstage === 'petals' && G.mapId === 'stage' },
     { id: 'petal2', x: 11, y: 6, spr: 'human', pal: 'petal2', style: 'long', show: () => S && S.idol && S.idol.onstage === 'petals' && G.mapId === 'stage' },
     { id: 'moon1', x: 8, y: 6, spr: 'human', pal: 'moon1', style: 'short3', show: () => S && S.idol && S.idol.onstage === 'moon' && G.mapId === 'stage' },
@@ -96,12 +182,13 @@ MAPS.stage = {
   coins: [],
   items: [],
 };
-SCENE_POS.studio = [[8, 7, 'down'], [10, 7, 'down']];
+SCENE_POS.studio = [[9, 9, 'down'], [10, 9, 'down']];
 SCENE_POS.stage = [[8, 7, 'down'], [11, 7, 'down']];
 Object.assign(LIGHT_TILES, { J: ['rgba(255,240,170,', 30], Z: ['rgba(170,110,255,', 22], V: ['rgba(255,240,190,', 20] });
 
 // ---------- 상태 / 상단 표시 ----------
 function idolInit() {
+  preloadSongs();
   S.trust = 50;
   S.idol = { round: 0, fans: 300, appeal: 0, talked: {}, unit: '', scores: [], best: 0, onstage: null, mc: false, diff: 'normal', syncRate: 0, solo: false };
 }
@@ -135,40 +222,6 @@ function noiseBuf(ac) {
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   return NOISE;
 }
-function synthSong(ac, out, song, t0) {
-  const spb = 60 / song.bpm;
-  const env = (node, t, a, peak, dec) => { node.gain.setValueAtTime(0.0001, t); node.gain.exponentialRampToValueAtTime(peak, t + a); node.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); };
-  const kick = (t) => {
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.14);
-    env(g, t, 0.003, 0.9, 0.16); o.connect(g).connect(out); o.start(t); o.stop(t + 0.2);
-  };
-  const noise = (t, hp, peak, dec) => {
-    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-    s.buffer = noiseBuf(ac); f.type = 'highpass'; f.frequency.value = hp;
-    env(g, t, 0.002, peak, dec); s.connect(f).connect(g).connect(out); s.start(t); s.stop(t + dec + 0.05);
-  };
-  const tone = (t, hz, type, peak, dec) => {
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.type = type; o.frequency.value = hz; env(g, t, 0.006, peak, dec); o.connect(g).connect(out); o.start(t); o.stop(t + dec + 0.05);
-  };
-  const bars = song.bars;
-  for (let b = 0; b < bars; b++) {
-    const [root, q] = song.chords[b % song.chords.length];
-    const base = song.key + root;
-    const tri = q === 'm' ? [0, 3, 7] : [0, 4, 7];
-    const tb = t0 + b * 4 * spb;
-    // 화음 패드
-    if (b > 0) tri.forEach((iv) => tone(tb, midiHz(base + 48 + iv), 'triangle', 0.035, 4 * spb * 0.95));
-    for (let beat = 0; beat < 4; beat++) {
-      const t = tb + beat * spb;
-      if (b === 0) { noise(t, 6000, 0.12, 0.05); continue; } // 카운트
-      if (beat % 2 === 0) kick(t); else noise(t, 1400, 0.32, 0.13);
-      noise(t + spb / 2, 7000, 0.07, 0.04);
-      tone(t, midiHz(base + 36), 'sawtooth', 0.05, spb * 0.8);
-    }
-  }
-}
 function hitBlip(hz, peak) {
   const ac = ACTX; if (!ac || ac.state !== 'running') return;
   const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
@@ -182,11 +235,23 @@ function hitBlip(hz, peak) {
 //  방향키 또는 A S W D (◀ ▼ ▲ ▶) / 휴대폰: 아래 버튼 4개
 //  화살표 색은 지금 부르는 사람의 파트, 금색은 둘이 함께 부르는 「듀엣」 파트
 // =============================================================
-const SONGS = [
-  { title: '첫 번째 별', bpm: 108, bars: 17, density: 0.55, key: 60, seed: 11, chords: [[0, ''], [7, ''], [9, 'm'], [5, '']] },
-  { title: '거울 속 너에게', bpm: 120, bars: 17, density: 0.62, key: 57, seed: 23, chords: [[0, 'm'], [8, ''], [3, ''], [10, '']] },
-  { title: '꿈의 무대', bpm: 132, bars: 19, density: 0.7, key: 62, seed: 37, chords: [[0, ''], [9, 'm'], [5, ''], [7, '']] },
-];
+// 무대 곡: 콘셉트마다 한 곡. 원곡에서 가장 신나는 26초를 마디에 맞춰 잘랐고, 끝은 페이드아웃
+// bpm·마디는 원곡의 박자 분석(huashu-motion om beats)에서 읽은 값. 첫 마디는 카운트
+const SONGS = {
+  카리스마: { title: 'Digital Rebellion', src: 'audio/digital-rebellion.mp3', bpm: 130, dur: 25.9, density: 0.66, key: 65, eighths: true, seed: 23 },
+  청량: { title: 'Summer Bounce', src: 'audio/summer-bounce.mp3', bpm: 125, dur: 26.9, density: 0.6, key: 66, eighths: true, seed: 11 },
+  몽환: { title: 'Celestial Arpeggios', src: 'audio/celestial-arpeggios.mp3', bpm: 147, dur: 26.1, density: 0.72, key: 59, eighths: false, seed: 37 },
+};
+SONGS['우리다운 무대'] = SONGS.몽환;
+const SONG_FADE = 2.6;
+const songAudio = {};
+function preloadSongs() {
+  for (const k of ['카리스마', '청량', '몽환']) {
+    const sg = SONGS[k];
+    if (songAudio[sg.src]) continue;
+    try { const a = new Audio(sg.src); a.preload = 'auto'; songAudio[sg.src] = a; } catch (e) { /* 소리 없이 진행 */ }
+  }
+}
 const LANE_OF = { left: 0, down: 1, up: 2, right: 3 };
 const LANE_DIR = ['left', 'down', 'up', 'right'];
 const TRAVEL = 1.5, HIT_Y = 152, LANE_X = 70, LANE_W = 25;
@@ -195,24 +260,27 @@ const TRAVEL = 1.5, HIT_Y = 152, LANE_X = 70, LANE_W = 25;
 function partOf(bar) { return Math.floor((bar - 1) / 2) % 2; }
 function makeChart(song, easy) {
   const rnd = seeded(song.seed * 101 + (easy ? 7 : 0));
-  const step = 60 / song.bpm / 2;
+  const beat = 60 / song.bpm, step = beat / 2, barLen = beat * 4;
+  const lead = barLen;                                     // 첫 마디는 카운트
+  const lastT = song.dur - SONG_FADE - 0.4;                // 페이드아웃 전에 끝
+  const bars = Math.floor(lastT / barLen);
   const notes = [];
-  let duet = 0;
-  const lead = 4 * 60 / song.bpm; // 첫 마디는 카운트
-  let lastLane = -1;
-  for (let s = 8; s < song.bars * 8; s++) {
+  let duet = 0, lastLane = -1;
+  for (let s = 8; s <= bars * 8; s++) {
     const bar = Math.floor(s / 8), pos = s % 8, t = s * step;
-    const last = bar === song.bars - 1;
+    if (t > lastT) break;
+    const last = bar === bars;
     if (last && pos > 0) continue;
     let lane = Math.floor(rnd() * 4);
     if (lane === lastLane && rnd() < 0.5) lane = (lane + 1 + Math.floor(rnd() * 3)) % 4;
     if ((pos === 0 && bar % 4 === 0) || last) {
       duet++; notes.push({ part: 2, lane, t }); lastLane = lane; continue;
     }
+    if (!song.eighths && pos % 2 === 1) continue;          // 빠른 몽환곡은 정박만
     const pr = song.density * (easy ? 0.55 : 1) * (pos % 2 === 0 ? 1 : 0.4);
     if (rnd() < pr) { notes.push({ part: partOf(bar), lane, t }); lastLane = lane; }
   }
-  return { notes, lead, duet, end: song.bars * 8 * step + 1.2 };
+  return { notes, lead, duet, end: song.dur };
 }
 
 function rhythm(song) {
@@ -221,17 +289,19 @@ function rhythm(song) {
     const easy = S.idol.diff === 'easy';
     const win = easy ? { perfect: 0.085, good: 0.17 } : { perfect: 0.06, good: 0.13 };
     const ch = makeChart(song, easy);
-    const ac = audioCtx();
-    const useAudio = !!(ac && ac.state === 'running');
-    const startDelay = 0.6;
-    let t0Audio = 0, out = null;
-    if (useAudio) {
-      out = ac.createGain(); out.gain.value = 1; out.connect(MASTER);
-      t0Audio = ac.currentTime + startDelay;
-      synthSong(ac, out, song, t0Audio);
+    audioCtx();                      // 판정음(블립)용
+    const startDelay = 0.8;
+    const tPerf0 = performance.now() / 1000 + startDelay;
+    // 곡: <audio>로 튼다 (파일을 직접 열어도 재생됨). 재생이 막히면 시계만으로 진행
+    let au = songAudio[song.src] || null;
+    if (!au) { try { au = new Audio(song.src); } catch (e) { au = null; } }
+    let playing = false;
+    if (au) {
+      au.pause(); au.volume = 0.85;
+      try { au.currentTime = 0; } catch (e) { /* 아직 못 읽음 */ }
+      setTimeout(() => { if (!done) au.play().then(() => { playing = true; }).catch(() => {}); }, startDelay * 1000);
     }
-    const t0Perf = performance.now() / 1000 + startDelay;
-    const now = () => (useAudio ? ac.currentTime - t0Audio : performance.now() / 1000 - t0Perf);
+    const now = () => (playing && !au.paused ? au.currentTime : performance.now() / 1000 - tPerf0);
     // 파트별 기록 (0: P1 파트, 1: P2 파트, 2: 듀엣)
     const R = { perfect: 0, good: 0, miss: 0, combo: 0, maxCombo: 0, last: null, lastT: -9, flash: [-9, -9, -9, -9], part: [0, 0, 0].map(() => ({ hit: 0, total: 0 })) };
     ch.notes.forEach((n) => R.part[n.part].total++);
@@ -240,12 +310,16 @@ function rhythm(song) {
       n.j = j;
       if (j === 'miss') { R.miss++; R.combo = 0; } else { R[j]++; R.combo++; R.maxCombo = Math.max(R.maxCombo, R.combo); R.part[n.part].hit++; }
       R.last = j; R.lastT = t;
-      if (n.part === 2 && j !== 'miss') { duetFlash = t; hitBlip(1320, 0.1); }
+      if (n.part === 2 && j !== 'miss') { duetFlash = t; hitBlip(1320, 0.08); }
+      if (j !== 'miss' && R.combo > 0 && R.combo % 10 === 0) cutIn(n.part === 2 ? 2 : n.part, `${R.combo} COMBO!`);
     };
     const idle = $('idle');
     $('place').classList.add('hidden');
-    idle.innerHTML = `<span class="goal">♪ ${esc(song.title)}</span>\n${IS_TOUCH ? '아래 버튼 4개' : '방향키 또는 A S W D'}로, 화살표가 선에 닿을 때 누르세요.\n<span class="k1">${esc(N(0))}</span> 파트 · <span class="k2">${esc(N(1))}</span> 파트 · <span class="duet">금색은 둘의 듀엣</span>`;
+    idle.innerHTML = `<span class="goal">♪ ${esc(song.title)}</span>\n${IS_TOUCH ? '아래 버튼 4개' : '방향키 또는 A S W D'}로, 화살표가 선에 닿을 때 누르세요.\n<span class="k1">${esc(N(0))}</span> 파트 · <span class="k2">${esc(N(1))}</span> 파트 · <span class="duet">금색은 둘의 듀엣</span>\n콤보 10마다 둘의 컷인이 나와요.`;
     let done = false;
+    G.dance = { bpm: song.bpm, now };
+    const keepChars = G.sceneChars;
+    G.sceneChars = [{ x: 3.5, y: 7, dir: 'down' }, { x: 15.5, y: 7, dir: 'down' }];
     G.rhythm = {
       input(p, a) {
         if (done || !(a in LANE_OF)) return;
@@ -261,7 +335,7 @@ function rhythm(song) {
         if (!best) return;
         const j = Math.abs(best.t - t) <= win.perfect ? 'perfect' : 'good';
         judge(best, j, t);
-        hitBlip(midiHz(song.key + 12 + [0, 4, 7, 12][lane] + (best.part === 1 ? 7 : 0)), j === 'perfect' ? 0.1 : 0.06);
+        hitBlip(midiHz(song.key + 12 + [0, 3, 7, 12][lane] + (best.part === 1 ? 7 : 0)), j === 'perfect' ? 0.06 : 0.035);
       },
       update() {
         if (done) return;
@@ -274,7 +348,7 @@ function rhythm(song) {
     };
     function finish() {
       done = true;
-      if (out) { const t = ac.currentTime; out.gain.setValueAtTime(out.gain.value, t); out.gain.linearRampToValueAtTime(0, t + 0.6); setTimeout(() => out.disconnect(), 900); }
+      if (au) au.pause();
       const total = ch.notes.length;
       const pts = R.perfect * 3 + R.good * 2;
       const res = {
@@ -283,11 +357,23 @@ function rhythm(song) {
         part: R.part.map((x) => (x.total ? x.hit / x.total : 0)),
         syncHit: R.part[2].hit, syncTotal: R.part[2].total,
       };
-      setTimeout(() => { G.rhythm = null; idle.innerHTML = ''; updateHUD(); resolve(res); }, 700);
+      if (res.acc >= 0.8) cutIn(2, res.acc >= 0.95 ? 'PERFECT STAGE!' : 'GREAT STAGE!');
+      setTimeout(() => { G.rhythm = null; G.dance = null; G.sceneChars = keepChars; idle.innerHTML = ''; updateHUD(); resolve(res); }, res.acc >= 0.8 ? 1700 : 700);
     }
   });
 }
 
+// 컷인: 콤보가 잘 이어지면 그 소절을 부르는 사람의 얼굴이 옆에서 미끄러져 들어온다 (듀엣이면 둘 다)
+function cutIn(part, label) {
+  let el = $('cutin');
+  if (!el) { el = document.createElement('div'); el.id = 'cutin'; el.setAttribute('aria-hidden', 'true'); $('view').appendChild(el); }
+  const who = part === 2 ? [0, 1] : [part];
+  el.innerHTML = who.map((i) => `<div class="ci ${i ? 'r' : 'l'}" style="--c:${PCOL[i]}"><div class="ci-face">${CUST[i].photo ? `<img src="${CUST[i].photo}" alt="">` : '<canvas width="24" height="30"></canvas>'}</div><div class="ci-name">${esc(N(i))}</div></div>`).join('')
+    + `<div class="ci-word">${esc(label)}</div>`;
+  el.querySelectorAll('.ci').forEach((d, k) => { const c = d.querySelector('canvas'); if (c) drawPixelFace(c, who[k]); });
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  clearTimeout(cutIn.t); cutIn.t = setTimeout(() => el.classList.remove('on'), 1400);
+}
 function drawArrow(c, cx, cy, dir, fill, stroke, s = 1) {
   const ang = { up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 }[dir];
   c.save(); c.translate(cx, cy); c.rotate(ang); c.scale(s, s);
@@ -299,8 +385,8 @@ function drawArrow(c, cx, cy, dir, fill, stroke, s = 1) {
 }
 function drawRhythm(c, T, song, ch, R, duetFlash) {
   // 무대가 보이도록 레인 바깥은 옅게
-  c.fillStyle = 'rgba(8,4,14,0.25)'; c.fillRect(0, 0, VW, VH);
-  c.fillStyle = 'rgba(8,4,14,0.6)'; c.fillRect(LANE_X - 4, 12, LANE_W * 4 + 8, VH - 12);
+  c.fillStyle = 'rgba(70,40,110,0.1)'; c.fillRect(0, 0, VW, VH);
+  c.fillStyle = 'rgba(40,24,70,0.62)'; c.fillRect(LANE_X - 4, 12, LANE_W * 4 + 8, VH - 12);
   c.textAlign = 'center'; c.textBaseline = 'middle';
   const stepBar = 60 / song.bpm * 4;
   const bar = Math.max(1, Math.floor(T / stepBar));
@@ -442,26 +528,22 @@ Story.idolRival = async (p) => {
 };
 const STUDIO_SPOTS = [
   {
-    name: '전신 거울', at: [[2, 2], [3, 2], [4, 2], [5, 2], [6, 2], [7, 2], [8, 2], [9, 2]],
+    name: '전구 화장대 거울', at: [[1, 1], [2, 1], [3, 1], [4, 1]],
     look: async () => {
       const I = S.idol, k = 'mirror' + I.round;
-      if (I.talked[k]) { await narr('거울 속 두 사람이 무대 의상을 입고 서 있다.'); return; }
+      if (I.talked[k]) { await narr('전구 거울 속에서 무대 의상을 입은 두 사람이 웃고 있다.'); return; }
       I.talked[k] = true;
-      await narr('거울 앞에 둘이 나란히 섰다. 무대 의상이 아직 어색하다.');
-      const r = await joint(['"오늘 멋있다."', '"긴장돼…"'], '거울 속 서로에게 한마디');
-      if (r[0] === r[1]) { addTrust(4); await narr(r[0] === 0 ? '동시에 같은 말을 해 버렸다. 둘 다 웃음이 터졌다. (호흡 +4)' : '둘 다 떨고 있었다. 그게 오히려 위로가 됐다. (호흡 +4)'); }
-      else { addTrust(1); await narr('한 명은 웃고 한 명은 떨었다. 그래도 손은 꼭 잡았다. (호흡 +1)'); }
+      await narr('전구가 빙 둘러 켜진 거울 앞에 둘이 나란히 앉았다. 반짝이 메이크업이 조명에 반짝인다.');
+      const r = await joint(['"오늘 진짜 예쁘다."', '"심장 터질 것 같아!"'], '거울 속 서로에게 한마디');
+      if (r[0] === r[1]) { addTrust(4); await narr(r[0] === 0 ? '동시에 같은 말을 해 버렸다. 둘 다 웃음이 터졌다. (호흡 +4)' : '둘 다 두근거리고 있었다. 그게 오히려 힘이 됐다. (호흡 +4)'); }
+      else { addTrust(1); await narr('한 명은 웃고 한 명은 두근거렸다. 거울 속에서 새끼손가락을 걸었다. (호흡 +1)'); }
     },
   },
   {
-    name: '화장대', at: [[11, 2], [13, 2], [14, 2]],
-    look: async () => { await narr('전구가 둘러싼 거울. 대기실 모니터에서 앞 팀 무대 소리가 들린다.'); },
-  },
-  {
-    name: '스피커', at: [[14, 6]],
+    name: '무대 모니터', at: [[8, 1], [13, 1]],
     look: async () => {
       const I = S.idol, k = 'spk' + I.round;
-      await narr(`스피커에서 오늘 부를 곡 「${SONGS[I.round].title}」의 반주가 흘러나온다.`);
+      await narr('모니터 속 시상식 무대. 객석을 가득 채운 응원봉이 은하수처럼 흔들린다.\n스피커에서 오늘 무대 반주가 작게 흘러나온다.');
       if (I.talked[k]) return;
       I.talked[k] = true;
       addAppeal(2);
@@ -469,13 +551,36 @@ const STUDIO_SPOTS = [
     },
   },
   {
-    name: '소파', at: [[17, 3], [17, 4]],
+    name: '「드림 어워즈」 포스터', at: [[9, 1], [10, 1], [11, 1]],
+    look: async () => { await narr('「2026 드림 어워즈 · 올해의 무대」\n연말 시상식의 마지막 순서, 신인 듀오 서바이벌 무대. 우승 팀은 오늘 밤 데뷔 무대를 선다.'); },
+  },
+  {
+    name: '의상 행거', at: [[14, 1], [15, 1], [16, 1], [17, 1]],
+    look: async () => { await narr('스팽글 재킷, 리본 드레스, 별 모양 귀걸이. 조명을 받으면 무지개색으로 빛나는 옷들이 줄지어 걸려 있다.'); },
+  },
+  {
+    name: '민트 소파', at: [[18, 2], [18, 3], [18, 4]],
     look: async () => {
       const I = S.idol, k = 'sofa' + I.round;
-      if (I.talked[k]) { await narr('푹신한 소파. 지금 앉으면 일어나기 싫어질 것 같다.'); return; }
+      if (I.talked[k]) { await narr('푹신한 민트색 소파. 지금 앉으면 일어나기 싫어질 것 같다.'); return; }
       I.talked[k] = true;
       addTrust(2);
-      await narr('잠깐 나란히 앉아 물을 나눠 마셨다. (호흡 +2)');
+      await narr('잠깐 나란히 앉아 딸기우유를 나눠 마셨다. (호흡 +2)');
+    },
+  },
+  {
+    name: '간식 테이블', at: [[1, 6], [1, 7]],
+    look: async () => { await narr('팬들이 보낸 컵케이크가 가득하다. 크림 위에 둘의 이름이 하트와 함께 적혀 있다.'); },
+  },
+  {
+    name: '응원 꽃다발', at: [[1, 11], [18, 11]],
+    look: async () => {
+      const I = S.idol, k = 'flower' + I.round;
+      await narr('「첫 무대 축하해! 끝까지 응원할게」 리본에 적힌 손글씨.');
+      if (I.talked[k]) return;
+      I.talked[k] = true;
+      addFans(30);
+      await narr('꽃다발 앞에서 찍은 사진을 올리자 응원 댓글이 달렸다. (팬 +30)');
     },
   },
 ];
@@ -486,16 +591,20 @@ const STUDIO_SPOTS = [
 async function idolStory() {
   idolInit();
   const A = N(0), B = N(1);
-  scene('stage', { dusk: true });
+  scene('stage', { bright: true });
   await chapter('오프닝', '꿈의 무대');
   S.idol.mc = true;
+  illust('idol_arena');
+  await narr('12월의 마지막 밤. 한 해를 빛낸 무대만 오를 수 있다는 「드림 어워즈」 시상식장.');
   await narr('조명이 하나둘 켜지고, 관객석의 응원봉이 파도처럼 일렁인다.');
-  await say('MC 하루', '여러분, 안녕하세요! 듀오 서바이벌 「드림 스테이지」, 지금 시작합니다!');
-  await say('MC 하루', '오늘 밤, 단 한 팀만이 우승 트로피를 들어 올립니다. 예선, 준결승, 그리고 결승!');
+  await say('MC 하루', '여러분, 안녕하세요! 연말 「드림 어워즈」 특별 무대, 지금 시작합니다!');
+  await say('MC 하루', '오늘 밤, 단 한 팀만이 「올해의 무대」 트로피를 들어 올립니다. 예선, 준결승, 그리고 결승!');
+  illust('idol_backstage');
   await narr(`무대 뒤편. ${J(A, '과', '와')} ${J(B, '은', '는')} 서로의 손이 차갑다는 걸 알아차렸다.`);
   await say(A, `${addr(0, 1)}, 떨려?`);
   await say(B, fillAddr('…조금. {너는}?', 1, 0));
   await say(A, '나도. 그래도 둘이니까 괜찮아.');
+  illust(null);
   await narr('【안내】 라운드마다 대기실에서 준비하고, 두 사람의 의견을 각각 골라 콘셉트를 정한 뒤 무대에 섭니다.\n무대는 리듬 게임입니다. 화살표가 선에 닿을 때 같은 방향 버튼을 누르세요.\n화살표 색은 그 소절을 부르는 사람, 금색은 둘이 함께 부르는 듀엣입니다.');
   const d = await menu(['보통', '쉬움 (화살표가 적고 판정이 넉넉해요)'], '리듬 난이도');
   S.idol.diff = d === 1 ? 'easy' : 'normal';
@@ -527,13 +636,13 @@ async function idolRound(k) {
   await narr(`대기실. 상대는 「${R.rivalName}」. 무대까지 남은 시간은 조금뿐이다.`);
   await narr(`【준비】 ${J(N(lead), '이', '가')} 대기실을 돌아다닙니다. 코치, 스타일리스트, 상대 팀과 이야기하면 힌트와 어필 점수를 얻습니다.\n준비가 끝나면 아래 문으로 나가 무대에 섭니다.`);
   await explore({
-    map: 'studio', arr: [[9, 9], [10, 9]], active: lead, dir: 'up', resetCoins: false,
+    map: 'studio', arr: [[9, 12], [10, 12]], active: lead, dir: 'up', resetCoins: false,
     goal: `무대 준비 · 이야기하고 둘러보기 · 아래 문 → 무대`,
     spots: STUDIO_SPOTS,
     exitRule: (to) => (to === 'stage' ? 'end' : '지금은 갈 수 없다.'),
   });
   // 콘셉트
-  scene('stage', { dusk: true, chars: [[15, 7, 'left'], [17, 7, 'left']], focus: [10, 6] });
+  scene('stage', { bright: true, chars: [[15, 7, 'left'], [17, 7, 'left']], focus: [10, 6] });
   const opts = CONCEPTS.slice();
   if (k === 2 && S.trust >= 60) opts.push('우리다운 무대');
   const c = await joint(opts, `무대 직전, 콘셉트를 정하자 (주제 「${R.theme}」)`);
@@ -559,13 +668,14 @@ async function idolRound(k) {
   await say('MC 하루', `「${R.rivalName}」의 점수는… ${rivalScore}점!`);
   // 우리 무대
   I.onstage = null;
-  scene('stage', { dusk: true });
+  scene('stage', { bright: true });
   I.mc = true;
-  await say('MC 하루', `이어서 「${I.unit}」! 곡은 「${SONGS[k].title}」, 콘셉트는 「${concept}」입니다!`);
+  const song = SONGS[concept] || SONGS.청량;
+  await say('MC 하루', `이어서 「${I.unit}」! 곡은 「${song.title}」, 콘셉트는 「${concept}」입니다!`);
   await say(A, pq(0, 'idolStart') || `${addr(0, 1)}, 가자.`);
   await say(B, pq(1, 'idolStart') || '응. 끝까지 같이.');
   I.mc = false;
-  const res = await rhythm(SONGS[k]);
+  const res = await rhythm(song);
   I.mc = true;
   const perf = Math.round(res.acc * 70);
   const appeal = Math.min(15, I.appeal);
@@ -607,7 +717,7 @@ async function idolRound(k) {
 // 예선 뒤: 인터뷰
 async function afterRound1() {
   const A = N(0), B = N(1);
-  scene('stage', { dusk: true });
+  scene('stage', { bright: true });
   await say('MC 하루', '예선 통과 축하해요! 잠깐 인터뷰할게요. 두 분은 어떤 사이예요?');
   const opts = ['"오래된 친구예요."', '"서로의 라이벌이에요."', '"…비밀이에요."'];
   const r = await joint(opts, 'MC의 질문에 대답하자');

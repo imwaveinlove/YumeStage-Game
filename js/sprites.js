@@ -292,34 +292,37 @@ function getTile(ch, v, f, st) {
       Rc(5, 3, 6, 4, '#0a080c'); Rc(6, 4, 4, 2, '#3a3442');
       Rc(4, 8, 8, 6, '#0a080c'); Rc(6, 10, 4, 2, '#3a3442');
       break;
-    case 'Z': { // LED 전광판
-      Rc(0, 0, 16, 16, '#0a0614');
-      const hue = ['#ff4a9a', '#8a5aff', '#4ad8ff', '#ffd84a'];
-      for (let y = 1; y < 16; y += 2) for (let x = 1; x < 16; x += 2) {
-        const on = ((x + y * 3 + f * 5 + v * 7) % 9) < 4;
-        P(x, y, on ? hue[(x + y + f) % 4] : '#1a1028');
+    case 'Z': { // LED 전광판 (파스텔 하늘 + 반짝이는 별)
+      Rc(0, 0, 16, 8, '#bfe3ff'); Rc(0, 8, 16, 8, '#ffd6ec');
+      Rc(0, 6, 16, 4, '#e3dcff');
+      const st = ['#ffffff', '#fff3a8', '#ffd0ea'];
+      for (let k = 0; k < 4; k++) {
+        const x = (k * 5 + v * 3 + f) % 15, y = (k * 7 + v * 5) % 14;
+        if ((k + f + v) % 3) { P(x, y, st[k % 3]); P(x + 1, y, st[k % 3]); P(x, y + 1, '#ffffff'); }
       }
       break;
     }
-    case '_': // 무대 바닥 (검은 광택)
-      Rc(0, 0, 16, 16, '#18141e');
-      Rc(0, 0, 16, 1, '#221c2a'); Rc(0, 8, 16, 1, '#100c14');
-      Rc(2 + v * 4, 3, 3, 1, '#2e2838'); Rc(9 - v, 11, 4, 1, '#2a2434');
+    case '_': // 무대 바닥 (진주빛 광택 + 조명 반사)
+      Rc(0, 0, 16, 16, '#f3ecfb');
+      Rc(0, 0, 16, 1, '#ffffff'); Rc(0, 8, 16, 1, '#e6dcf4');
+      Rc(2 + v * 4, 3, 4, 1, '#ffffff'); Rc(9 - v, 11, 4, 1, '#ffe6f3');
+      if ((f + v) % 3 === 0) P(5 + v * 3, 6, '#fff6c8');
       break;
     case 'J': // 무대 앞 조명줄
-      Rc(0, 0, 16, 16, '#0e0a12');
-      Rc(0, 0, 16, 3, '#2a2232');
-      for (let x = 2; x < 16; x += 6) { Rc(x, 4, 3, 3, (x + f) % 4 ? '#fff0a0' : '#ff8ac8'); Rc(x, 7, 3, 1, '#5a4a30'); }
-      Rc(0, 12, 16, 4, '#07050a');
+      Rc(0, 0, 16, 16, '#d9c8ef');
+      Rc(0, 0, 16, 3, '#f7f0ff');
+      for (let x = 2; x < 16; x += 6) { Rc(x, 4, 3, 3, (x + f) % 4 ? '#fff0a0' : '#ff8ac8'); Rc(x, 7, 3, 1, '#b8a0d0'); }
+      Rc(0, 12, 16, 4, '#4a3a78');
       break;
-    case 'U': { // 관객석 (응원봉)
-      Rc(0, 0, 16, 16, '#07050a');
-      const cols = ['#ff6ab0', '#6ac8ff', '#ffe06a', '#b48aff'];
+    case 'U': { // 관객석 (응원봉 은하수)
+      Rc(0, 0, 16, 16, '#3a3170');
+      P((v * 5 + 3) % 16, 2, '#8a7ad0');
+      const cols = ['#ff8ac8', '#8ad8ff', '#ffe88a', '#c8a8ff'];
       for (let k = 0; k < 3; k++) {
         const hx = 2 + k * 5, hy = 9 + ((k + v) % 2);
-        Rc(hx, hy, 3, 3, '#1a1420'); Rc(hx, hy + 3, 3, 4, '#141018');
+        Rc(hx, hy, 3, 3, '#2a2358'); Rc(hx, hy + 3, 3, 4, '#241e4c');
         const up = (k + f + v) % 2;
-        Rc(hx + 1, hy - 4 - up, 1, 3, cols[(k + v) % 4]);
+        Rc(hx + 1, hy - 4 - up, 1, 3, cols[(k + v) % 4]); P(hx + 1, hy - 5 - up, '#ffffff');
       }
       break;
     }
