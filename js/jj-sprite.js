@@ -1,6 +1,6 @@
 /*! jj-sprite — 찜질방 캐릭터 도트 (단일 파일 번들)
- * 원본: imwaveinlove/jjimjilbang-game  js/sprite.js @ f58d0dc
- * 만든 시각: 2026-12-20T15:31:10.320Z
+ * 원본: imwaveinlove/jjimjilbang-game  js/sprite.js @ 9330768
+ * 만든 시각: 2026-12-21T03:01:11.729Z
  * 이 파일은 sprite-kit/build.js 가 자동으로 만듭니다. 직접 고치지 말고 js/sprite.js 를 고친 뒤 다시 빌드하세요.
  * 사용: <script src="jj-sprite.js"></script> → JJ.makeCharacter({...}), JJ.sprite(ch, {view, face}) */
 /* 찜질방 캐릭터 도트를 게임 밖에서 쓸 때 필요한 최소 설정.
@@ -20,12 +20,19 @@ window.JJ = window.JJ || {};
     hairTie: ['', 'tailUp', 'tailDown', 'tailMini', 'side', 'sideMini', 'braid', 'ponyHi', 'ponyLo'],   // 안 묶음 / 양갈래 업·다운·짧게 / 한쪽·짧게 / 땋은머리
     glasses: ['', 'round', 'square', 'sun'],                   // 안경: 없음 / 동그란 / 네모 / 선글라스 (glassColor 로 테 색)
     eyepatch: ['', 'white', 'black'],                          // 안대: 없음 / 흰색(의료용) / 검은색 — 한쪽 눈
-    face: ['o', 'm', 'flat', 'hot', 'sad'],                   // ^_^  ^ㅇ^  -_-  >_<  ㅜ_ㅜ
+    face: ['o', 'm', 'happy', 'flat', 'hot', 'sad'],          // 눈 뜸(기본)  눈 뜸+ㅇ입  ^_^  -_-  >_<  ㅜ_ㅜ
     view: ['f', 'b', 's'],                                    // 앞 / 뒤 / 옆
     // hairRoot: 아무 색 문자열 — 뿌리 염색 (정수리부터 4~5줄, 양머리 수건을 써도 보임)
     hairBridge: ['', '#ffffff', '#ffd23f', '#ff7aa2', '#5fb8ff', '#b48cff'],   // 브릿지: 앞머리 한 가닥만 이 색 (아무 색 문자열 가능, '' 은 없음)
     swim: [false, true],                                      // 수영복: 양머리 수건을 벗고 여자는 비키니, 남자·선택 안 함은 사각 수영복 (옷 색 그대로)
     gender: ['m', 'f', 'n']                                   // 찜질복 기본색: 하늘 / 분홍 / 주황
+  };
+
+  // 게임의 꾸미기 창과 같은 기본 색 (아무 색 문자열도 쓸 수 있음 — 이건 추천 목록)
+  J.SPRITE_COLORS = {
+    hair: { '#c4b6ae': '연베이지갈색', '#f6f3ee': '흰색', '#dcb990': '연갈색', '#5b3a24': '갈색', '#2b2321': '검정', '#f2a0bf': '분홍', '#f8cbdb': '연분홍', '#6cb35e': '초록', '#7fdcc8': '민트', '#d8443a': '빨강' },
+    eye: { '#1f1a1c': '검정', '#f4f4f8': '하양', '#3f7fd9': '파랑', '#f07aa6': '분홍', '#9097a0': '회색', '#e8b62a': '노랑', '#6b4428': '갈색', '#a3877a': '베이지브라운', '#3b2a22': '짙은 갈색' },
+    glass: { '#6a4a3a': '갈색', '#2b2321': '검정', '#d4a44a': '금', '#c9ccd2': '은', '#e86a9a': '분홍', '#3f7fd9': '파랑', '#c0392b': '빨강', '#4fae8a': '초록', '#9a6ad8': '보라' }
   };
 
   /* 캐릭터 기본값 채우기 */
@@ -231,8 +238,7 @@ window.JJ = window.JJ || {};
     }
 
     // 표정: 레퍼런스 눈(ㅇㅅㅇ)을 기본으로, 상황에 따라 바꿈
-    var face = f.face || 'o';
-    if (face === 'happy') face = 'o';   // ^ㅅ^ 표정은 없앰 → 기본 ^_^
+    var face = f.face || 'o', eyeBoxes = [];
     if (view !== 'b') {
       var cells = [];
       for (y = 0; y < H; y++) for (x = 0; x < W; x++) if ('EwLl'.indexOf(g[y][x]) >= 0 && g[y][x]) cells.push([x, y]);
@@ -242,7 +248,16 @@ window.JJ = window.JJ || {};
         if (gr && p[0] - gr.x1 <= 1) { gr.x1 = Math.max(gr.x1, p[0]); gr.y0 = Math.min(gr.y0, p[1]); gr.y1 = Math.max(gr.y1, p[1]); gr.c.push(p); }
         else groups.push({ x0: p[0], x1: p[0], y0: p[1], y1: p[1], c: [p] });
       });
-      // 눈: ^_^ (기본) · ^o^ (말할 때) · -_- (졸림·깜빡) · ^ㅅ^ (신남) · >_< (뜨거움) · ㅜ_ㅜ (속상함)
+      eyeBoxes = groups.map(function (gr) { return { x0: gr.x0, x1: gr.x1, y0: gr.y0 }; });   // 안경 자리
+      // 눈: 눈 뜬 모습 (기본, 레퍼런스 눈 그대로) · ^_^ (웃음) · -_- (졸림·깜빡) · >_< (뜨거움) · ㅜ_ㅜ (속상함)
+      if (face === 'o' || face === 'm') {   // 눈 뜬 모습: 레퍼런스 눈을 2줄(속눈썹 + 눈동자)로 짧게
+        groups.forEach(function (gr) {
+          if (gr.y1 - gr.y0 < 2) return;
+          gr.c.forEach(function (p) { if (p[1] === gr.y0 + 1) g[p[1]][p[0]] = 'S'; });   // 가운데 줄(하이라이트)을 빼고
+          gr.c.forEach(function (p) { if (p[1] === gr.y1) { g[gr.y0 + 1][p[0]] = g[p[1]][p[0]]; g[p[1]][p[0]] = 'S'; } });   // 눈동자 색 줄을 한 칸 위로
+        });
+        groups = [];
+      }
       groups.forEach(function (gr, i) {
         gr.c.forEach(function (p) { g[p[1]][p[0]] = 'S'; });
         var x0 = gr.x0, y0 = gr.y0, left = view === 's' || i === 0;
@@ -315,13 +330,15 @@ window.JJ = window.JJ || {};
       return r;
     });
     // 숏컷은 머리 부분(위 15줄)을 양옆 한 칸씩 더 줄임
-    if (hr.len === 'short') g = g.map(function (r, yy) {
-      if (yy > 14) return r;
+    // 단발도 양옆으로 한 칸씩 줄임 (머리카락이 내려오는 15줄까지 + 끝 외곽선 줄)
+    if (hr.len === 'short' || hr.len === 'bob') g = g.map(function (r, yy) {
+      if (yy > (hr.len === 'bob' ? 15 : 14)) return r;
       r = r.slice();
       if (view === 's') { r.splice(11, 1); r.push(null); }
       else { r.splice(W - 5, 1); r.push(null); r.splice(4, 1); r.unshift(null); }
       return r;
     });
+    if (hr.len === 'short' || hr.len === 'bob') outlineRows(0, 13);   // 줄이면서 생긴 머리 모서리 빈 외곽선 메우기
 
     // 옆모습: 뒤통수가 볼록했다가 안으로 꺾이지 않게, 머리 뒤쪽 선을 일직선으로 내림 (얼굴은 왼쪽을 봄)
     if (view === 's' && !ch.towel) {
@@ -446,15 +463,24 @@ window.JJ = window.JJ || {};
     if (gl && view !== 'b') {
       var OK = { S: 1, B: 1, s: 1, H: 1, h: 1, u: 1, Y: 1, O: 1, R: 1, G: 1 };
       var gset = function (xx, yy, v) { var cur = get(xx, yy); if (cur && (OK[cur] || v === 'X' || v === 'v')) set(xx, yy, v); };
-      var lens = function (x0, front, outer) {   // x0 = 알 왼쪽 끝 (3칸), 알은 눈 줄 11~12, 테는 10~13
-        var sq = gl !== 'round', xx, yy;
-        for (xx = x0 - (sq ? 1 : 0); xx <= x0 + 2 + (sq ? 1 : 0); xx++) { gset(xx, 10, 'V'); gset(xx, 13, 'V'); }
-        for (yy = 11; yy <= 12; yy++) { gset(outer < 0 ? x0 - 1 : x0 + 3, yy, 'V'); }
-        if (front) gset(outer < 0 ? x0 + 3 : x0 - 1, 11, 'V');   // 콧등 (한 칸)
-        if (gl === 'sun') { for (yy = 11; yy <= 12; yy++) for (xx = x0; xx <= x0 + 2; xx++) gset(xx, yy, 'X'); gset(x0, 11, 'v'); }
+      // 눈 자리(2줄)를 테가 한 칸 바깥에서 빙 둘러쌈: 끊김 없는 닫힌 테 + 앞모습은 콧등으로 이어 줌
+      var round = gl === 'round';
+      var lens = function (b) {
+        var L = b.x0 - 1, Rr = b.x1 + 1, T = b.y0 - 1, Bt = b.y0 + 2, xx, yy;
+        for (xx = L; xx <= Rr; xx++) {
+          if (round && (xx === L || xx === Rr)) continue;
+          gset(xx, T, 'V'); gset(xx, Bt, 'V');
+          if (view !== 'f' && /^[ELlwe]/.test(get(xx, Bt) || '')) set(xx, Bt, 'V');   // 옆모습 눈꼬리 한 칸은 테 아래로
+        }
+        for (yy = T + 1; yy < Bt; yy++) { gset(L, yy, 'V'); gset(Rr, yy, 'V'); }
+        if (gl === 'sun') { for (yy = T + 1; yy < Bt; yy++) for (xx = L + 1; xx < Rr; xx++) gset(xx, yy, 'X'); gset(L + 1, T + 1, 'v'); }
+        return { L: L, R: Rr, T: T };
       };
-      if (view === 'f') { var lx = Math.round((W - 1) / 2) - 4; lens(lx, true, -1); lens(lx + 5, false, 1); }
-      else { lens(8, false, 1); gset(7, 11, 'V'); for (var ax = 12; ax <= 15; ax++) gset(ax, 11, 'V'); }
+      var boxes = eyeBoxes.map(function (b) { return { x0: b.x0 + PAD, x1: b.x1 + PAD, y0: b.y0 }; }).sort(function (a, b) { return a.x0 - b.x0; });
+      if (!boxes.length) boxes = view === 'f' ? [{ x0: 12, x1: 13, y0: 11 }, { x0: 18, x1: 19, y0: 11 }] : [{ x0: 9, x1: 10, y0: 10 }];
+      var fr = boxes.map(lens);
+      if (view === 'f' && fr.length >= 2) { for (var bx = fr[0].R + 1; bx < fr[1].L; bx++) gset(bx, fr[0].T + 1, 'V'); }
+      else if (view !== 'f') { for (var ax = fr[0].R + 1; ax <= fr[0].R + 4; ax++) gset(ax, fr[0].T + 1, 'V'); }
     }
     // 안대: white 흰색(의료용) / black 검은색  (P 안대, q 안대 그림자, j 끈) — 앞모습은 캐릭터의 왼쪽 눈(보는 쪽 오른쪽)
     var ep = ch.eyepatch;
@@ -663,10 +689,11 @@ window.JJ = window.JJ || {};
     }
 
     // 손에 든 간식
-    if (ch.item && ch.state === 'act' && ch.act === 'eat') {
+    var held = ch.act === 'snack' ? (ch.id % 2 ? 'egg' : 'sikhye') : ch.item;
+    if (held && ch.state === 'act' && (ch.act === 'eat' || ch.act === 'snack')) {
       var ix = x + 6, iy = y - 9;
-      if (ch.item === 'egg') { c.fillStyle = '#4a2c2a'; c.fillRect(ix - 1, iy - 1, 5, 5); c.fillStyle = '#b98b5e'; c.fillRect(ix, iy, 3, 3); c.fillStyle = '#d9b088'; c.fillRect(ix, iy, 1, 1); }
-      else if (ch.item === 'sikhye') { c.fillStyle = '#4a2c2a'; c.fillRect(ix - 1, iy - 2, 5, 6); c.fillStyle = '#f4efe0'; c.fillRect(ix, iy - 1, 3, 4); c.fillStyle = '#d9a24a'; c.fillRect(ix, iy - 1, 3, 1); }
+      if (held === 'egg') { c.fillStyle = '#4a2c2a'; c.fillRect(ix - 1, iy - 1, 5, 5); c.fillStyle = '#b98b5e'; c.fillRect(ix, iy, 3, 3); c.fillStyle = '#d9b088'; c.fillRect(ix, iy, 1, 1); }
+      else if (held === 'sikhye') { c.fillStyle = '#4a2c2a'; c.fillRect(ix - 1, iy - 2, 5, 6); c.fillStyle = '#f4efe0'; c.fillRect(ix, iy - 1, 3, 4); c.fillStyle = '#d9a24a'; c.fillRect(ix, iy - 1, 3, 1); }
       else { c.fillStyle = '#4a2c2a'; c.fillRect(ix - 1, iy - 2, 6, 6); c.fillStyle = '#ffffff'; c.fillRect(ix, iy - 1, 4, 4); c.fillStyle = '#d6453b'; c.fillRect(ix, iy, 4, 1); }
     }
     // 땀방울

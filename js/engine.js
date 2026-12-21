@@ -26,8 +26,8 @@ const G = {
 };
 
 const DEFAULT_CUST = [
-  { name: '하진', gender: 'm', tint: '#ff6a6a', style: 'trident/short/', skin: '#ffe3c8', hair: '#5a3420', eye: '#8a5a28', cloth: '#d04848', call: '', persona: 'calm' },
-  { name: '서우', gender: 'f', tint: '#6ab4ff', style: 'part55/long/', skin: '#ffe3c8', hair: '#1a1a22', eye: '#2a1a14', cloth: '#4878d0', call: '', persona: 'bright' },
+  { name: '하진', gender: 'm', tint: '#ff6a6a', style: 'trident/short/', skin: '#ffe3c8', hair: '#5b3a24', eye: '#6b4428', cloth: '#d04848', call: '', persona: 'calm' },
+  { name: '서우', gender: 'f', tint: '#6ab4ff', style: 'part55/long/', skin: '#ffe3c8', hair: '#2b2321', eye: '#1f1a1c', cloth: '#4878d0', call: '', persona: 'bright' },
 ];
 let CUST = loadCust();
 

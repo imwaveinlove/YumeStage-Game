@@ -477,8 +477,13 @@ function hairParts(style) {
   const [b, l, t] = normHair(style).split('/');
   return { hairStyle: b, hairLen: l, hairTie: t };
 }
-const HAIR_COLORS = [['흑발', '#1a1a22'], ['갈색', '#5a3420'], ['금발', '#e0b850'], ['은발', '#c8c8d8'], ['적발', '#b03a2a'], ['청발', '#3a5ab0'], ['분홍', '#e888b0'], ['녹색', '#3a8a5a']];
-const EYE_COLORS = [['흑색', '#2a1a14'], ['갈색', '#8a5a28'], ['청색', '#3a7ae0'], ['녹색', '#3aa060'], ['적색', '#d03030'], ['보라', '#8a4ad0'], ['금색', '#e0b030'], ['회색', '#8a8a9a']];
+// 머리·눈 색 프리셋: 도트 키트의 추천 색(JJ.SPRITE_COLORS = { 색: 이름 })을 그대로 쓴다
+const _kitColors = (kind, fb) => {
+  const m = window.JJ && JJ.SPRITE_COLORS && JJ.SPRITE_COLORS[kind];
+  return m ? Object.keys(m).map((hex) => [m[hex], hex]) : fb;
+};
+const HAIR_COLORS = _kitColors('hair', [['흑발', '#1a1a22'], ['갈색', '#5a3420'], ['금발', '#e0b850'], ['은발', '#c8c8d8'], ['적발', '#b03a2a'], ['청발', '#3a5ab0'], ['분홍', '#e888b0'], ['녹색', '#3a8a5a']]);
+const EYE_COLORS = _kitColors('eye', [['흑색', '#2a1a14'], ['갈색', '#8a5a28'], ['청색', '#3a7ae0'], ['녹색', '#3aa060'], ['적색', '#d03030'], ['보라', '#8a4ad0'], ['금색', '#e0b030'], ['회색', '#8a8a9a']]);
 const CLOTH_COLORS = [['빨강', '#d04848'], ['파랑', '#4878d0'], ['검정', '#2a2a32'], ['흰색', '#e0e0e8'], ['초록', '#3a8a5a'], ['보라', '#7a4aa0'], ['노랑', '#d8b040'], ['분홍', '#e080a8']];
 
 function shade(hex, f) {
@@ -537,14 +542,6 @@ function chibiPalette(pal) {
   if (pal.faceless) { P.E = P.y = P.w = P.j = P.i = pal.s; }
   return P;
 }
-function openEyes(jg) {
-  for (let y = 1; y < jg.length; y++) for (let x = 0; x < jg[y].length - 1; x++) {
-    if (jg[y][x] !== 'e' || jg[y][x + 1] !== 'e') continue;
-    jg[y - 1][x] = 'w'; jg[y - 1][x + 1] = 'E';
-    jg[y][x] = 'E'; jg[y][x + 1] = 'E';
-    x++;
-  }
-}
 function getHumanSprite(palKey, dir, style) {
   const P = PALS[palKey];
   const hs = normHair(style);
@@ -553,9 +550,8 @@ function getHumanSprite(palKey, dir, style) {
   const d = dir === 'left' || dir === 'right' ? 'side' : dir;
   const view = d === 'down' ? 'f' : d === 'up' ? 'b' : 's';
   const ch = JJ.makeCharacter(Object.assign({ hair: P.h, skin: P.s, eyeL: P.e, towel: false, gender: 'n' }, hairParts(hs)));
-  // 기본 표정은 눈을 뜬 얼굴: 키트의 -_- 눈 위치를 받아 2×2 눈(왼쪽 위에 하이라이트)으로 바꾼다
-  let jg = JJ._grid(ch, { view, face: 'flat' });
-  if (view !== 'b') openEyes(jg);
+  // 기본 표정: 키트의 'o' = 눈 뜬 얼굴
+  let jg = JJ._grid(ch, { view, face: 'o' });
   const JW = jg[0].length, JH = jg.length;
   // 찜질방 도트의 몸 가운데: 앞 16, 뒤 14.5, 옆 13 (옆은 왼쪽을 보므로 뒤집어 오른쪽을 보게)
   let cx = view === 'f' ? 16 : view === 'b' ? 14.5 : 13;
