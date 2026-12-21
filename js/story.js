@@ -85,6 +85,9 @@ async function prologue() {
   const A = N(0), B = N(1);
   scene('room', { night: true });
   await chapter('서장', '길 잃은 밤');
+  await narr('……꿈을 꾸었다.\n비에 젖은 네온 골목. 누군가 철문을 두드린다. 쾅. 쾅. 쾅.');
+  await say('???', '열어 줘. 여기 사람이 있어. 내 이름을 불러 줘…');
+  await narr('문 너머에서는 마작패 섞는 소리와 웃음소리만 들렸다.\n두드리는 소리는 점점 작아지다가, 어느 순간 뚝 끊겼다.');
   await narr(`홍콩 여행 셋째 날 밤.\n${J(A, '과', '와')} ${J(B, '은', '는')} 지도에도 없는 골목으로 들어섰다.`);
   await narr('붉은 네온이 깜빡이고, 어디선가 둘의 이름을 부르는 목소리가 들렸다.');
   await narr('……정신을 차렸을 때, 둘은 낯선 방의 바닥에 쓰러져 있었다.');
@@ -587,6 +590,8 @@ async function chapter4() {
   await personaPair('night', 'night', 0);
   await narr(`[현재] 명패 ${tabletCount()}/4 · 통행증 ${S.items.pass ? '있음' : '없음'} · 신뢰 ${S.trust}`);
   await narr('갈 수 있는 길은 셋.\n옥상 사당에서 명패를 태우거나, 지하 수로의 문지기에게 가거나, 홍월다실의 월병을 받아들이거나.');
+  await kwHide();
+  if (G.pendingEnding) return;
   await narr('밤의 골목엔 그림자 괴이가 돌아다닌다. 닿으면 침식이 오른다.');
   const leader = await pickLeader('마지막 밤, 누가 앞장설까?');
   await explore({
@@ -594,6 +599,34 @@ async function chapter4() {
     goal: '옥상(동쪽 계단) / 지하 수로(맨홀) / 찻집(동쪽 문) 중 길을 고르자',
     exitRule: (to) => (to === 'market' ? '시장은 셔터가 내려져 있다.' : 'go'),
   });
+}
+
+// 마지막 밤의 숨기: 문 앞을 지나가는 거대한 그림자 (귀이부가 있으면 들킨 척 지나간다)
+async function kwHide() {
+  const A = N(0), B = N(1);
+  await narr('그때, 복도 끝에서 철문이 하나씩 열리는 소리가 났다. 끼익. 끼익. 끼익.\n302호 문 아래 틈으로 붉은빛이 스며든다.');
+  await say(B, '불 꺼! …숨자.');
+  const c = await choose(['침대 밑으로 들어간다', '문 옆 벽에 바짝 붙는다', '창문 밖 난간으로 나간다'], 0, '어디로 숨을까?');
+  await narr(['둘은 먼지 쌓인 침대 밑으로 몸을 밀어 넣었다.', '둘은 문 옆 벽에 등을 붙이고 숨을 멈췄다.', '둘은 창문을 넘어 녹슨 난간에 매달렸다. 아래는 까마득하다.'][c]);
+  await narr('문이 저절로 한 뼘 열렸다. 천장에 닿을 만큼 커다란 그림자가 방 안을 들여다본다.\n수십 개의 명패가 그림자의 몸에서 딸그락거린다.');
+  shake(1);
+  if (S.items.charm) {
+    await narr('주머니 속 귀이부가 뜨거워졌다. 그림자에게서 낮은 웅얼거림이 들린다.');
+    await say('그림자', '…이 방은 비었군. 귀가 열린 자는, 데려가지 않는다.', { kaii: true });
+    addTrust(3);
+    await narr('문이 다시 닫혔다. 끼익 소리가 복도 반대편으로 멀어져 갔다. (신뢰 +3)');
+    return;
+  }
+  await bang(2);
+  if (c === 2) {
+    addCorr(0, 6); addCorr(1, 6);
+    await narr('그림자는 방을 한 바퀴 훑고 나갔다. 하지만 난간을 붙든 손이 얼어붙어, 한참 동안 놓이지 않았다. (둘 다 침식 +6)');
+  } else {
+    addCorr(0, 12); addCorr(1, 12);
+    await narr('그림자의 손가락이 둘의 발목을 하나씩 짚고 지나갔다. 숫자를 세듯이. (둘 다 침식 +12)');
+  }
+  if (G.pendingEnding) return;
+  await say(A, '…귀이부라도 있었으면.');
 }
 
 // =============================================================

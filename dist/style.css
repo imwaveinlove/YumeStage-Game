@@ -825,3 +825,43 @@ body.narrow .ds-hinge { height: 10px; }
 #epi-bar i { background: #fff; }
 .kround { color: var(--w-ink) !important; }
 body.dream { background: linear-gradient(165deg, #f7f7fa 0%, #ecebf0 100%); }
+
+/* =============================================================
+   검은색 게임기 — 타이틀의 「게임기 색」으로 흰색과 바꿔 낄 수 있다
+   ============================================================= */
+body.dev-black { --w-line: #3a3842; --w-shadow: #17161b; --w-ink: #e6e4ea; --w-mute: #8f8b98; --w-sel: #f2f0f5; }
+body.dev-black.dream { background: linear-gradient(165deg, #3b3a42 0%, #1f1e24 100%); }
+body.dev-black .ds-top, body.dev-black .ds-bot {
+  background: linear-gradient(160deg, #3a3940, #26252b 55%, #1b1a1f);
+  box-shadow: inset 0 2px 0 #4a4952, inset 0 -3px 0 #0c0b0e, 0 10px 30px #00000066;
+}
+body.dev-black .ds-bot { background: linear-gradient(200deg, #3a3940, #26252b 55%, #1b1a1f); }
+body.dev-black .ds-hinge { background: linear-gradient(#3e3d45, #141317 50%, #3e3d45); box-shadow: 0 1px 0 #55545c inset, 0 2px 4px #00000066; }
+body.dev-black .ds-hinge span { background: #0b0a0d; }
+body.dev-black .ph-speaker { background: repeating-linear-gradient(90deg, #0f0e12 0 3px, transparent 3px 6px); }
+body.dev-black .ph-dot { background: #5a5862; }
+body.dev-black #stage, body.dev-black #screen-top { border-color: #111014; box-shadow: 0 0 0 2px #45444c, inset 0 0 0 1px #0004; }
+body.dev-black #title, body.dev-black #custom, body.dev-black #warning.dream { background: linear-gradient(180deg, #2a2930, #1d1c22); }
+body.dev-black #t-menu div { background: #2c2b32; color: var(--w-ink); border-color: var(--w-line); box-shadow: 0 3px 0 #111014; }
+body.dev-black #t-menu div.sel, body.dev-black #t-menu div.back.sel { background: var(--w-sel); color: #1d1c22; border-color: var(--w-sel); box-shadow: 0 3px 0 #77747e; }
+body.dev-black #t-menu div.sel::before { color: #1d1c22; }
+body.dev-black #t-menu div.lock { color: #6c6874; background: #232227; }
+body.dev-black #t-menu div.lock.sel { color: #2a2930; background: #9a96a2; border-color: #9a96a2; }
+body.dev-black #t-gallery { background: #26252b; }
+body.dev-black #t-gallery .row { border-bottom-color: #34333a; }
+body.dev-black #t-gallery .row.lock { color: #6c6874; }
+body.dev-black .st.on { color: #1d1c22; }
+body.dev-black .cc-btns button { color: #1d1c22; border-color: #26252b; box-shadow: 0 3px 0 #77747e; }
+body.dev-black #cc-back { background: #2c2b32; box-shadow: 0 3px 0 #111014; }
+body.dev-black .cc-name input, body.dev-black .cc-call input { background: #1d1c22; }
+body.dev-black .dpad button { background: #2c2b32; color: #b8b4c0 !important; box-shadow: inset 0 -2px 0 #111014, 0 3px 0 #0c0b0e; }
+body.dev-black .dpad button:active, body.dev-black .dpad button.on { background: #3a3940; box-shadow: inset 0 -1px 0 #111014; }
+body.dev-black .kround { background: radial-gradient(circle at 40% 35%, #46454d, #24232a); color: #e6e4ea !important; box-shadow: inset 0 2px 0 #55545c, 0 0 0 1px #111014, 0 4px 0 #0c0b0e; }
+body.dev-black .kround:active, body.dev-black .kround.on { background: #3a3940; box-shadow: inset 0 2px 0 #55545c, 0 0 0 1px #111014; }
+body.dev-black .rp button { background: #2c2b32; color: #b8b4c0; box-shadow: inset 0 -2px 0 #111014, 0 3px 0 #0c0b0e; }
+body.dev-black .rp button.on { background: #3a3940; }
+body.dev-black #warning.dream .w-icon, body.dev-black #warning.dream .w-title { color: #f2f0f5; }
+body.dev-black .tab:not(.on), body.dev-black .st:not(.on), body.dev-black .pb { background: #2c2b32; }
+body.dev-black .pb.ghost { background: transparent; }
+body.dev-black .cc-prev, body.dev-black .cc-photo { background: #34333a; }
+body.dev-black .dpad::after { background: #2c2b32; }

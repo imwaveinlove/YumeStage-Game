@@ -1151,7 +1151,7 @@ function syncScreens() {
   const pre = G.scene === 'title' || G.scene === 'warning' || G.scene === 'custom';
   const mode = G.scene === 'title' || G.scene === 'epilogue' ? (T.stage || (T.items[T.idx] || [])[1]) : (S ? (S.mode || 'new') : G.nextMode);
   const horror = (G.scene === 'warning' || G.scene === 'custom' || T.stage || (S && G.scene !== 'title')) && (mode === 'new' || mode === 'school');
-  const sig = [G.scene, pre, mode, horror, T.gallery, T.stage].join('|');
+  const sig = [G.scene, pre, mode, horror, T.gallery, T.stage, devColor].join('|');
   if (sig === lastScreenSig) return;
   lastScreenSig = sig;
   const ph = $('phone');
@@ -1165,7 +1165,7 @@ function syncScreens() {
   if (G.scene === 'title' && !T.stage) {
     sub.textContent = '두 사람이 함께 꾸는';
     name.textContent = '꿈길 이야기';
-    const desc = { new: '괴이가 사는 홍콩 슬럼에서 살아남기', idol: '라이벌 팀과 겨루는 아이돌 배틀', school: '자정의 학교에 갇힌 두 사람', subway: '🔒 막차가 끊긴 뒤의 지하철 (준비 중)', park: '🔒 문 닫은 놀이공원 (준비 중)' };
+    const desc = { new: '괴이가 사는 홍콩 슬럼에서 살아남기', idol: '라이벌 팀과 겨루는 아이돌 배틀', school: '자정의 학교에 갇힌 두 사람', subway: '🔒 막차가 끊긴 뒤의 지하철 (준비 중)', park: '🔒 문 닫은 놀이공원 (준비 중)', device: `게임기 색 바꾸기 · 지금은 ${devColor === 'black' ? '검은색' : '흰색'}` };
     pick.textContent = desc[mode] || '';
   } else {
     const t = TD_STORY[mode] || TD_STORY.idol;
@@ -1177,6 +1177,16 @@ function syncScreens() {
 const T = { idx: 0, items: [], gallery: false, stage: null };
 const STAGES = [['구룡이문', 'new', '공포 생존'], ['꿈의 무대', 'idol', '아이돌 배틀'], ['도시괴담 · 학교괴담', 'school', '공포 탐색'],
   ['도시괴담 · 지하철괴담', 'subway', '준비 중', true], ['도시괴담 · 놀이공원괴담', 'park', '준비 중', true]];
+// 게임기 색: 흰색 / 검은색 (localStorage에 기억)
+const DEV_KEY = 'yume_device_v1';
+let devColor = (() => { try { return localStorage.getItem(DEV_KEY) === 'black' ? 'black' : 'white'; } catch (e) { return 'white'; } })();
+function applyDevColor() { document.body.classList.toggle('dev-black', devColor === 'black'); }
+function toggleDevColor() {
+  devColor = devColor === 'black' ? 'white' : 'black';
+  try { localStorage.setItem(DEV_KEY, devColor); } catch (e) { /* 저장 불가: 이번 판만 */ }
+  applyDevColor();
+}
+applyDevColor();
 const stageLocked = (k) => !!(STAGES.find((st) => st[1] === k) || [])[3];
 const stageOrder = (m) => (m === 'idol' ? IDOL_ENDING_ORDER : m === 'school' ? SCHOOL_ENDING_ORDER : ENDING_ORDER);
 function buildTitle(stage) {
@@ -1193,6 +1203,7 @@ function setTitleStage(stage) {
   T.stage = stage;
   if (!stage) {
     T.items = STAGES.map(([name, k, tag, lock]) => [`${lock ? '🔒 ' : ''}${name}<small>${tag}</small>`, k]);
+    T.items.push(['게임기 색', 'device']);
     T.idx = Math.max(0, STAGES.findIndex((st) => st[1] === G.nextMode));
   } else {
     T.items = [['시작하기', 'start'], ['엔딩 수집', 'gallery'], ['에필로그 영상', 'epi'], ['◀ 다른 이야기 고르기', 'back']];
@@ -1209,11 +1220,12 @@ function renderTitle() {
   const cnt = (m) => stageOrder(m).filter((k) => seen[k]).length;
   $('t-menu').innerHTML = T.items.map((it, k) => {
     let label = `<span class="lb">${it[0]}</span>`;
-    if (!T.stage && stageLocked(it[1])) label += '<em>잠김</em>';
+    if (it[1] === 'device') label += `<em>${devColor === 'black' ? '◆ 검은색' : '◇ 흰색'}</em>`;
+    else if (!T.stage && stageLocked(it[1])) label += '<em>잠김</em>';
     else if (!T.stage) label += `<em>엔딩 ${cnt(it[1])}/${stageOrder(it[1]).length}</em>`;
     else if (it[1] === 'gallery') label += `<em>${cnt(T.stage)}/${stageOrder(T.stage).length}</em>`;
     else if (it[1] === 'epi' && !epiHas(T.stage)) label += '<em>기록 없음</em>';
-    return `<div data-k="${k}" class="${k === T.idx ? 'sel' : ''}${it[1] === 'back' ? ' back' : ''}${!T.stage && stageLocked(it[1]) ? ' lock' : ''}">${label}</div>`;
+    return `<div data-k="${k}" class="${k === T.idx ? 'sel' : ''}${it[1] === 'back' || it[1] === 'device' ? ' back' : ''}${!T.stage && stageLocked(it[1]) ? ' lock' : ''}">${label}</div>`;
   }).join('');
   if (T.gallery && T.stage) {
     const rows = stageOrder(T.stage).map((k) => seen[k] ? `<div class="row">★ ${ENDING_NAMES[k]}</div>` : `<div class="row lock">☆ ？？？<br><span>힌트: ${ENDING_HINTS[k]}</span></div>`).join('');
@@ -1234,6 +1246,7 @@ function titleInput(p, a) {
   else if (a === 'down') T.idx = (T.idx + 1) % T.items.length;
   else if (a === 'act') {
     const k = T.items[T.idx][1];
+    if (k === 'device') { toggleDevColor(); renderTitle(); return; }
     if (!T.stage && stageLocked(k)) { toast('아직 준비 중인 에피소드예요.'); return; }
     if (!T.stage) { G.nextMode = k; setTitleStage(k); return; }
     if (k === 'start') return openNotice(T.stage);

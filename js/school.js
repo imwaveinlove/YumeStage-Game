@@ -17,9 +17,23 @@ Object.assign(ITEM_INFO, {
   tag: ['반쪽 명찰', '「윤」 한 글자만 남은 낡은 명찰. 뒷면에 「3-7」이라고 긁혀 있다.'],
   mkey: ['교무실 열쇠', '피아노 의자 속에 있던 열쇠. 「교무실」 꼬리표가 달려 있다.'],
   gkey: ['정문 열쇠', '교무실 열쇠함에 걸려 있던 열쇠. 「현관 정문」.'],
+  flower: ['하얀 국화', '4층 계단 앞에 놓여 있던 국화. 누군가 해마다 새로 갖다 놓는다. 쥐고 있으면 숨이 조금 고르게 쉬어진다.'],
   omr: ['진짜 답안지', '3학년 7반 13번 윤재희. 수리영역 만점. 20년 동안 금고에 갇혀 있었다.'],
 });
 const schoolClues = () => (S ? [S.items.tag, S.flags.scNote, S.items.omr].filter(Boolean).length : 0);
+// 자료 수첩: 조사하면서 찾은 기록을 번호대로 적어 둔다 (진상 퍼즐 조각)
+const SC_DOCS = {
+  roll: '출석부의 빈 13번 칸', tag: '「윤」 반쪽 명찰', note: '피아노 의자 속 쪽지', poster: '우수자 게시판의 「커닝」 낙서',
+  graffiti: '화장실 셋째 칸의 낙서', album: '졸업 앨범의 빈칸', memo: '금고 속 교무 메모',
+};
+const scDocCount = () => (S && S.flags.scDocs ? S.flags.scDocs.length : 0);
+async function scDoc(k) {
+  const F = S.flags;
+  F.scDocs = F.scDocs || [];
+  if (F.scDocs.includes(k)) return;
+  F.scDocs.push(k);
+  await narr(`【자료 ${F.scDocs.length}/${Object.keys(SC_DOCS).length}】 ${SC_DOCS[k]} — 수첩에 적어 두었다.`);
+}
 
 // ---------- 타일 ----------
 WALK.add('k'); WALK.add('n'); WALK.add('t'); WALK.add('e');
@@ -249,6 +263,10 @@ async function scPrologue() {
   const A = N(0), B = N(1), F = S.flags;
   scene('sc_class', { dusk: true });
   await chapter('도시괴담 · 에피소드 1', '학교괴담 — 열세 번째 자리');
+  await narr('……꿈을 꾸었다.\n비가 오는 11월. 젖은 실내화가 계단을 오른다. 한 칸, 또 한 칸.');
+  await say('???', '내가 안 했어. …정말로, 내가 안 했어.');
+  await narr('손에 쥔 답안지가 빗물에 번진다. 아래층에서 웃음소리가 올라왔다가, 끊겼다.\n계단 끝까지 아무도 따라오지 않았다. 아무도 그 애의 이름을 부르지 않았다.');
+  await say('???', '……억울해.');
   await narr('야간자율학습. 문제집 위로 고개가 자꾸만 떨어졌다.\n……눈을 떴을 때, 교실의 형광등은 모두 꺼져 있었다.');
   await persona(0, 'wake');
   await persona(1, 'scare');
@@ -302,6 +320,7 @@ async function scPrologue() {
           await narr('교탁 위의 출석부. 1번부터 25번까지 이름이 적혀 있다.');
           await narr('…13번 칸만, 칼로 긁어낸 것처럼 이름이 없다.\n출석 표시는 매일 빠짐없이 찍혀 있는데.');
           if (!F.scRoll) { F.scRoll = true; await persona(0, 'think'); }
+          await scDoc('roll');
         },
       },
       {
@@ -325,6 +344,7 @@ async function scPrologue() {
           await narr('【반쪽 명찰 획득】 「윤」 한 글자만 남은 명찰. 뒷면에 「3-7」이라고 긁혀 있다.');
           await say(B, '3-7…? 우리 반은 2학년 3반인데.');
           updateHUD();
+          await scDoc('tag');
         },
       },
       {
@@ -409,6 +429,7 @@ async function scChapter1() {
             await say(B, '재희… 3학년 7반.');
             await persona(0, 'solve');
             updateHUD();
+            await scDoc('note');
             return;
           }
           addCorr(0, 4); addCorr(1, 4);
@@ -460,13 +481,25 @@ const SC_SPOTS_COMMON = [
     look: async () => {
       await narr('「2005학년도 11월 전국 모의고사 — 성적 우수자」\n1등 칸의 이름 위에 누군가 매직으로 덧쓴 글씨. 「커닝」');
       await narr('그 아래 작게 연필 글씨. 「아니야」');
+      await scDoc('poster');
     },
   },
   {
     map: 'sc_hall3', name: '4층 계단', at: [[19, 5], [19, 6]],
     look: async () => {
-      await narr('4층으로 올라가는 계단. 노란 출입 금지 테이프가 몇 겹이나 감겨 있다.\n계단 첫 칸에 시든 국화 한 송이.');
+      await narr('4층으로 올라가는 계단. 노란 출입 금지 테이프가 몇 겹이나 감겨 있다.');
+      if (S.items.flower) { await narr('계단 첫 칸, 국화가 놓여 있던 자리에 물기만 남아 있다.'); return; }
+      await narr('계단 첫 칸에 하얀 국화 한 송이. 꺾은 지 얼마 안 된 것처럼 싱싱하다.\n…20년 전에 닫힌 계단인데.');
       if (!S.flags.scFlower) { S.flags.scFlower = true; await persona(1, 'worry'); }
+      const c = await menu(['국화를 집어 든다', '그대로 둔다'], '4층 계단');
+      if (c !== 0) return;
+      S.items.flower = true;
+      updateHUD();
+      await narr('【하얀 국화 획득】 줄기가 차갑다. 그런데 쥐고 있으니 이상하게 숨이 고르게 쉬어진다.');
+      await narr('테이프 너머 어두운 계단 위에서, 쉰 목소리가 내려왔다.');
+      await say('???', '…그 꽃, 버리지 마라. 그 선생은 아직 교무실에 있어.');
+      await narr('올려다보자 계단참에 손전등 불빛이 잠깐 비쳤다가 꺼졌다. 발소리는 들리지 않았다.');
+      await say(N(0), '…방금 누구야? 사람… 맞아?');
     },
   },
 ];
@@ -499,6 +532,10 @@ async function scChapter2() {
   const A = N(0), B = N(1), F = S.flags;
   scene('sc_hall3', { night: true });
   await chapter('제2장', '3층');
+  await narr('계단을 다 오르는 순간, 눈앞이 하얗게 번졌다. ……또 꿈이다.');
+  await narr('형광등이 켜진 교무실. 빨간 펜을 쥔 어른의 손이 두 장의 답안지를 나란히 놓는다.\n한 장의 이름 칸을 지우고, 다른 이름을 적는다. 익숙한 손놀림이다.');
+  await say('감독 선생님', '1등은 바뀌면 안 돼. 그 집 아이는 피아노나 치면 되잖아.');
+  await narr('문틈으로 그걸 본 학생이 있었다. 하지만 다음 날 아무 말도 하지 않았다.\n…정신을 차리자, 둘은 3층 계단참에 서 있었다.');
   await narr('3층 복도. 2층보다 공기가 차갑다.\n화장실 쪽에서 물 떨어지는 소리가 규칙적으로 들린다.');
   await say(A, fillAddr('교무실 열쇠도 있으니까… 재희라는 사람에 대해 알아보자. {o}, 이번엔 내가 앞장설게.', 0, 1));
   await persona(1, 'agree');
@@ -556,6 +593,7 @@ const SC_SPOTS_3F = [
       await narr('「3-7 13번 커닝해서 1등 했대」\n「재희 걔? 피아노 치는 애?」\n「선생님이 답안지 바꾸는 거 내가 봤어. 근데 아무도 안 믿어 줌」');
       await narr('「2005. 11. 모의고사 다음 날 — 4층 계단」\n그 뒤로는 아무것도 적혀 있지 않다.');
       if (!S.flags.scGraffiti) { S.flags.scGraffiti = true; await persona(0, 'worry'); await say(N(1), '…3학년 7반 13번. 재희.'); }
+      await scDoc('graffiti');
     },
   },
   {
@@ -591,6 +629,7 @@ const SC_SPOTS_3F = [
         await narr('【진짜 답안지 획득】 「윤재희」. 13번의 이름을 찾았다.');
         await personaPair('worry', 'think', 1);
         updateHUD();
+        await scDoc('memo');
         return;
       }
       addCorr(0, 3); addCorr(1, 3);
@@ -615,6 +654,7 @@ const SC_SPOTS_3F = [
     look: async () => {
       await narr('책장에 졸업 앨범이 연도별로 꽂혀 있다. 「2006년 졸업」 앨범의 3학년 7반 페이지.');
       await narr('12번과 14번 사이, 사진 한 칸이 비어 있다. 이름 칸에는 수정액 자국.\n…긁어 보면 「윤」의 받침이 살짝 비친다.');
+      await scDoc('album');
     },
   },
   {
@@ -644,12 +684,14 @@ async function scChapter3() {
   await say('교내 방송', '종례 시간입니다. 모든 학생은 교실로 돌아오십시오.');
   await say('교내 방송', '……출석을 부르겠습니다. 1번. 2번. 3번……');
   await narr('출석 부르는 소리가 13번 앞에서 멈췄다. 그리고 다시 처음부터.\n복도 끝에서, 실내화 소리가 하나 더 늘었다.');
+  await scHide();
+  if (G.pendingEnding) return;
   await say(B, '규칙 다섯… 종이 세 번 울리면 교실로 돌아오라고 했지.');
   await sync('어떻게 할까?', ['"끝까지 같이 가자."', '"…일단 살고 보자."'],
     '둘의 대답이 겹쳤다. 맞잡은 손에 힘이 들어갔다.', '엇갈린 대답. 손끝이 잠깐 떨어졌다가, 다시 닿았다.', 6, 3);
   await personaPair('night', 'night', 1);
   F.scFinal = true;
-  await narr(`[현재] 단서 ${schoolClues()}/3 · 정문 열쇠 ${S.items.gkey ? '있음' : '없음'} · 신뢰 ${S.trust}`);
+  await narr(`[현재] 단서 ${schoolClues()}/3 · 자료 ${scDocCount()}/${Object.keys(SC_DOCS).length} · 정문 열쇠 ${S.items.gkey ? '있음' : '없음'} · 신뢰 ${S.trust}`);
   await narr('갈 수 있는 곳은 셋.\n교무실 방송 장비로 13번의 이름을 부르거나, 1층 현관 정문으로 나가거나, 교실로 돌아가 시험지에 이름을 적거나.');
   const leader = await pickLeader('마지막으로, 누가 앞장설까?');
   await explore({
@@ -679,6 +721,44 @@ async function scChapter3() {
       },
     ]),
   });
+}
+
+// 숨기: 감독 선생님의 순찰 (국화를 가졌으면 지나간다)
+async function scHide() {
+  const A = N(0), B = N(1);
+  await narr('또각. 또각. 또각.\n실내화가 아니다. 구두 소리. 교무실 쪽에서 무언가 다가온다.');
+  await say(B, '숨어야 해. 빨리!');
+  const c = await choose(['청소 도구함에 함께 숨는다', '빈 교실 교탁 밑으로 들어간다', '복도에 그대로 서 있는다'], 0, '어디에 숨을까?');
+  if (c === 2) {
+    await narr('둘은 숨을 참고 복도 한가운데에 섰다.');
+  } else {
+    await narr(c === 0 ? '좁은 도구함 안, 대걸레 냄새 사이로 서로의 숨소리가 들린다.' : '교탁 밑. 무릎을 끌어안고, 서로의 손목을 붙잡았다.');
+  }
+  await narr('문틈으로 보였다. 천장에 머리가 닿을 만큼 길쭉한 그림자.\n출석부를 끼고, 빨간 펜을 쥔 채, 고개를 이쪽저쪽으로 꺾으며 걷는다.');
+  await say('감독 선생님', '……1등은. 바뀌면. 안 돼.');
+  shake(1);
+  if (S.items.flower) {
+    await narr('그림자가 바로 앞에서 멈췄다. 킁, 하고 냄새를 맡는 소리.\n…국화 냄새. 그림자는 무언가에 덴 것처럼 몸을 움찔하더니, 뒷걸음질로 멀어졌다.');
+    await say('감독 선생님', '……그 꽃. 치워. 치우라고 했잖아.', { kaii: true });
+    addTrust(3);
+    await narr('구두 소리가 계단 아래로 사라졌다. 손 안의 국화 잎이 한 장 떨어졌다. (신뢰 +3)');
+    await personaPair('relief', 'relief', 0);
+    return;
+  }
+  await bang(2);
+  if (c === 2) {
+    addCorr(0, 15); addCorr(1, 15);
+    await narr('그림자의 고개가 직각으로 꺾여 둘을 내려다보았다.\n빨간 펜이 이마를 긋고 지나갔다. 「…오답.」 (둘 다 침식 +15)');
+  } else if (c === 0) {
+    addCorr(0, 8); addCorr(1, 8);
+    await narr('도구함 문이 덜컹, 한 번 흔들렸다. 빨간 펜 끝이 틈으로 들어와 허공을 긁고 나갔다. (둘 다 침식 +8)');
+  } else {
+    addCorr(1, 12);
+    await narr(`교탁 위로 출석부가 탁, 놓였다. 「…${B}. 결석.」\n이름이 불린 순간 ${J(B, '이', '가')} 숨을 삼켰다. (${B} 침식 +12)`);
+  }
+  if (G.pendingEnding) return;
+  await narr('구두 소리가 멀어졌다. …국화라도 있었다면 달랐을까.');
+  await persona(0, 'worry');
 }
 
 // 결말 1: 교무실 방송 — 13번의 이름을 부른다
@@ -769,6 +849,7 @@ Object.assign(ENDINGS, {
       '출석부의 13번 칸에, 번지듯 이름이 떠올랐다. 시계가 째깍, 자정을 넘었다.',
       '복도 끝에 교복 차림의 학생이 서 있었다. 이번엔 얼굴이 보였다. 웃고 있었다.',
       '「고마워. 이제 하교할게.」 피아노가 교가의 마지막 소절까지 울리고 멎었다.',
+      '교무실 쪽에서 빨간 펜이 툭, 부러지는 소리가 났다. 구두 소리는 다시 들리지 않았다.',
       `새벽, 경비 아저씨가 정문을 열었을 때 ${J(N(0), '과', '와')} ${J(N(1), '은', '는')} 현관에 나란히 앉아 있었다.`,
       '— 그해 졸업 앨범의 빈칸이, 이제는 비어 있지 않다.',
     ],
