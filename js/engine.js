@@ -63,7 +63,7 @@ const IS_TOUCH = window.matchMedia && matchMedia('(pointer: coarse)').matches;
 // -------------------------------------------------------------
 function addCorr(i, n) {
   S.corr[i] = clamp(S.corr[i] + n, 0, 100);
-  if (S.corr[i] >= 100) setEnding('dead', { cause: 'kaii', who: i });
+  if (S.corr[i] >= 100) setEnding(S.mode === 'school' ? 'sc_dead' : 'dead', { cause: 'kaii', who: i });
   updateHUD();
 }
 function addTrust(n) { S.trust = clamp(S.trust + n, 0, 100); updateHUD(); }
@@ -87,7 +87,9 @@ const GENDERS = [['m', '남 · 창파오'], ['f', '여 · 치파오']];
 const STAGE_WEAR = { m: 'jk', f: 'dr' };
 // 꿈의 무대에서는 무대 의상(남: 정장, 여: 드레스)
 const idolMode = () => (S ? S.mode === 'idol' : G.nextMode === 'idol');
-const wearOf = (g) => (idolMode() ? STAGE_WEAR[g] : WEAR_OF[g]) || 'cp';
+// 도시괴담: 남녀 모두 교복(흰 셔츠 · 회색 바지 · 넥타이)
+const schoolMode = () => (S ? S.mode === 'school' : G.nextMode === 'school');
+const wearOf = (g) => (schoolMode() ? 'uf' : idolMode() ? STAGE_WEAR[g] : WEAR_OF[g]) || 'cp';
 function applyCust() {
   for (let i = 0; i < 2; i++) {
     const c = CUST[i];
@@ -102,12 +104,13 @@ function applyCust() {
     c.style = normHair(c.style);
     if (!GLASSES.some(([v]) => v === c.glasses)) c.glasses = '';
     if (!/^#[0-9a-f]{6}$/i.test(c.glassColor || '')) c.glassColor = '#2b2321';
+    if (c.glassPos !== 'head') c.glassPos = 'eye';
     if (c.bridge && !/^#[0-9a-f]{6}$/i.test(c.bridge)) c.bridge = '';
     if (!c.bridge) c.bridge = '';
     PCOL[i] = c.tint;
     document.documentElement.style.setProperty('--pc' + i, c.tint);
     const wear = wearOf(c.gender);
-    const acc = { gl: c.glasses, gc: c.glassColor, br: c.bridge };
+    const acc = { gl: c.glasses, gc: c.glassColor, br: c.bridge, gp: c.glassPos };
     PALS['c' + i] = Object.assign({ k: '#0a0a0e', h: c.hair, s: c.skin, e: c.eye, c: c.cloth, p: '#2a2a3a', wear }, acc);
     PALS['c' + i + 'x'] = Object.assign({ k: '#0a0a0e', h: shade(c.hair, -0.2), s: mixHex(c.skin, '#c8b4bc', 0.5), e: '#ff1a1a', c: shade(c.cloth, -0.2), p: '#2a2a3a', wear }, acc);
     clearSpriteCache('c' + i);
@@ -517,6 +520,8 @@ function joint(options, prompt) {
     touchManual = null;
     const render = () => {
       const cur = lock[0] ? 1 : 0;
+      // 지금 고르는 사람의 얼굴(사진 또는 도트)을 띄워 누구 차례인지 바로 보이게
+      if (!(lock[0] && lock[1])) showPortrait(cur);
       const st = (p) => (lock[p] ? '결정' : p === cur ? '고르는 중' : '다음 차례');
       D.choices.innerHTML =
         `<div class="ch-head"><span class="who both">함께 선택</span>${prompt ? `<span class="q">${esc(prompt)}</span>` : ''}<span class="jst"><span class="k1 ${lock[0] ? 'ok' : ''}">${esc(N(0))} ${st(0)}</span><span class="k2 ${lock[1] ? 'ok' : ''}">${esc(N(1))} ${st(1)}</span></span></div>` +
@@ -680,7 +685,7 @@ const TILE_ACTS = { B: 'bed', T: 'table', H: 'shrine', K: 'backdoor', G: 'gateBa
 
 // 걸어 다니며 조사하는 곳 (explore cfg.spots: { name, at: [[x,y]...], look, use })
 function spotAt(x, y) {
-  return ((G.ex && G.ex.spots) || []).find((s) => (!s.show || s.show()) && s.at.some(([sx, sy]) => sx === x && sy === y));
+  return ((G.ex && G.ex.spots) || []).find((s) => (!s.map || s.map === G.mapId) && (!s.show || s.show()) && s.at.some(([sx, sy]) => sx === x && sy === y));
 }
 async function checkSpot(sp) {
   const inv = sp.use ? invList().filter((k) => k !== 'tablets') : [];
@@ -706,9 +711,10 @@ function interact(p) {
   }
   let npc = npcAt(fx, fy);
   if (!npc && 'SC'.includes(tileAt(fx, fy))) npc = npcAt(fx + dx, fy + dy);
-  if (npc) return runScript(Story[npc.script], p, npc);
+  const doneCheck = () => { if (G.ex && G.ex.done && G.ex.done() && !G.pendingEnding) finishExplore('done'); };
+  if (npc) return runScript(Story[npc.script], p, npc).then(doneCheck);
   const it = itemAt(fx, fy) || itemAt(pl.x, pl.y);
-  if (it) return runScript(Story[it.pick], p);
+  if (it) return runScript(Story[it.pick], p).then(doneCheck);
   const fch = tileAt(fx, fy), hch = tileAt(pl.x, pl.y);
   if (hch === 'A' || fch === 'A') return runScript(Story.altar, p);
   if (fch === 'H' && G.mapId === 'rooftop') return runScript(Story.statue, p);
@@ -1059,9 +1065,10 @@ function drawCorruptionFx() {
 function updateHUD() {
   const inGame = !!(S && (G.scene === 'novel' || G.scene === 'explore'));
   const idol = !!(S && S.mode === 'idol');
+  const school = !!(S && S.mode === 'school');
   $('hud').classList.toggle('hidden', !inGame || idol);
   $('hud-idol').classList.toggle('hidden', !inGame || !idol);
-  const brand = idol ? 'YUME STAGE' : '九龍異聞';
+  const brand = idol ? 'YUME STAGE' : school ? '學校怪談' : '九龍異聞';
   $('st-ch').textContent = inGame ? G.chapterTitle || brand : brand;
   $('place').textContent = inGame ? (G.scene === 'explore' ? MAPS[G.mapId].name : G.place) : '';
   $('place').classList.toggle('hidden', !inGame);
@@ -1069,7 +1076,9 @@ function updateHUD() {
   if (idol) { $('hud-idol').innerHTML = idolHUD(); updateIdle(); return; }
   $('hud-trust').textContent = S.trust;
   $('hud-coin').textContent = S.coins;
-  $('hud-tab').textContent = tabletCount() + '/4';
+  $('hud-coin-w').classList.toggle('hidden', school);
+  $('hud-tab-l').textContent = school ? '단서' : '명패';
+  $('hud-tab').textContent = school ? schoolClues() + '/3' : tabletCount() + '/4';
   for (let i = 0; i < 2; i++) {
     $('cn' + i).textContent = N(i);
     $('cb' + i).style.width = S.corr[i] + '%';
@@ -1099,6 +1108,12 @@ const NOTICES = {
     · 불안감을 주는 분위기와 화면 연출<br><br>
     공포 표현에 민감하신 분은<br>플레이에 주의해 주세요.<br><br>
     본 작품은 픽션이며 실제 인물·장소·단체와 관계없습니다.` },
+  school: { mood: 'horror', body: `이 이야기에는 <b>공포 요소</b>가 있습니다.<br><br>
+    · 학교를 배경으로 한 귀신과 괴담<br>
+    · 따돌림, 누명, 죽음을 떠올리게 하는 표현<br>
+    · 갑자기 나타나는 소리와 어두운 화면 연출<br><br>
+    공포 표현에 민감하신 분은<br>플레이에 주의해 주세요.<br><br>
+    본 작품은 픽션이며 실제 학교·인물·단체와 관계없습니다.` },
   idol: { mood: 'dream', body: `이 이야기에는 공포 요소가 없어요.<br>대신 이런 연출이 있어요.<br><br>
     · 리듬 무대에서 <b>음악과 효과음</b>이 나와요.<br>　소리 크기를 먼저 확인해 주세요.<br>
     · 무대 조명이 <b>빠르게 깜빡이는</b> 장면이 있어요.<br><br>
@@ -1123,12 +1138,13 @@ function closeWarning() {
 const TD_STORY = {
   new: ['홍콩 괴이 텍스트 어드벤처', '九龍異聞', '구룡이문 — 둘이서 살아남기'],
   idol: ['라이벌과 겨루는 아이돌 배틀', '꿈의 무대', 'YUME STAGE'],
+  school: ['한국 도시괴담 · 에피소드 1', '학교괴담', '열세 번째 자리'],
 };
 let lastScreenSig = '';
 function syncScreens() {
   const pre = G.scene === 'title' || G.scene === 'warning' || G.scene === 'custom';
-  const mode = G.scene === 'title' ? (T.items[T.idx] || [])[1] : (S ? (S.mode === 'idol' ? 'idol' : 'new') : G.nextMode);
-  const horror = (G.scene === 'warning' || G.scene === 'custom' || (S && G.scene !== 'title')) && mode === 'new';
+  const mode = G.scene === 'title' ? (T.items[T.idx] || [])[1] : (S ? (S.mode || 'new') : G.nextMode);
+  const horror = (G.scene === 'warning' || G.scene === 'custom' || (S && G.scene !== 'title')) && (mode === 'new' || mode === 'school');
   const sig = [G.scene, pre, mode, horror, T.gallery].join('|');
   if (sig === lastScreenSig) return;
   lastScreenSig = sig;
@@ -1143,7 +1159,7 @@ function syncScreens() {
   if (G.scene === 'title') {
     sub.textContent = '두 사람이 함께 꾸는';
     name.textContent = '꿈길 이야기';
-    const desc = { new: '▸ 구룡이문 · 괴이가 사는 홍콩 슬럼에서 살아남기', idol: '▸ 꿈의 무대 · 라이벌 팀과 겨루는 아이돌 배틀', gallery: '▸ 지금까지 본 엔딩 모아 보기' };
+    const desc = { new: '▸ 구룡이문 · 괴이가 사는 홍콩 슬럼에서 살아남기', idol: '▸ 꿈의 무대 · 라이벌 팀과 겨루는 아이돌 배틀', school: '▸ 도시괴담 · 자정의 학교에 갇힌 두 사람', gallery: '▸ 지금까지 본 엔딩 모아 보기' };
     pick.textContent = T.gallery ? '▸ 엔딩 목록' : desc[mode] || '';
   } else {
     const t = TD_STORY[mode] || TD_STORY.idol;
@@ -1156,7 +1172,7 @@ function buildTitle() {
   S = null;
   G.mapId = 'alley'; G.ex = null; G.exDone = null; G.sceneChars = null; G.focus = null;
   players = []; mobs = [];
-  T.items = [['구룡이문 — 공포 생존', 'new'], ['꿈의 무대 — 아이돌 배틀', 'idol'], ['엔딩 목록', 'gallery']];
+  T.items = [['구룡이문 — 공포 생존', 'new'], ['꿈의 무대 — 아이돌 배틀', 'idol'], ['도시괴담 — 학교괴담', 'school'], ['엔딩 목록', 'gallery']];
   applyCust();
   T.idx = 0; T.gallery = false;
   hideDialog();
@@ -1165,13 +1181,13 @@ function buildTitle() {
 }
 function renderTitle() {
   const seen = seenEndings();
-  const ALL = ENDING_ORDER.concat(IDOL_ENDING_ORDER);
+  const ALL = ENDING_ORDER.concat(IDOL_ENDING_ORDER, SCHOOL_ENDING_ORDER);
   const cnt = ALL.filter((k) => seen[k]).length;
   $('t-menu').classList.toggle('hidden', T.gallery);
   $('t-gallery').classList.toggle('hidden', !T.gallery);
   $('t-menu').innerHTML = T.items.map((it, k) => `<div data-k="${k}" class="${k === T.idx ? 'sel' : ''}">${it[0]}${it[1] === 'gallery' ? ` (${cnt}/${ALL.length})` : ''}</div>`).join('');
   const rows = (order) => order.map((k) => seen[k] ? `<div class="row">★ ${ENDING_NAMES[k]}</div>` : `<div class="row lock">☆ ？？？<br>　힌트: ${ENDING_HINTS[k]}</div>`).join('');
-  $('t-gallery').innerHTML = '<h3>엔딩 목록</h3><h4>구룡이문</h4>' + rows(ENDING_ORDER) + '<h4>꿈의 무대</h4>' + rows(IDOL_ENDING_ORDER) +
+  $('t-gallery').innerHTML = '<h3>엔딩 목록</h3><h4>구룡이문</h4>' + rows(ENDING_ORDER) + '<h4>꿈의 무대</h4>' + rows(IDOL_ENDING_ORDER) + '<h4>도시괴담 · 학교괴담</h4>' + rows(SCHOOL_ENDING_ORDER) +
     '<div class="hint">F / Enter — 돌아가기</div>';
 }
 function titleInput(p, a) {
@@ -1239,7 +1255,7 @@ function buildCustom() {
       </div>
     </div>
     <div class="cc-row"><div class="cc-lbl">성별</div>
-    <div class="cc-styles">${GENDERS.map(([v, t]) => `<button class="st ${c.gender === v ? 'on' : ''}" data-k="gender" data-v="${v}">${idolMode() ? (v === 'm' ? '남 · 무대 정장' : '여 · 무대 드레스') : t}</button>`).join('')}</div></div>
+    <div class="cc-styles">${GENDERS.map(([v, t]) => `<button class="st ${c.gender === v ? 'on' : ''}" data-k="gender" data-v="${v}">${schoolMode() ? (v === 'm' ? '남 · 교복' : '여 · 교복') : idolMode() ? (v === 'm' ? '남 · 무대 정장' : '여 · 무대 드레스') : t}</button>`).join('')}</div></div>
     ${hairRow('앞머리', 0, HAIR_BANGS)}
     ${hairRow('길이', 1, HAIR_LENS)}
     ${hairRow('묶음', 2, HAIR_TIES)}
@@ -1249,8 +1265,10 @@ function buildCustom() {
     ${bridgeRow()}
     <div class="cc-row"><div class="cc-lbl">안경</div>
     <div class="cc-styles c4">${GLASSES.map(([v, t]) => `<button class="st ${(c.glasses || '') === v ? 'on' : ''}" data-k="glasses" data-v="${v}">${t}</button>`).join('')}</div></div>
+    ${c.glasses ? `<div class="cc-row"><div class="cc-lbl">안경 위치</div>
+    <div class="cc-styles">${[['eye', '눈에 쓰기'], ['head', '이마 위에 얹기']].map(([v, t]) => `<button class="st ${(c.glassPos || 'eye') === v ? 'on' : ''}" data-k="glassPos" data-v="${v}">${t}</button>`).join('')}</div></div>` : ''}
     ${c.glasses ? colorRow('안경테 색', 'glassColor', GLASS_COLORS) : ''}
-    ${colorRow('옷 색', 'cloth', CLOTH_COLORS)}
+    ${colorRow(schoolMode() ? '넥타이 색' : '옷 색', 'cloth', CLOTH_COLORS)}
     ${colorRow('대화 색', 'tint', TINT_COLORS)}
     <p class="cc-note">대화창 테두리와 이름, 선택 표시에 쓰이는 색이에요.</p>
     <div class="cc-row"><div class="cc-lbl">성격</div>
@@ -1292,7 +1310,7 @@ function buildCustom() {
 function drawCustPreview(i) {
   if (/^#[0-9a-f]{6}$/i.test(CUST[i].tint || '')) document.documentElement.style.setProperty('--pc' + i, CUST[i].tint);
   const c = CUST[i];
-  PALS['prev' + i] = { k: '#0a0a0e', h: c.hair, s: c.skin || SKIN, e: c.eye, c: c.cloth, p: '#2a2a3a', wear: wearOf(c.gender), gl: c.glasses || '', gc: c.glassColor || '#2b2321', br: c.bridge || '' };
+  PALS['prev' + i] = { k: '#0a0a0e', h: c.hair, s: c.skin || SKIN, e: c.eye, c: c.cloth, p: '#2a2a3a', wear: wearOf(c.gender), gl: c.glasses || '', gc: c.glassColor || '#2b2321', br: c.bridge || '', gp: c.glassPos || 'eye' };
   clearSpriteCache('prev' + i);
   const g = document.querySelector('#cc-body .cc-prev canvas').getContext('2d');
   g.imageSmoothingEnabled = false;
@@ -1471,6 +1489,14 @@ function startGame() {
     idolStory().catch((e) => console.error(e));
     return;
   }
+  if (G.nextMode === 'school') {
+    S.mode = 'school';
+    applyCust();
+    G.chapterTitle = '';
+    G.scene = 'novel';
+    schoolStory().catch((e) => console.error(e));
+    return;
+  }
   G.chapterTitle = '';
   G.scene = 'novel';
   mainStory().catch((e) => console.error(e));
@@ -1550,7 +1576,7 @@ $('e-save').addEventListener('click', async () => {
 function endingFileName() {
   const d = new Date();
   const ds = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-  return `${E.mode === 'idol' ? 'yume-stage' : 'kowloon-ibun'}_${ENDINGS[E.id].label.replace(/\s+/g, '-').toLowerCase()}_${ds}.png`;
+  return `${E.mode === 'idol' ? 'yume-stage' : E.mode === 'school' ? 'urban-school' : 'kowloon-ibun'}_${ENDINGS[E.id].label.replace(/\s+/g, '-').toLowerCase()}_${ds}.png`;
 }
 $('shot-dl').addEventListener('click', () => {
   const a = document.createElement('a');

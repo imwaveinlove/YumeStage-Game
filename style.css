@@ -688,3 +688,4 @@ body.narrow .ds-hinge { height: 10px; }
 @media (prefers-reduced-motion: reduce) { .td-stars i, #top-deco.horror .td-name { animation: none; } }
 /* 브릿지 「없음」 칸 */
 .sw.none { background: #fff; color: #b8a8c8; font-size: calc(var(--u) * 2.6); line-height: 1; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+#hud-tab-l{font-style:normal}

@@ -9,7 +9,7 @@ const JO = require('javascript-obfuscator');
 
 const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
-const FILES = ['js/jj-sprite.js', 'js/sprites.js', 'js/story.js', 'js/maps.js', 'js/persona.js', 'js/engine.js', 'js/idol.js'];
+const FILES = ['js/jj-sprite.js', 'js/sprites.js', 'js/story.js', 'js/maps.js', 'js/persona.js', 'js/engine.js', 'js/idol.js', 'js/school.js'];
 
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(DIST, { recursive: true });

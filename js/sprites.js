@@ -169,6 +169,7 @@ function seeded(seed) {
   return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
 }
 
+const EXTRA_TILES = {};
 const ANIM_TILES = new Set(['=', '~', 'W', 'G', 'A', 'Z', 'J', 'U']);
 const _tileCache = {};
 
@@ -426,7 +427,10 @@ function getTile(ch, v, f, st) {
       }
       break;
     }
-    default: voidT();
+    default:
+      // 다른 이야기에서 더한 타일 (school.js 등)
+      if (EXTRA_TILES[ch]) EXTRA_TILES[ch]({ g, P, Rc, rnd, v, f, speck, wall, floor, voidT });
+      else voidT();
   }
   return (_tileCache[key] = c);
 }
@@ -528,6 +532,13 @@ CHIBI_WEAR.dr = {
   up:   ['.....agnnga.....', '....agnnnnga....', '...agannnnaga...', '....alnnnnla....', '...alnnnnnnla...', '..abbbbbbbbbba..', '.....agaaga.....', '.....aoaaoa.....'],
   side: ['......agba......', '.....agnnla.....', '.....agnnga.....', '.....alnnla.....', '....alnnnnla....', '....abbbbbba....', '......agga......', '......aooa......'],
 };
+// 교복 uf: 흰 셔츠 · 회색 바지(남녀 공통) · 넥타이(옷 색 = 넥타이 색)
+//  s 셔츠  z 셔츠 그늘  n 넥타이  l 넥타이 그늘  x 바지  q 바지 그늘  g 손  o 신발
+CHIBI_WEAR.uf = {
+  down: ['.....asnnsa.....', '....assnnssa....', '...aszsnnszsa...', '...agzsllszga...', '....axxxxxxa....', '....axxqqxxa....', '....axxaaxxa....', '.....aoaaoa.....'],
+  up:   ['.....assssa.....', '....assssssa....', '...aszsssszsa...', '...agzsssszga...', '....axxxxxxa....', '....axxqqxxa....', '....axxaaxxa....', '.....aoaaoa.....'],
+  side: ['......asna......', '.....asnlza.....', '.....asslga.....', '.....asszga.....', '.....axxxqa.....', '.....axxxqa.....', '.....axaxqa.....', '......aooa......'],
+};
 // 찜질방 도트에서 머리로 칠하는 글자 (r 머리끈은 머리 그늘색으로 덮는다)
 const JJ_HAIR = { H: 1, s: 1, h: 1, R: 1, G: 1, u: 1, r: 1 };
 function chibiPalette(pal) {
@@ -542,14 +553,25 @@ function chibiPalette(pal) {
     // 어두운 옷은 밝은 테두리, 밝은 옷은 어두운 테두리
     c: lum < 70 ? '#d8b860' : shade(c, -0.5), b: lum < 70 ? '#d8b860' : shade(c, 0.55),
     o: '#3a2c2a',
+    s: '#f6f6fa', z: '#c9cdd8', x: '#8c8e98', q: '#6a6c76',
   };
   if (pal.faceless) { P.E = P.y = P.w = P.j = P.i = pal.s; }
   return P;
 }
+const GLASS_LIFT = 4;   // 이마로 올리는 줄 수
+function glassesOnHead(withG, noG) {
+  const out = noG.map((r) => r.slice());
+  for (let y = 0; y < Math.min(16, withG.length); y++) for (let x = 0; x < withG[y].length; x++) {
+    if (withG[y][x] === noG[y][x] || !withG[y][x]) continue;
+    const ty = y - GLASS_LIFT;
+    if (ty >= 0) out[ty][x] = withG[y][x];
+  }
+  return out;
+}
 function getHumanSprite(palKey, dir, style) {
   const P = PALS[palKey];
   const hs = normHair(style);
-  const key = 'H|' + palKey + '|' + dir + '|' + hs + '|' + (P.wear || 'cp') + '|' + P.h + P.s + P.e + P.c + '|' + (P.gl || '') + (P.gc || '') + (P.br || '');
+  const key = 'H|' + palKey + '|' + dir + '|' + hs + '|' + (P.wear || 'cp') + '|' + P.h + P.s + P.e + P.c + '|' + (P.gl || '') + (P.gc || '') + (P.br || '') + (P.gp || '');
   if (_sprCache[key]) return _sprCache[key];
   const d = dir === 'left' || dir === 'right' ? 'side' : dir;
   const view = d === 'down' ? 'f' : d === 'up' ? 'b' : 's';
@@ -557,6 +579,8 @@ function getHumanSprite(palKey, dir, style) {
     glasses: P.gl || '', glassColor: P.gc || undefined, hairBridge: P.br || '' }, hairParts(hs)));
   // 기본 표정: 키트의 'o' = 눈 뜬 얼굴
   let jg = JJ._grid(ch, { view, face: 'o' });
+  // 안경을 이마 위에: 안경 없는 격자에, 안경 칸만 위로 올려 얹는다
+  if (P.gl && P.gp === 'head') jg = glassesOnHead(jg, JJ._grid(Object.assign({}, ch, { glasses: '' }), { view, face: 'o' }));
   const JW = jg[0].length, JH = jg.length;
   // 찜질방 도트의 몸 가운데: 앞 16, 뒤 14.5, 옆 13 (옆은 왼쪽을 보므로 뒤집어 오른쪽을 보게)
   let cx = view === 'f' ? 16 : view === 'b' ? 14.5 : 13;
