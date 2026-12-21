@@ -616,7 +616,7 @@ body { transition: background .4s; }
   margin-top: calc(var(--u) * 1.4); padding: 3px 12px; border-radius: 99px;
   background: #ffffffcc; color: #7a5a98; font-size: 0.78em; box-shadow: 0 2px 0 #f0b8d8;
 }
-/* 구룡이문을 고른 뒤: 위 화면을 네온 간판처럼 어둡게 */
+/* 괴담 이야기를 고른 뒤: 위 화면을 어둡게 */
 #top-deco.horror { background: radial-gradient(ellipse at center, #2a0418, #050208 75%); }
 #top-deco.horror .td-cloud, #top-deco.horror .td-stars { display: none; }
 #top-deco.horror .td-sub { color: #9a8aa8; }

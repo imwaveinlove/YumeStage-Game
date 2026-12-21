@@ -21,7 +21,7 @@ function epiAll() { try { return JSON.parse(localStorage.getItem(EPI_KEY) || '{}
 function epiHas(mode) { return !!epiAll()[mode]; }
 function epiSave(id, info) {
   if (!S || !EPI.log) return;
-  const mode = S.mode || 'new', def = ENDINGS[id];
+  const mode = S.mode, def = ENDINGS[id];
   const all = epiAll();
   all[mode] = {
     at: Date.now(),

@@ -20,7 +20,7 @@ let S = null;
 let players = [];
 let mobs = [];
 const G = {
-  scene: 'title', mapId: 'alley', busy: false, frame: 0, trans: null, pendingEnding: null,
+  scene: 'title', nextMode: 'idol', mapId: 'studio', busy: false, frame: 0, trans: null, pendingEnding: null,
   ex: null, exDone: null, chapterTitle: '', chapterWait: null, place: '',
   sceneChars: null, speaker: null, cam: { x: 40, y: 32 }, focus: null,
 };
@@ -34,21 +34,13 @@ let CUST = loadCust();
 const DIRV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const WALK = new Set(['.', ',', '~', 'D', 'E', 'O', 'A', 'R', 'r', 'M']);
 // 노벨/조사 파트에서 두 사람이 서 있는 기본 위치
-const SCENE_POS = {
-  room: [[8, 7, 'down'], [10, 7, 'down']],
-  alley: [[9, 3, 'down'], [11, 3, 'down']],
-  market: [[8, 6, 'up'], [10, 6, 'up']],
-  teahouse: [[10, 7, 'down'], [12, 7, 'down']],
-  rooftop: [[8, 7, 'up'], [10, 7, 'up']],
-  tunnel: [[13, 7, 'right'], [13, 6, 'right']],
-};
+const SCENE_POS = {};   // 각 이야기가 자기 맵의 위치를 더한다
 
 function newState() {
   return {
     trust: 50, corr: [0, 0], coins: 5,
-    tablets: { aran: false, mahjong: false, paper: false, hong: false },
-    items: { shoe: false, charm: false, pass: false, lighter: false },
-    flags: {}, night: false, dusk: false, hongAff: 0, hongHostile: false, purified: false, coinsTaken: {},
+    items: {},
+    flags: {}, night: false, dusk: false, coinsTaken: {},
   };
 }
 const isNight = () => !!(S && S.night);
@@ -84,7 +76,7 @@ function mixHex(a, b, t) {
 }
 const WEAR_OF = { m: 'cp', f: 'qp' };
 const TINT_COLORS = [['빨강', '#ff6a6a'], ['파랑', '#6ab4ff'], ['분홍', '#ff8ac8'], ['보라', '#b48aff'], ['하늘', '#6ae0e8'], ['초록', '#6ad890'], ['노랑', '#ffd060'], ['흰색', '#e8e4f0']];
-const GENDERS = [['m', '남 · 창파오'], ['f', '여 · 치파오']];
+const GENDERS = [['m', '남'], ['f', '여']];
 const STAGE_WEAR = { m: 'jk', f: 'dr' };
 // 꿈의 무대에서는 무대 의상(남: 정장, 여: 드레스)
 const idolMode = () => (S ? S.mode === 'idol' : G.nextMode === 'idol');
@@ -621,16 +613,9 @@ function dial(n, head) {
 //  def = { spots:[{name, show?, look:async(), use?:async(itemId)->bool}],
 //          exits:[{name, show?, go:async()->bool(true면 조사 종료)}], done?:()=>bool }
 // -------------------------------------------------------------
-const ITEM_INFO = {
-  lighter: ['라이터', '서랍에서 찾은 낡은 라이터. 기름은 조금 남아 있다.'],
-  shoe: ['빨간 구두', '아이의 작은 빨간 구두 한 짝.'],
-  charm: ['귀이부', '괴이의 말을 알아듣게 해 주는 노란 부적.'],
-  pass: ['통행증', '「出」 한 글자가 붉게 찍힌 누런 종이.'],
-};
+const ITEM_INFO = {};   // 각 이야기가 자기 소지품 설명을 더한다
 function invList() {
-  const l = Object.keys(ITEM_INFO).filter((k) => S.items[k]);
-  if (tabletCount()) l.push('tablets');
-  return l;
+  return Object.keys(ITEM_INFO).filter((k) => S.items[k]);
 }
 async function investigate(def) {
   G.scene = 'novel';
@@ -645,12 +630,12 @@ async function investigate(def) {
     } else if (c === 1) {
       const inv = invList();
       if (!inv.length) { await narr('가진 물건이 없다.'); continue; }
-      const names = inv.map((k) => (k === 'tablets' ? `명패 (${tabletCount()}/4)` : ITEM_INFO[k][0]));
+      const names = inv.map((k) => ITEM_INFO[k][0]);
       const k = await menu(names.concat('◀ 돌아가기'), '소지품');
       if (k >= inv.length) continue;
       const id = inv[k];
       const a = await menu(['살펴본다', '사용한다', '◀ 돌아가기'], names[k]);
-      if (a === 0) await narr(id === 'tablets' ? '괴이들의 진짜 이름이 새겨진 나무 명패.' : ITEM_INFO[id][1]);
+      if (a === 0) await narr(ITEM_INFO[id][1]);
       else if (a === 1) {
         const spots = def.spots.filter((s) => !s.show || s.show());
         const t = await menu(spots.map((s) => s.name).concat('◀ 돌아가기'), `${names[k]} — 어디에 사용할까?`);
@@ -687,14 +672,14 @@ function toast(msg) {
 // -------------------------------------------------------------
 //  탐색: 상호작용 / 이동
 // -------------------------------------------------------------
-const TILE_ACTS = { B: 'bed', T: 'table', H: 'shrine', K: 'backdoor', G: 'gateBars', '=': 'neon', S: 'stall', W: 'water', R: 'burner' };
+const TILE_ACTS = {};   // 타일 글자 → Story 스크립트 이름 (이야기가 더한다)
 
 // 걸어 다니며 조사하는 곳 (explore cfg.spots: { name, at: [[x,y]...], look, use })
 function spotAt(x, y) {
   return ((G.ex && G.ex.spots) || []).find((s) => (!s.map || s.map === G.mapId) && (!s.show || s.show()) && s.at.some(([sx, sy]) => sx === x && sy === y));
 }
 async function checkSpot(sp) {
-  const inv = sp.use ? invList().filter((k) => k !== 'tablets') : [];
+  const inv = sp.use ? invList() : [];
   if (!inv.length) return sp.look();
   const c = await menu(['살펴본다', '소지품을 쓴다', '◀ 그만둔다'], sp.name);
   if (c === 0) return sp.look();
@@ -722,12 +707,8 @@ function interact(p) {
   const it = itemAt(fx, fy) || itemAt(pl.x, pl.y);
   if (it) return runScript(Story[it.pick], p).then(doneCheck);
   const fch = tileAt(fx, fy), hch = tileAt(pl.x, pl.y);
-  if (hch === 'A' || fch === 'A') return runScript(Story.altar, p);
-  if (fch === 'H' && G.mapId === 'rooftop') return runScript(Story.statue, p);
-  if (fch === 'S' && G.mapId !== 'alley') return;
-  if (fch === 'K' && backOpen()) return;
-  const act = TILE_ACTS[fch] || (hch === 'R' ? 'burner' : null);
-  if (act) return runScript(Story[act], p);
+  const act = TILE_ACTS[fch];
+  if (act && Story[act]) return runScript(Story[act], p);
 }
 
 function heldDir(p) { const st = dirStack[p]; return st.length ? st[st.length - 1] : null; }
@@ -924,7 +905,7 @@ function render() {
   const bubbles = [];
   if (S) {
     for (const n of visibleNpcs()) {
-      const oy = n.float || n.spr === 'umbrella' || n.spr === 'gate' ? Math.round(Math.sin(G.frame / 18 + n.x) * 1.5) : 0;
+      const oy = n.float ? Math.round(Math.sin(G.frame / 18 + n.x) * 1.5) : 0;
       ents.push({ y: n.y * TS, draw: () => { if (n.spr === 'human') g.drawImage(getHumanSprite(n.pal, 'down', n.style), n.x * TS - HUM_OX, n.y * TS - HUM_OY); else g.drawImage(getSprite(n.spr, n.pal, false), n.x * TS, n.y * TS - 2 + oy); } });
       if (G.speaker && G.speaker.npc === n.id) bubbles.push([n.x * TS + 8, n.y * TS - (n.spr === 'human' ? 9 : 4)]);
     }
@@ -1074,7 +1055,7 @@ function updateHUD() {
   const school = !!(S && S.mode === 'school');
   $('hud').classList.toggle('hidden', !inGame || idol);
   $('hud-idol').classList.toggle('hidden', !inGame || !idol);
-  const brand = idol ? 'YUME STAGE' : school ? '學校怪談' : '九龍異聞';
+  const brand = idol ? 'YUME STAGE' : school ? '學校怪談' : '꿈길 이야기';
   $('st-ch').textContent = inGame ? G.chapterTitle || brand : brand;
   $('place').textContent = inGame ? (G.scene === 'explore' ? MAPS[G.mapId].name : G.place) : '';
   $('place').classList.toggle('hidden', !inGame);
@@ -1083,8 +1064,8 @@ function updateHUD() {
   $('hud-trust').textContent = S.trust;
   $('hud-coin').textContent = S.coins;
   $('hud-coin-w').classList.toggle('hidden', school);
-  $('hud-tab-l').textContent = school ? '단서' : '명패';
-  $('hud-tab').textContent = school ? schoolClues() + '/3' : tabletCount() + '/4';
+  $('hud-tab-l').textContent = '단서';
+  $('hud-tab').textContent = schoolClues() + '/3';
   for (let i = 0; i < 2; i++) {
     $('cn' + i).textContent = N(i);
     $('cb' + i).style.width = S.corr[i] + '%';
@@ -1108,12 +1089,6 @@ function updateIdle() {
 // -------------------------------------------------------------
 // 이야기에 들어갈 때, 그 이야기에 주의할 요소가 있으면 그때 알린다
 const NOTICES = {
-  new: { mood: 'horror', body: `이 이야기에는 <b>공포 요소</b>가 있습니다.<br><br>
-    · 괴이(귀신·요괴)와 기괴한 묘사<br>
-    · 신체 변이, 죽음과 관련된 표현<br>
-    · 불안감을 주는 분위기와 화면 연출<br><br>
-    공포 표현에 민감하신 분은<br>플레이에 주의해 주세요.<br><br>
-    본 작품은 픽션이며 실제 인물·장소·단체와 관계없습니다.` },
   school: { mood: 'horror', body: `이 이야기에는 <b>공포 요소</b>가 있습니다.<br><br>
     · 학교를 배경으로 한 귀신과 괴담<br>
     · 따돌림, 누명, 죽음을 떠올리게 하는 표현<br>
@@ -1140,17 +1115,16 @@ function closeWarning() {
   $('warning').classList.add('hidden');
   openCustom();
 }
-// 위 화면 로고 / 페이지 분위기: 시작 화면은 유메카와, 구룡이문은 어둡게
+// 위 화면 로고 / 페이지 분위기: 시작 화면은 유메카와, 괴담은 어둡게
 const TD_STORY = {
-  new: ['홍콩 괴이 텍스트 어드벤처', '九龍異聞', '구룡이문 — 둘이서 살아남기'],
   idol: ['라이벌과 겨루는 아이돌 배틀', '꿈의 무대', 'YUME STAGE'],
   school: ['한국 도시괴담 · 에피소드 1', '학교괴담', '열세 번째 자리'],
 };
 let lastScreenSig = '';
 function syncScreens() {
   const pre = G.scene === 'title' || G.scene === 'warning' || G.scene === 'custom';
-  const mode = G.scene === 'title' || G.scene === 'epilogue' ? (T.stage || (T.items[T.idx] || [])[1]) : (S ? (S.mode || 'new') : G.nextMode);
-  const horror = (G.scene === 'warning' || G.scene === 'custom' || T.stage || (S && G.scene !== 'title')) && (mode === 'new' || mode === 'school');
+  const mode = G.scene === 'title' || G.scene === 'epilogue' ? (T.stage || (T.items[T.idx] || [])[1]) : (S ? S.mode : G.nextMode);
+  const horror = (G.scene === 'warning' || G.scene === 'custom' || T.stage || (S && G.scene !== 'title')) && mode === 'school';
   const sig = [G.scene, pre, mode, horror, T.gallery, T.stage, devColor].join('|');
   if (sig === lastScreenSig) return;
   lastScreenSig = sig;
@@ -1165,7 +1139,7 @@ function syncScreens() {
   if (G.scene === 'title' && !T.stage) {
     sub.textContent = '두 사람이 함께 꾸는';
     name.textContent = '꿈길 이야기';
-    const desc = { new: '괴이가 사는 홍콩 슬럼에서 살아남기', idol: '라이벌 팀과 겨루는 아이돌 배틀', school: '자정의 학교에 갇힌 두 사람', subway: '🔒 막차가 끊긴 뒤의 지하철 (준비 중)', park: '🔒 문 닫은 놀이공원 (준비 중)', device: `게임기 색 바꾸기 · 지금은 ${devColor === 'black' ? '검은색' : '흰색'}` };
+    const desc = { idol: '라이벌 팀과 겨루는 아이돌 배틀', school: '자정의 학교에 갇힌 두 사람', subway: '🔒 막차가 끊긴 뒤의 지하철 (준비 중)', park: '🔒 문 닫은 놀이공원 (준비 중)', device: `게임기 색 바꾸기 · 지금은 ${devColor === 'black' ? '검은색' : '흰색'}` };
     pick.textContent = desc[mode] || '';
   } else {
     const t = TD_STORY[mode] || TD_STORY.idol;
@@ -1175,7 +1149,7 @@ function syncScreens() {
 }
 // 타이틀: 먼저 이야기를 고르고, 그 이야기 안에서 시작 / 엔딩 수집 / 에필로그 영상을 고른다
 const T = { idx: 0, items: [], gallery: false, stage: null };
-const STAGES = [['구룡이문', 'new', '공포 생존'], ['꿈의 무대', 'idol', '아이돌 배틀'], ['도시괴담 · 학교괴담', 'school', '공포 탐색'],
+const STAGES = [['꿈의 무대', 'idol', '아이돌 배틀'], ['도시괴담 · 학교괴담', 'school', '공포 탐색'],
   ['도시괴담 · 지하철괴담', 'subway', '준비 중', true], ['도시괴담 · 놀이공원괴담', 'park', '준비 중', true]];
 // 게임기 색: 흰색 / 검은색 (localStorage에 기억)
 const DEV_KEY = 'yume_device_v1';
@@ -1188,10 +1162,10 @@ function toggleDevColor() {
 }
 applyDevColor();
 const stageLocked = (k) => !!(STAGES.find((st) => st[1] === k) || [])[3];
-const stageOrder = (m) => (m === 'idol' ? IDOL_ENDING_ORDER : m === 'school' ? SCHOOL_ENDING_ORDER : ENDING_ORDER);
+const stageOrder = (m) => (m === 'school' ? SCHOOL_ENDING_ORDER : IDOL_ENDING_ORDER);
 function buildTitle(stage) {
   S = null;
-  G.mapId = 'alley'; G.ex = null; G.exDone = null; G.sceneChars = null; G.focus = null;
+  G.mapId = 'studio'; G.ex = null; G.exDone = null; G.sceneChars = null; G.focus = null;
   players = []; mobs = [];
   applyCust();
   T.gallery = false;
@@ -1554,11 +1528,7 @@ function startGame() {
     G.chapterTitle = '';
     G.scene = 'novel';
     schoolStory().catch((e) => console.error(e));
-    return;
   }
-  G.chapterTitle = '';
-  G.scene = 'novel';
-  mainStory().catch((e) => console.error(e));
 }
 
 // -------------------------------------------------------------
@@ -1573,8 +1543,8 @@ function showEnding() {
   E.shot = makeCanvas(cv.width, cv.height);
   E.shot.getContext('2d').drawImage(cv, 0, 0);
   E.id = id; E.info = info;
-  E.stats = { trust: S.trust, tablets: tabletCount(), corr: S.corr.slice() };
-  E.mode = S.mode || 'kowloon';
+  E.stats = { trust: S.trust, corr: S.corr.slice() };
+  E.mode = S.mode;
   E.fates = (ENDINGS[id].fates ? ENDINGS[id].fates(info) : [['', ''], ['', '']]);
   G.scene = 'ending';
   hideDialog();
@@ -1615,7 +1585,7 @@ function backToTitle() {
   $('title').classList.remove('hidden');
   G.scene = 'title';
   G.busy = false;
-  buildTitle(S ? (S.mode || 'new') : null);
+  buildTitle(S ? S.mode : null);
 }
 $('e-title').addEventListener('click', backToTitle);
 $('e-save').addEventListener('click', async () => {
@@ -1637,7 +1607,7 @@ $('e-save').addEventListener('click', async () => {
 function endingFileName() {
   const d = new Date();
   const ds = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-  return `${E.mode === 'idol' ? 'yume-stage' : E.mode === 'school' ? 'urban-school' : 'kowloon-ibun'}_${ENDINGS[E.id].label.replace(/\s+/g, '-').toLowerCase()}_${ds}.png`;
+  return `${E.mode === 'idol' ? 'yume-stage' : E.mode === 'school' ? 'urban-school' : 'yume'}_${ENDINGS[E.id].label.replace(/\s+/g, '-').toLowerCase()}_${ds}.png`;
 }
 $('shot-dl').addEventListener('click', () => {
   const a = document.createElement('a');
@@ -1646,7 +1616,7 @@ $('shot-dl').addEventListener('click', () => {
   document.body.appendChild(a); a.click(); a.remove();
 });
 $('shot-share').addEventListener('click', async () => {
-  try { await navigator.share({ files: [new File([E.blob], endingFileName(), { type: 'image/png' })], title: '구룡이문 엔딩' }); }
+  try { await navigator.share({ files: [new File([E.blob], endingFileName(), { type: 'image/png' })], title: '꿈길 이야기 엔딩' }); }
   catch (e) { /* 사용자가 공유를 취소함 */ }
 });
 $('shot').addEventListener('click', (e) => { if (e.target.id === 'shot' || e.target.id === 'shot-close') $('shot').classList.add('hidden'); });
@@ -1695,7 +1665,7 @@ async function makeEndingCard() {
   // 간판
   g.font = `40px ${CARD_FONT}`;
   g.fillStyle = '#ff4a7a'; g.shadowColor = '#ff2a6a'; g.shadowBlur = 18;
-  g.fillText(cardInfo ? cardInfo.brand : '九龍異聞', 60, 96);
+  g.fillText(cardInfo.brand, 60, 96);
   g.shadowBlur = 0;
   g.font = `26px ${CARD_FONT}`; g.fillStyle = '#9a8aa8'; g.textAlign = 'right';
   const d = new Date();
@@ -1723,14 +1693,9 @@ async function makeEndingCard() {
   // 하단 기록
   g.font = `26px ${CARD_FONT}`; g.fillStyle = '#a898b8';
   const st = E.stats;
-  if (cardInfo) {
-    cardInfo.stats.forEach((t, k) => g.fillText(t, 60 + k * 230, H - 56));
-  } else {
-    g.fillText(`신뢰 ${st.trust}`, 60, H - 56);
-    g.fillText(`명패 ${st.tablets}/4`, 250, H - 56);
-  }
+  cardInfo.stats.forEach((t, k) => g.fillText(t, 60 + k * 230, H - 56));
   g.textAlign = 'right'; g.fillStyle = '#6a5a78';
-  g.fillText(cardInfo ? cardInfo.footer : '구룡이문, 둘이서 살아남기', W - 60, H - 56);
+  g.fillText(cardInfo.footer, W - 60, H - 56);
   g.textAlign = 'left';
   return c;
 }
