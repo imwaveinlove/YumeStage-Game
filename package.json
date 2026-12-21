@@ -1,7 +1,7 @@
 {
   "name": "yumestage-game",
   "version": "1.0.0",
-  "description": "괴이가 사는 홍콩 슬럼 흑룡성채에서 두 사람이 함께 살아남는 PC·모바일 웹 텍스트 선택 어드벤처",
+  "description": "꿈길 이야기 — 두 사람이 함께 겪는 아이돌 배틀과 한국 도시괴담을 담은 PC·모바일 웹 텍스트 어드벤처",
   "private": true,
   "scripts": {
     "build": "node build/obfuscate.js"

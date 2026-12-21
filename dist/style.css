@@ -616,7 +616,7 @@ body { transition: background .4s; }
   margin-top: calc(var(--u) * 1.4); padding: 3px 12px; border-radius: 99px;
   background: #ffffffcc; color: #7a5a98; font-size: 0.78em; box-shadow: 0 2px 0 #f0b8d8;
 }
-/* 구룡이문을 고른 뒤: 위 화면을 네온 간판처럼 어둡게 */
+/* 괴담 이야기를 고른 뒤: 위 화면을 어둡게 */
 #top-deco.horror { background: radial-gradient(ellipse at center, #2a0418, #050208 75%); }
 #top-deco.horror .td-cloud, #top-deco.horror .td-stars { display: none; }
 #top-deco.horror .td-sub { color: #9a8aa8; }
@@ -722,19 +722,6 @@ body.narrow .ds-hinge { height: 10px; }
   60% { transform: translate(calc(var(--sh) * 0.6), calc(var(--sh) * 0.6)) rotate(-0.3deg); }
   80% { transform: translate(calc(var(--sh) * -0.3), 0); }
 }
-#fx-blood { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; opacity: 0; transition: opacity .15s; mix-blend-mode: multiply; }
-#fx-blood.on { opacity: .92; }
-#fx-blood.dry { opacity: 0; transition: opacity 1.5s ease-in; }
-#fx-bang { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
-#fx-bang.flash { animation: fxFlash .3s ease-out; }
-@keyframes fxFlash { 0% { background: rgba(160,0,20,.5); } 100% { background: rgba(160,0,20,0); } }
-#fx-bang b {
-  position: absolute; transform: translate(-50%, -50%) rotate(var(--rot)); font-weight: normal;
-  color: #fff; text-shadow: 3px 3px 0 #8a0010, -2px -2px 0 #2a0008, 0 0 14px #ff2a3a;
-  animation: fxWord 1.2s ease-out forwards; white-space: nowrap;
-}
-@keyframes fxWord { 0% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--rot)) scale(2.2); } 12% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--rot)) scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--rot)) scale(.96); } }
-@media (prefers-reduced-motion: reduce) { #fx-bang b { animation-duration: 1.6s; } }
 
 /* ---------- 에필로그 영상 ---------- */
 #epi { position: absolute; inset: 0; z-index: 12; background: #000; overflow: hidden; }
@@ -865,3 +852,56 @@ body.dev-black .tab:not(.on), body.dev-black .st:not(.on), body.dev-black .pb { 
 body.dev-black .pb.ghost { background: transparent; }
 body.dev-black .cc-prev, body.dev-black .cc-photo { background: #34333a; }
 body.dev-black .dpad::after { background: #2c2b32; }
+
+/* =============================================================
+   꿈의 무대(아이돌): 밝고 희망찬 화면. 상태줄과 글상자를 파스텔로
+   ============================================================= */
+#phone[data-mood="dream"] #status { background: linear-gradient(90deg, #ffe3f1, #e6e8ff 55%, #dff3ff); border-bottom-color: #f3c8e0; color: #6b4f86; }
+#phone[data-mood="dream"] #st-ch { color: #e0569a; }
+#phone[data-mood="dream"] .st-sig, #phone[data-mood="dream"] .st-bat { color: #6cc79a; }
+#phone[data-mood="dream"] .st-hud b { color: #c27a12; }
+#phone[data-mood="dream"] #place { background: rgba(255, 255, 255, .85); color: #a0569a; }
+#phone[data-mood="dream"] #toast { background: rgba(255, 255, 255, .95); color: #6b4f86; border-color: #ff9ccf; }
+#phone[data-mood="dream"] #panel { background: linear-gradient(180deg, #fffafd, #f6f0ff); border-top-color: var(--spk, #ff9ccf); }
+#phone[data-mood="dream"] #dialog, #phone[data-mood="dream"] #idle { color: #4a3a5e; }
+#phone[data-mood="dream"] #dialog.narr #dlg-text { color: #6b5a80; }
+#phone[data-mood="dream"] #idle .goal { color: #d0569a; }
+#phone[data-mood="dream"] #dlg-next { color: #ff6ab0; }
+#phone[data-mood="dream"] .ch-head { color: #9a88ac; }
+#phone[data-mood="dream"] .ch-head .q { color: #6b5a80; }
+#phone[data-mood="dream"] .ch-head .who.both { color: #d39a10; }
+#phone[data-mood="dream"] .opt { background: #fff; color: #4a3a5e; border-color: #ecd8f2; }
+#phone[data-mood="dream"] .opt.sel { background: #6b4f86; color: #fff; border-color: #6b4f86; }
+#phone[data-mood="dream"] .opt.both { background: #ffe8a0; color: #4a3a5e; border-color: #ffd36e; }
+#phone[data-mood="dream"] .opt.dim { color: #b4a6c0; }
+#phone[data-mood="dream"] #dlg-face { box-shadow: 0 0 0 2px #fff; }
+#phone[data-mood="dream"] .dial span { background: #fff; border-color: #ecd8f2; }
+#phone[data-mood="dream"] #chapter { background: radial-gradient(ellipse at 50% 40%, #fff6fb, #f3e6ff 60%, #dcefff); }
+#phone[data-mood="dream"] #chapter .c-num { color: #b48ad0; }
+#phone[data-mood="dream"] #chapter .c-title { color: #e0569a; text-shadow: 0 2px 0 #fff; }
+@media (hover: hover) { #phone[data-mood="dream"] .opt:hover:not(.sel):not(.both) { background: #fff4fa; border-color: #ff9ccf; } }
+#phone[data-mood="dream"] #dlg-name { filter: brightness(.72) saturate(1.5); }
+
+/* 리듬 무대 컷인: 옆에서 비스듬히 미끄러져 들어오는 얼굴 */
+#cutin { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+#cutin .ci { position: absolute; top: 16%; width: 46%; height: 50%; opacity: 0; display: flex; align-items: center; gap: 6%;
+  background: linear-gradient(100deg, #ffffff 0%, color-mix(in srgb, var(--c) 35%, #fff) 100%);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--c); }
+#cutin .ci.l { left: 0; clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%); padding-left: 4%; }
+#cutin .ci.r { right: 0; flex-direction: row-reverse; clip-path: polygon(16% 0, 100% 0, 100% 100%, 0 100%); padding-right: 4%; }
+#cutin .ci-face { height: 86%; aspect-ratio: 4 / 5; overflow: hidden; border: 2px solid #fff; box-shadow: 0 0 0 2px var(--c); background: #f6eefa; }
+#cutin .ci-face img, #cutin .ci-face canvas { width: 100%; height: 100%; object-fit: cover; display: block; image-rendering: pixelated; }
+#cutin .ci-name { color: var(--c); font-size: calc(var(--u) * 4); text-shadow: 0 2px 0 #fff; filter: brightness(.8); }
+#cutin .ci-word { position: absolute; left: 0; right: 0; bottom: 18%; text-align: center; opacity: 0;
+  font-size: calc(var(--u) * 5.6); color: #fff; letter-spacing: .06em;
+  text-shadow: 2px 0 #ff8cc4, -2px 0 #7cc4f0, 0 2px #b48cff, 0 0 10px #ffffffaa; }
+#cutin.on .ci.l { animation: ci-l 1.35s cubic-bezier(.2, .8, .2, 1) both; }
+#cutin.on .ci.r { animation: ci-r 1.35s cubic-bezier(.2, .8, .2, 1) both; }
+#cutin.on .ci-word { animation: ci-w 1.35s ease-out both; }
+@keyframes ci-l { 0% { opacity: 1; transform: translateX(-105%); } 18% { transform: translateX(0); } 78% { opacity: 1; transform: translateX(3%); } 100% { opacity: 0; transform: translateX(-105%); } }
+@keyframes ci-r { 0% { opacity: 1; transform: translateX(105%); } 18% { transform: translateX(0); } 78% { opacity: 1; transform: translateX(-3%); } 100% { opacity: 0; transform: translateX(105%); } }
+@keyframes ci-w { 0%, 12% { opacity: 0; transform: scale(1.6); } 24% { opacity: 1; transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  #cutin.on .ci.l, #cutin.on .ci.r, #cutin.on .ci-word { animation: ci-fade 1.35s both; }
+  @keyframes ci-fade { 0%, 100% { opacity: 0; transform: none; } 15%, 80% { opacity: 1; transform: none; } }
+}

@@ -6,6 +6,7 @@
 // =============================================================
 
 const TS = 16, MW = 20, MH = 15, VW = 240, VH = 176, SCALE = 3, SPEED = 2;
+// 저장 키 이름은 예전 그대로 둔다 (이미 저장된 엔딩·캐릭터를 잃지 않도록)
 const SEEN_KEY = 'kowloon2p_endings_v2';
 const CUST_KEY = 'kowloon2p_custom_v2';
 
