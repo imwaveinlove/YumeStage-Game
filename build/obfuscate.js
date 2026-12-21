@@ -40,6 +40,9 @@ const out = JO.obfuscate(src, {
 
 fs.writeFileSync(path.join(DIST, 'app.min.js'), out);
 fs.copyFileSync(path.join(ROOT, 'style.css'), path.join(DIST, 'style.css'));
+// 갈무리 폰트 (SIL OFL 1.1) 도 함께 복사
+fs.mkdirSync(path.join(DIST, 'fonts'), { recursive: true });
+for (const f of fs.readdirSync(path.join(ROOT, 'fonts'))) fs.copyFileSync(path.join(ROOT, 'fonts', f), path.join(DIST, 'fonts', f));
 
 // index.html: 여섯 개의 <script> 를 한 줄로 교체
 let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');

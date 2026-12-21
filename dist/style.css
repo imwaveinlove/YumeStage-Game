@@ -1,3 +1,7 @@
+/* 갈무리 폰트 (Galmuri, 이민서 · SIL Open Font License 1.1, fonts/OFL.md) — 프로젝트에 함께 넣어 오프라인에서도 쓴다 */
+@font-face { font-family: Galmuri11; font-weight: 400; font-display: swap; src: url('fonts/Galmuri11.woff2') format('woff2'); }
+@font-face { font-family: Galmuri11; font-weight: 700; font-display: swap; src: url('fonts/Galmuri11-Bold.woff2') format('woff2'); }
+@font-face { font-family: Galmuri9; font-weight: 400; font-display: swap; src: url('fonts/Galmuri9.woff2') format('woff2'); }
 :root { --pc0: #ff6a6a; --pc1: #6ab4ff; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -767,3 +771,57 @@ body.narrow .ds-hinge { height: 10px; }
 #epi-bar i { display: block; height: 100%; width: 0; background: #ff8cc4; }
 /* 터치 기기에서는 키보드 안내를 숨긴다 */
 @media (hover: none) and (pointer: coarse) { .t-keys { display: none; } }
+
+/* =============================================================
+   흰색 게임기 — 기기와 아래 화면의 메뉴·버튼을 흰색과 회색으로
+   (위 화면 시작 로고의 하늘·분홍 그림은 화면 속 그림이라 그대로)
+   ============================================================= */
+:root { --w-line: #e3e1e8; --w-shadow: #cdcad4; --w-ink: #4a4652; --w-mute: #8e8a96; --w-sel: #3c3844; }
+#toast { z-index: 15; }
+.ph-dot { background: #d8d5de; box-shadow: none; }
+#title, #custom, #warning.dream { background: linear-gradient(180deg, #ffffff, #f4f3f7); }
+.t-head, .t-keys, #t-gallery .hint { color: var(--w-mute); }
+#t-menu div { background: #fff; color: var(--w-ink); border-color: var(--w-line); box-shadow: 0 3px 0 var(--w-line); }
+#t-menu div.sel, #t-menu div.back.sel { color: #fff; border-color: var(--w-sel); background: var(--w-sel); box-shadow: 0 3px 0 #1e1b24; border-style: solid; }
+#t-menu div.sel::before { content: '▶ '; color: #fff; }
+#t-menu div.back { border-color: var(--w-shadow); }
+#t-menu div.lock { color: #b4b0ba; background: #f6f5f8; }
+#t-menu div.lock.sel { color: #e8e6ec; background: #6a6672; border-color: #6a6672; }
+#t-gallery { background: #fff; border-color: var(--w-line); color: var(--w-ink); }
+#t-gallery h3 { color: var(--w-sel); }
+#t-gallery h4 { color: var(--w-mute); }
+#t-gallery .row { border-bottom-color: #eeedf1; }
+#t-gallery .row.lock { color: #b4b0ba; }
+#t-gallery .g-back { color: var(--w-ink); border-color: var(--w-line); }
+#t-gallery .g-back:focus-visible { outline-color: var(--w-sel); }
+#warning.dream .w-icon, #warning.dream .w-title { color: var(--w-sel); }
+#warning.dream .w-body { color: var(--w-ink); }
+#warning.dream .w-foot { color: var(--w-mute); }
+#custom { color: var(--w-ink); }
+.tab { color: var(--w-mute); border-color: var(--w-line); }
+.cc-lbl, .picker, .cc-call { color: var(--w-mute); }
+.cc-prev, .cc-photo { border-color: var(--w-line); }
+.cc-nophoto, .cc-note { color: #a8a4b0; }
+.st { color: var(--w-ink); border-color: var(--w-line); }
+.st.on { background: var(--w-sel); color: #fff; border-color: var(--w-sel); }
+.sw { box-shadow: 0 0 0 1px var(--w-line); }
+.sw.on { box-shadow: 0 0 0 2px var(--w-sel); }
+.picker input { border-color: var(--w-line); }
+.cc-name input, .cc-call input { color: var(--w-ink); border-color: var(--w-shadow); }
+.pb { color: var(--w-ink); border-color: var(--w-shadow); }
+.pb.ghost { color: var(--w-mute); border-color: var(--w-line); }
+.cc-btns button { background: var(--w-sel); color: #fff; border-color: #fff; box-shadow: 0 3px 0 #1e1b24; }
+#cc-back { background: #fff; color: var(--w-ink); border-color: var(--w-line); box-shadow: 0 3px 0 var(--w-line); }
+.sw.none { color: #b4b0ba; }
+/* 키패드 */
+.dpad button { background: #fff; color: #6a6672 !important; box-shadow: inset 0 -2px 0 var(--w-line), 0 3px 0 var(--w-shadow); }
+.dpad button:active, .dpad button.on { background: #eeedf2; box-shadow: inset 0 -1px 0 var(--w-line); }
+.kround { background: radial-gradient(circle at 40% 35%, #ffffff, #e6e4ea); color: var(--w-ink); box-shadow: inset 0 2px 0 #fff, 0 0 0 1px var(--w-line), 0 4px 0 var(--w-shadow); }
+.kround:active, .kround.on { background: #eeedf2; box-shadow: inset 0 2px 0 #fff, 0 0 0 1px var(--w-line); }
+.k-who-move { color: var(--w-mute); }
+.rp button { color: #6a6672; box-shadow: inset 0 -2px 0 var(--w-line), 0 3px 0 var(--w-shadow); }
+.rp button.on { background: #eeedf2; }
+#controls { color: var(--w-mute); }
+#epi-bar i { background: #fff; }
+.kround { color: var(--w-ink) !important; }
+body.dream { background: linear-gradient(165deg, #f7f7fa 0%, #ecebf0 100%); }
