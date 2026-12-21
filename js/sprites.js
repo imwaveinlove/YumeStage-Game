@@ -539,6 +539,12 @@ CHIBI_WEAR.uf = {
   up:   ['.....assssa.....', '....assssssa....', '...aszsssszsa...', '...agzsssszga...', '....axxxxxxa....', '....axxqqxxa....', '....axxaaxxa....', '.....aoaaoa.....'],
   side: ['......asna......', '.....asnlza.....', '.....asslga.....', '.....asszga.....', '.....axxxqa.....', '.....axxxqa.....', '.....axaxqa.....', '......aooa......'],
 };
+// 여자 교복 us: 흰 셔츠 · 회색 치마(주름선 없이) · 넥타이
+CHIBI_WEAR.us = {
+  down: [CHIBI_WEAR.uf.down[0], CHIBI_WEAR.uf.down[1], CHIBI_WEAR.uf.down[2], CHIBI_WEAR.uf.down[3], '....axxxxxxa....', '...aqxxxxxxqa...', '.....agaaga.....', '.....aoaaoa.....'],
+  up:   [CHIBI_WEAR.uf.up[0], CHIBI_WEAR.uf.up[1], CHIBI_WEAR.uf.up[2], CHIBI_WEAR.uf.up[3], '....axxxxxxa....', '...aqxxxxxxqa...', '.....agaaga.....', '.....aoaaoa.....'],
+  side: [CHIBI_WEAR.uf.side[0], CHIBI_WEAR.uf.side[1], CHIBI_WEAR.uf.side[2], CHIBI_WEAR.uf.side[3], '.....axxxxa.....', '....axxxxxqa....', '......agga......', '......aooa......'],
+};
 // 찜질방 도트에서 머리로 칠하는 글자 (r 머리끈은 머리 그늘색으로 덮는다)
 const JJ_HAIR = { H: 1, s: 1, h: 1, R: 1, G: 1, u: 1, r: 1 };
 function chibiPalette(pal) {

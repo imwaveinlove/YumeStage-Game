@@ -63,6 +63,7 @@ const IS_TOUCH = window.matchMedia && matchMedia('(pointer: coarse)').matches;
 // -------------------------------------------------------------
 function addCorr(i, n) {
   S.corr[i] = clamp(S.corr[i] + n, 0, 100);
+  if (n >= 10 && horrorOn()) { blood(n >= 20 ? 2 : 1); shake(n >= 20 ? 2 : 1); }
   if (S.corr[i] >= 100) setEnding(S.mode === 'school' ? 'sc_dead' : 'dead', { cause: 'kaii', who: i });
   updateHUD();
 }
@@ -89,7 +90,7 @@ const STAGE_WEAR = { m: 'jk', f: 'dr' };
 const idolMode = () => (S ? S.mode === 'idol' : G.nextMode === 'idol');
 // 도시괴담: 남녀 모두 교복(흰 셔츠 · 회색 바지 · 넥타이)
 const schoolMode = () => (S ? S.mode === 'school' : G.nextMode === 'school');
-const wearOf = (g) => (schoolMode() ? 'uf' : idolMode() ? STAGE_WEAR[g] : WEAR_OF[g]) || 'cp';
+const wearOf = (g) => (schoolMode() ? (g === 'f' ? 'us' : 'uf') : idolMode() ? STAGE_WEAR[g] : WEAR_OF[g]) || 'cp';
 function applyCust() {
   for (let i = 0; i < 2; i++) {
     const c = CUST[i];
@@ -175,6 +176,7 @@ function scene(mapId, opts = {}) {
 function chapter(num, title) {
   if (G.pendingEnding) return NEVER();
   G.chapterTitle = `${num} ${title}`;
+  epiBeat({ k: 'ch', num, title });
   updateHUD();
   return new Promise((resolve) => {
     hideDialog();
@@ -270,7 +272,7 @@ function keyMode() {
   if (G.overlay) return ['none'];
   if (G.rhythm) return ['rhythm'];
   if (G.scene === 'warning') return ['next', '확인'];
-  if (G.scene === 'title') return ['choice', '메뉴를 눌러 고르세요'];
+  if (G.scene === 'title' || G.scene === 'epilogue') return ['choice', '메뉴를 눌러 고르세요'];
   if (G.scene === 'custom' || G.scene === 'ending') return ['none'];
   if (G.chapterWait) return ['next', '다음'];
   if (dlg) {
@@ -319,10 +321,11 @@ $('chapter').addEventListener('click', () => { if (G.chapterWait) G.chapterWait(
 $('ending').addEventListener('click', (e) => { if (G.scene === 'ending' && !E.ready && !e.target.closest('button')) endingInput(0, 'act'); });
 $('t-menu').addEventListener('click', (e) => {
   const d = e.target.closest('[data-k]');
+  if (d && G.scene === 'epilogue') { epiStop(); return; }
   if (!d || G.scene !== 'title') return;
   T.idx = +d.dataset.k; titleInput(0, 'act');
 });
-$('t-gallery').addEventListener('click', () => { if (G.scene === 'title' && T.gallery) titleInput(0, 'act'); });
+$('t-gallery').addEventListener('click', (e) => { if (G.scene === 'title' && T.gallery && e.target.closest('.g-back')) titleInput(0, 'act'); });
 $('warning').addEventListener('click', () => { if (G.scene === 'warning') closeWarning(); });
 
 function onPress(p, a) {
@@ -330,6 +333,7 @@ function onPress(p, a) {
   if (G.rhythm) return G.rhythm.input(p, a);
   if (G.scene === 'warning') { if (a === 'act') closeWarning(); return; }
   if (G.scene === 'title') return titleInput(p, a);
+  if (G.scene === 'epilogue') { if (a === 'act') epiStop(); return; }
   if (G.scene === 'custom') return;
   if (G.scene === 'ending') return endingInput(p, a);
   if (G.chapterWait) { if (a === 'act') G.chapterWait(); return; }
@@ -426,6 +430,7 @@ function setHead(name, kaii) {
 
 function say(name, text, opt = {}) {
   if (G.pendingEnding) return NEVER();
+  epiCast(name);
   return new Promise((resolve) => {
     showDialog();
     setSpeaker(name);
@@ -543,6 +548,7 @@ function joint(options, prompt) {
         render();
         if (lock[0] && lock[1]) {
           dlg = { input() {}, wait: true };
+          epiBeat({ k: 'pick', prompt: prompt || '', a: options[idx[0]], b: options[idx[1]] });
           setTimeout(() => { dlg = null; D.choices.innerHTML = ''; resolve([idx[0], idx[1]]); }, 450);
         }
       },
@@ -1143,9 +1149,9 @@ const TD_STORY = {
 let lastScreenSig = '';
 function syncScreens() {
   const pre = G.scene === 'title' || G.scene === 'warning' || G.scene === 'custom';
-  const mode = G.scene === 'title' ? (T.items[T.idx] || [])[1] : (S ? (S.mode || 'new') : G.nextMode);
-  const horror = (G.scene === 'warning' || G.scene === 'custom' || (S && G.scene !== 'title')) && (mode === 'new' || mode === 'school');
-  const sig = [G.scene, pre, mode, horror, T.gallery].join('|');
+  const mode = G.scene === 'title' || G.scene === 'epilogue' ? (T.stage || (T.items[T.idx] || [])[1]) : (S ? (S.mode || 'new') : G.nextMode);
+  const horror = (G.scene === 'warning' || G.scene === 'custom' || T.stage || (S && G.scene !== 'title')) && (mode === 'new' || mode === 'school');
+  const sig = [G.scene, pre, mode, horror, T.gallery, T.stage].join('|');
   if (sig === lastScreenSig) return;
   lastScreenSig = sig;
   const ph = $('phone');
@@ -1156,47 +1162,80 @@ function syncScreens() {
   $('top-deco').classList.toggle('hidden', !pre);
   const el = $('top-deco');
   const sub = el.querySelector('.td-sub'), name = el.querySelector('.td-name'), pick = $('td-pick');
-  if (G.scene === 'title') {
+  if (G.scene === 'title' && !T.stage) {
     sub.textContent = '두 사람이 함께 꾸는';
     name.textContent = '꿈길 이야기';
-    const desc = { new: '▸ 구룡이문 · 괴이가 사는 홍콩 슬럼에서 살아남기', idol: '▸ 꿈의 무대 · 라이벌 팀과 겨루는 아이돌 배틀', school: '▸ 도시괴담 · 자정의 학교에 갇힌 두 사람', gallery: '▸ 지금까지 본 엔딩 모아 보기' };
-    pick.textContent = T.gallery ? '▸ 엔딩 목록' : desc[mode] || '';
+    const desc = { new: '괴이가 사는 홍콩 슬럼에서 살아남기', idol: '라이벌 팀과 겨루는 아이돌 배틀', school: '자정의 학교에 갇힌 두 사람' };
+    pick.textContent = desc[mode] || '';
   } else {
     const t = TD_STORY[mode] || TD_STORY.idol;
     sub.textContent = t[0]; name.textContent = t[1]; pick.textContent = t[2];
   }
   el.classList.toggle('horror', horror);
 }
-const T = { idx: 0, items: [], gallery: false };
-function buildTitle() {
+// 타이틀: 먼저 이야기를 고르고, 그 이야기 안에서 시작 / 엔딩 수집 / 에필로그 영상을 고른다
+const T = { idx: 0, items: [], gallery: false, stage: null };
+const STAGES = [['구룡이문', 'new', '공포 생존'], ['꿈의 무대', 'idol', '아이돌 배틀'], ['도시괴담 · 학교괴담', 'school', '공포 탐색']];
+const stageOrder = (m) => (m === 'idol' ? IDOL_ENDING_ORDER : m === 'school' ? SCHOOL_ENDING_ORDER : ENDING_ORDER);
+function buildTitle(stage) {
   S = null;
   G.mapId = 'alley'; G.ex = null; G.exDone = null; G.sceneChars = null; G.focus = null;
   players = []; mobs = [];
-  T.items = [['구룡이문 — 공포 생존', 'new'], ['꿈의 무대 — 아이돌 배틀', 'idol'], ['도시괴담 — 학교괴담', 'school'], ['엔딩 목록', 'gallery']];
   applyCust();
-  T.idx = 0; T.gallery = false;
+  T.gallery = false;
+  setTitleStage(stage || null);
   hideDialog();
   updateHUD();
+}
+function setTitleStage(stage) {
+  T.stage = stage;
+  if (!stage) {
+    T.items = STAGES.map(([name, k, tag]) => [`${name}<small>${tag}</small>`, k]);
+    T.idx = Math.max(0, STAGES.findIndex((st) => st[1] === G.nextMode));
+  } else {
+    T.items = [['시작하기', 'start'], ['엔딩 수집', 'gallery'], ['에필로그 영상', 'epi'], ['◀ 다른 이야기 고르기', 'back']];
+    T.idx = 0;
+  }
   renderTitle();
 }
 function renderTitle() {
   const seen = seenEndings();
-  const ALL = ENDING_ORDER.concat(IDOL_ENDING_ORDER, SCHOOL_ENDING_ORDER);
-  const cnt = ALL.filter((k) => seen[k]).length;
+  const st = STAGES.find((x) => x[1] === T.stage);
+  $('t-head').textContent = st ? st[0] : '이야기를 고르세요';
   $('t-menu').classList.toggle('hidden', T.gallery);
   $('t-gallery').classList.toggle('hidden', !T.gallery);
-  $('t-menu').innerHTML = T.items.map((it, k) => `<div data-k="${k}" class="${k === T.idx ? 'sel' : ''}">${it[0]}${it[1] === 'gallery' ? ` (${cnt}/${ALL.length})` : ''}</div>`).join('');
-  const rows = (order) => order.map((k) => seen[k] ? `<div class="row">★ ${ENDING_NAMES[k]}</div>` : `<div class="row lock">☆ ？？？<br>　힌트: ${ENDING_HINTS[k]}</div>`).join('');
-  $('t-gallery').innerHTML = '<h3>엔딩 목록</h3><h4>구룡이문</h4>' + rows(ENDING_ORDER) + '<h4>꿈의 무대</h4>' + rows(IDOL_ENDING_ORDER) + '<h4>도시괴담 · 학교괴담</h4>' + rows(SCHOOL_ENDING_ORDER) +
-    '<div class="hint">F / Enter — 돌아가기</div>';
+  const cnt = (m) => stageOrder(m).filter((k) => seen[k]).length;
+  $('t-menu').innerHTML = T.items.map((it, k) => {
+    let label = `<span class="lb">${it[0]}</span>`;
+    if (!T.stage) label += `<em>엔딩 ${cnt(it[1])}/${stageOrder(it[1]).length}</em>`;
+    else if (it[1] === 'gallery') label += `<em>${cnt(T.stage)}/${stageOrder(T.stage).length}</em>`;
+    else if (it[1] === 'epi' && !epiHas(T.stage)) label += '<em>기록 없음</em>';
+    return `<div data-k="${k}" class="${k === T.idx ? 'sel' : ''}${it[1] === 'back' ? ' back' : ''}">${label}</div>`;
+  }).join('');
+  if (T.gallery && T.stage) {
+    const rows = stageOrder(T.stage).map((k) => seen[k] ? `<div class="row">★ ${ENDING_NAMES[k]}</div>` : `<div class="row lock">☆ ？？？<br><span>힌트: ${ENDING_HINTS[k]}</span></div>`).join('');
+    $('t-gallery').innerHTML = `<h3>엔딩 수집 ${cnt(T.stage)}/${stageOrder(T.stage).length}</h3><div class="g-list">${rows}</div><button class="g-back" type="button">◀ 돌아가기</button>`;
+    $('t-gallery').querySelector('.g-list').scrollTop = 0;
+  }
 }
 function titleInput(p, a) {
-  if (T.gallery) { if (a === 'act') { T.gallery = false; renderTitle(); } return; }
+  if (T.gallery) {
+    const list = $('t-gallery').querySelector('.g-list');
+    if (a === 'up' && list) list.scrollTop -= 48;
+    else if (a === 'down' && list) list.scrollTop += 48;
+    else if (a === 'act' || a === 'back') { T.gallery = false; renderTitle(); }
+    return;
+  }
+  if (a === 'back') { if (T.stage) setTitleStage(null); return; }
   if (a === 'up') T.idx = (T.idx + T.items.length - 1) % T.items.length;
   else if (a === 'down') T.idx = (T.idx + 1) % T.items.length;
   else if (a === 'act') {
-    if (T.items[T.idx][1] === 'gallery') T.gallery = true;
-    else return openNotice(T.items[T.idx][1]);
+    const k = T.items[T.idx][1];
+    if (!T.stage) { G.nextMode = k; setTitleStage(k); return; }
+    if (k === 'start') return openNotice(T.stage);
+    if (k === 'gallery') T.gallery = true;
+    else if (k === 'epi') return epiPlay(T.stage);
+    else if (k === 'back') return setTitleStage(null);
   }
   renderTitle();
 }
@@ -1467,6 +1506,8 @@ function closeLook() {
 $('btn-look').addEventListener('click', openLook);
 document.addEventListener('keydown', (e) => {
   if (e.code !== 'Escape' || (e.target && e.target.tagName === 'INPUT')) return;
+  if (G.scene === 'title') { titleInput(0, 'back'); return; }
+  if (G.scene === 'epilogue') { epiStop(); return; }
   if (G.overlay === 'custom' && $('crop').classList.contains('hidden')) closeLook();
   else if (!G.overlay) openLook();
 });
@@ -1474,12 +1515,13 @@ $('cc-back').addEventListener('click', () => {
   $('custom').classList.add('hidden');
   $('title').classList.remove('hidden');
   G.scene = 'title';
-  buildTitle();
+  buildTitle(G.nextMode);
 });
 
 function startGame() {
   S = newState();
   players = [mkPlayer(0), mkPlayer(1)];
+  epiStart();
   G.pendingEnding = null; G.trans = null; G.busy = false; G.ex = null; G.exDone = null; G.chapterWait = null; G.rhythm = null;
   if (G.nextMode === 'idol') {
     S.mode = 'idol';
@@ -1521,7 +1563,9 @@ function showEnding() {
   hideDialog();
   updateHUD();
   markSeen(id);
+  epiSave(id, info);
   const def = ENDINGS[id];
+  if (def.cls === 'e-dead' && horrorOn()) { blood(3); bang(1, ''); }
   const el = $('ending');
   el.className = def.cls;
   el.querySelector('.e-label').textContent = def.label;
@@ -1554,7 +1598,7 @@ function backToTitle() {
   $('title').classList.remove('hidden');
   G.scene = 'title';
   G.busy = false;
-  buildTitle();
+  buildTitle(S ? (S.mode || 'new') : null);
 }
 $('e-title').addEventListener('click', backToTitle);
 $('e-save').addEventListener('click', async () => {

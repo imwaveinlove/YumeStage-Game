@@ -231,6 +231,7 @@ async function room304() {
   const F = S.flags;
   if (!S.items.lighter) S.items.lighter = true;   // 라이터가 없으면 들려 준다
   scene('room', { dusk: true });
+  await bang(1);
   await narr('야시장으로 가는 길목. 좁은 계단을 내려서자 등 뒤에서 철문이 쾅 닫혔다.\n문패엔 「304」. ……먼저 갇혔다던 그 방이다.');
   await say(B, '불부터 켜자. 아무것도 안 보여.');
   await persona(0, 'think');
@@ -872,6 +873,8 @@ Story.altar = async () => {
   await narr('둘은 각자 붉은 원 위에 섰다. 네 개의 명패를 제단에 올린다.\n阿蘭, 四手, 默, 紅月 — 향로에 불씨를 대자, 성채 전체가 숨을 죽였다.');
   await say('홍마마', '그만둬…! 여기가 너희 집이야! 배고픔도, 이별도 없는 곳이라고!');
   await say('???', '◈◈◈ ◇◇◇ ※※※ !!!!', { kaii: true, trans: canUnderstand() ? '태우지 마 태우지 마 태우지 마' : undefined });
+  await bang(3);
+  blood(2);
   await narr('골목 곳곳에서 괴이들의 비명이 터져 나온다.');
   const [a, b] = await joint(['불을 지핀다', '…멈춘다'], '불을 지필까? (둘의 마음이 같아야 한다)');
   if (a < 0) return;

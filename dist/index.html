@@ -37,6 +37,8 @@
         <div id="toast"></div>
         <div id="place"></div>
         <button id="btn-look" class="hidden" type="button" aria-label="게임 중 외모 바꾸기">외모</button>
+        <canvas id="fx-blood" width="480" height="352" aria-hidden="true"></canvas>
+        <div id="fx-bang" aria-hidden="true"></div>
       </div>
 
       <!-- 장 카드 -->
@@ -51,6 +53,14 @@
           <div class="td-name">꿈길 이야기</div>
           <div class="td-pick" id="td-pick"></div>
         </div>
+      </div>
+
+      <!-- 에필로그 영상 -->
+      <div id="epi" class="hidden">
+        <canvas id="epi-cv" width="480" height="352"></canvas>
+        <div id="epi-cap"><div class="ec-k"></div><div class="ec-t"></div><div class="ec-s"></div></div>
+        <div id="epi-credits"><div class="cr-roll"></div></div>
+        <div id="epi-bar"><i></i></div>
       </div>
       </div>
     </div>
@@ -82,10 +92,10 @@
 
       <!-- 타이틀 메뉴 -->
       <div id="title">
-        <div class="t-head">이야기를 고르세요</div>
+        <div class="t-head" id="t-head">이야기를 고르세요</div>
         <div id="t-menu"></div>
         <div id="t-gallery" class="hidden"></div>
-        <div class="t-keys">방향키·WASD 이동 · Enter·F 확인</div>
+        <div class="t-keys">방향키·WASD 고르기, Enter·F 확인, Esc 뒤로</div>
       </div>
 
       <!-- 캐릭터 만들기 -->

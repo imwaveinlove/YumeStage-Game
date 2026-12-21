@@ -8,8 +8,8 @@
 
 // ---------- 등장인물 ----------
 Object.assign(PALS, {
-  ghost13: { k: '#0a0a0e', h: '#141418', s: '#dfe6ea', e: '#141418', c: '#3a4a6a', p: '#2a2a3a', wear: 'uf', faceless: true },
-  jaehee:  { k: '#0a0a0e', h: '#1c1a20', s: '#f2e6dc', e: '#3a2a24', c: '#3a4a6a', p: '#2a2a3a', wear: 'uf' },
+  ghost13: { k: '#0a0a0e', h: '#141418', s: '#dfe6ea', e: '#141418', c: '#3a4a6a', p: '#2a2a3a', wear: 'us', faceless: true },
+  jaehee:  { k: '#0a0a0e', h: '#1c1a20', s: '#f2e6dc', e: '#3a2a24', c: '#3a4a6a', p: '#2a2a3a', wear: 'us' },
 });
 Object.assign(NPC_COL, { '교내 방송': '#9ad0ff', '13번': '#c8d8e8', '윤재희': '#e8f0ff', '감독 선생님': '#a8a8b8' });
 Object.assign(NPC_ID_OF, { '13번': 'ghost13', '윤재희': 'jaehee' });
@@ -260,6 +260,8 @@ async function scPrologue() {
   await say('교내 방송', '시험 중 유의 사항을 안내합니다.');
   for (const r of SC_RULES) await say('교내 방송', r);
   await say('교내 방송', '……그럼, 행운을 빕니다. 13번 학생도.');
+  await bang(3);
+  await narr('쾅, 쾅, 쾅.\n누군가 교실 앞문을 밖에서 두드렸다. 문틈으로 실내화 한 짝이 보였다가, 사라졌다.');
   await say(B, '13번…? 우리 반 13번이 누구였더라.');
   await say(A, '…모르겠어. 생각이 안 나.');
   await persona(0, 'think');
@@ -307,7 +309,7 @@ async function scPrologue() {
         look: async () => {
           await narr('까만 창문에 교실 안이 비친다.\n책상들, 꺼진 형광등, 그리고 나란히 선 두 사람.');
           await narr('……그리고 그 뒤 13번 자리에 앉아 있는, 한 사람.\n돌아보면, 아무도 없다.');
-          if (!F.scWindow) { F.scWindow = true; addCorr(0, 2); addCorr(1, 2); await persona(1, 'scare'); await narr('(둘 다 침식 +2)'); }
+          if (!F.scWindow) { F.scWindow = true; blood(1); shake(2); addCorr(0, 2); addCorr(1, 2); await persona(1, 'scare'); await narr('(둘 다 침식 +2)'); }
         },
       },
       {
@@ -331,7 +333,10 @@ async function scPrologue() {
       },
       {
         map: 'sc_class', name: '앞문', at: [[19, 2]],
-        look: async () => { await narr('앞문은 밖에서 의자로 막혀 있다. 아무리 밀어도 꿈쩍하지 않는다.'); },
+        look: async () => {
+          await narr('앞문은 밖에서 의자로 막혀 있다. 아무리 밀어도 꿈쩍하지 않는다.');
+          if (!S.flags.scFrontKnock) { S.flags.scFrontKnock = true; await bang(2); await narr('…문 너머에서 똑같이 두 번, 문을 밀었다.'); }
+        },
       },
       {
         map: 'sc_class', name: '뒷문 자물쇠', at: [[19, 10]],
@@ -366,7 +371,8 @@ async function scChapter1() {
   const A = N(0), B = N(1), F = S.flags;
   scene('sc_hall2', { night: true });
   await chapter('제1장', '자정의 복도');
-  await narr('복도는 끝이 보이지 않을 만큼 길었다.\n그때, 어디선가 피아노 소리가 들려왔다. 같은 소절이 몇 번이고 끊겼다가 다시 시작된다.');
+  await bang(2);
+  await narr('등 뒤에서 교실 문이 저절로 닫혔다.\n복도는 끝이 보이지 않을 만큼 길었다.\n그때, 어디선가 피아노 소리가 들려왔다. 같은 소절이 몇 번이고 끊겼다가 다시 시작된다.');
   await say(B, '…음악실 쪽이야.');
   await persona(0, 'scare');
   await narr('멀리서 실내화 끄는 소리. 탁, 탁, 탁.\n규칙 둘 — 실내화 소리가 들리면, 멈추지 말고 걸을 것.');
@@ -478,6 +484,7 @@ async function scStairs() {
   }
   for (const i of [0, 1]) {
     if ((i === 0 ? a : b) !== 0) continue;
+    await bang(1, '쿵');
     addCorr(i, 12);
     await narr(`「…열, 열하나, 열둘—」\n${J(N(i), '이', '가')} 센 열세 번째 계단은, 있을 리 없는 계단이었다.\n차가운 손이 발목을 붙잡았다가 놓았다. (${N(i)} 침식 +12)`);
   }
@@ -517,6 +524,8 @@ const SC_SPOTS_3F = [
       F.scMirror = true;
       const p = G.ex ? G.ex.active : 0;
       await narr('금이 간 거울. 두 사람의 얼굴이 비친다.\n…그리고 그 사이로, 교복을 입은 긴 머리의 학생이 천천히 고개를 든다.');
+      await bang(1, '쨍');
+      blood(1);
       await persona(1 - p, 'kaii');
       await say('13번', '…너, 이름이 뭐야?', { kaii: true });
       await narr('규칙 넷 — 누군가 이름을 물으면, 자기 이름을 말하지 말 것.');
@@ -585,6 +594,7 @@ const SC_SPOTS_3F = [
         return;
       }
       addCorr(0, 3); addCorr(1, 3);
+      shake(2); fxThump(0.6);
       await narr('다이얼이 헛돈다. 등 뒤의 의자 하나가 삐걱, 이쪽으로 돌아앉았다. (둘 다 침식 +3)');
       await persona(0, 'wrong');
     },
@@ -628,6 +638,9 @@ async function scChapter3() {
   scene('sc_hall3', { night: true });
   await chapter('제3장', '종례');
   await chime(3);
+  await bang(3);
+  await narr('쾅! 쾅! 쾅!\n학교의 모든 교실 문이 한꺼번에 닫혔다. 창문마다 손바닥 자국이 번졌다.');
+  blood(2);
   await say('교내 방송', '종례 시간입니다. 모든 학생은 교실로 돌아오십시오.');
   await say('교내 방송', '……출석을 부르겠습니다. 1번. 2번. 3번……');
   await narr('출석 부르는 소리가 13번 앞에서 멈췄다. 그리고 다시 처음부터.\n복도 끝에서, 실내화 소리가 하나 더 늘었다.');

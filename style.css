@@ -541,35 +541,35 @@ body { transition: background .4s; }
 }
 .ds-top, .ds-bot {
   padding: calc(var(--u) * 2.2) calc(var(--u) * 3.4) calc(var(--u) * 3);
-  background: linear-gradient(160deg, #fff4fb, #ffd7ec 55%, #f6c3e2);
-  box-shadow: inset 0 2px 0 #ffffff, inset 0 -3px 0 #e8a8cf, 0 10px 30px #b07ab033;
+  background: linear-gradient(160deg, #ffffff, #f6f5f8 55%, #ebe9ef);
+  box-shadow: inset 0 2px 0 #ffffff, inset 0 -3px 0 #d6d3dc, 0 10px 30px #00000033;
 }
 .ds-top { border-radius: calc(var(--u) * 6) calc(var(--u) * 6) calc(var(--u) * 2.4) calc(var(--u) * 2.4); }
 .ds-bot {
   border-radius: calc(var(--u) * 2.4) calc(var(--u) * 2.4) calc(var(--u) * 6) calc(var(--u) * 6);
-  background: linear-gradient(200deg, #f2fbff, #cdeeff 55%, #b5e0fb);
-  box-shadow: inset 0 2px 0 #ffffff, inset 0 -3px 0 #8ec8ec, 0 10px 30px #6aa8d033;
+  background: linear-gradient(200deg, #ffffff, #f6f5f8 55%, #ebe9ef);
+  box-shadow: inset 0 2px 0 #ffffff, inset 0 -3px 0 #d6d3dc, 0 10px 30px #00000033;
 }
 /* 경첩 */
 .ds-hinge {
   width: calc(var(--stage-w) * 0.86); height: calc(var(--u) * 3);
-  background: linear-gradient(#efe6ff, #cdb8f0 50%, #efe6ff);
+  background: linear-gradient(#ffffff, #dcd9e2 50%, #ffffff);
   border-radius: 99px; position: relative; z-index: 1;
-  box-shadow: 0 1px 0 #fff inset, 0 2px 4px #8a6ab044;
+  box-shadow: 0 1px 0 #fff inset, 0 2px 4px #00000033;
 }
-.ds-hinge span { position: absolute; left: 8%; right: 8%; top: 45%; height: 1px; background: #b49ad8; }
+.ds-hinge span { position: absolute; left: 8%; right: 8%; top: 45%; height: 1px; background: #c8c4d0; }
 .ph-top { gap: calc(var(--u) * 3); align-items: center; padding-bottom: calc(var(--u) * 1.6); }
-.ph-speaker { background: repeating-linear-gradient(90deg, #d79ac0 0 3px, transparent 3px 6px); box-shadow: none; height: calc(var(--u) * 1.4); }
+.ph-speaker { background: repeating-linear-gradient(90deg, #c4c0cc 0 3px, transparent 3px 6px); box-shadow: none; height: calc(var(--u) * 1.4); }
 .ph-dot { width: calc(var(--u) * 1.6); height: calc(var(--u) * 1.6); border-radius: 50%; background: #ff9cce; box-shadow: 0 0 6px #ff9cce; }
 
 /* 화면 테두리: 하얀 베젤 */
 #stage, #screen-top {
   position: relative; width: var(--stage-w); overflow: hidden; background: #000;
   border: 3px solid #fff; border-radius: 4px;
-  box-shadow: 0 0 0 2px #e6b8d6, inset 0 0 0 1px #0004;
+  box-shadow: 0 0 0 2px #d6d3dc, inset 0 0 0 1px #0004;
   font-size: calc(var(--u) * 3.6);
 }
-#stage { box-shadow: 0 0 0 2px #9fd2f0, inset 0 0 0 1px #0004; }
+#stage { box-shadow: 0 0 0 2px #d6d3dc, inset 0 0 0 1px #0004; }
 #screen-top { display: flex; flex-direction: column; }
 #stage { aspect-ratio: auto; }
 .ds-bot .ph-keys { margin-top: var(--keys-gap); }
@@ -689,3 +689,81 @@ body.narrow .ds-hinge { height: 10px; }
 /* 브릿지 「없음」 칸 */
 .sw.none { background: #fff; color: #b8a8c8; font-size: calc(var(--u) * 2.6); line-height: 1; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
 #hud-tab-l{font-style:normal}
+
+/* ---------- 타이틀: 이야기 고르기 → 이야기 메뉴 ---------- */
+#t-menu div { display: flex; justify-content: flex-start; align-items: baseline; gap: 6px; }
+#t-menu div small { font-size: 0.72em; opacity: .75; margin-left: 6px; margin-right: auto; }
+#t-menu div em { font-style: normal; font-size: 0.72em; opacity: .8; margin-left: auto; }
+#t-menu div .lb { text-align: left; }
+#t-menu div.back { background: transparent; box-shadow: none; border-style: dashed; }
+#t-menu div.back.sel { background: linear-gradient(90deg, #ff9fcf, #9fd4ff); border-style: solid; }
+/* 엔딩 수집: 목록만 스크롤, 돌아가기 버튼은 늘 보이게 */
+#t-gallery { display: flex; flex-direction: column; max-height: 82%; width: 90%; padding: 10px 12px; }
+#t-gallery .g-list { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; flex: 1 1 auto; min-height: 0; padding-right: 4px; }
+#t-gallery .row { padding: 5px 0; border-bottom: 1px dashed #e8dcf5; line-height: 1.45; }
+#t-gallery .row span { font-size: 0.9em; }
+#t-gallery .g-back {
+  flex: none; margin-top: 8px; font: inherit; padding: 6px 10px; cursor: pointer;
+  background: #fff; color: #7a5a98; border: 2px solid #e2cdf5; border-radius: 99px;
+}
+#t-gallery .g-back:focus-visible { outline: 2px solid #ff8cc4; outline-offset: 2px; }
+
+/* ---------- 호러 연출 ---------- */
+#phone.fx-shake { animation: fxShake .36s cubic-bezier(.36,.07,.19,.97); }
+@keyframes fxShake {
+  0%, 100% { transform: translate(0, 0); }
+  15% { transform: translate(calc(var(--sh) * -1), var(--sh)) rotate(-0.6deg); }
+  30% { transform: translate(var(--sh), calc(var(--sh) * -1)) rotate(0.5deg); }
+  45% { transform: translate(calc(var(--sh) * -0.8), calc(var(--sh) * 0.4)); }
+  60% { transform: translate(calc(var(--sh) * 0.6), calc(var(--sh) * 0.6)) rotate(-0.3deg); }
+  80% { transform: translate(calc(var(--sh) * -0.3), 0); }
+}
+#fx-blood { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; opacity: 0; transition: opacity .15s; mix-blend-mode: multiply; }
+#fx-blood.on { opacity: .92; }
+#fx-blood.dry { opacity: 0; transition: opacity 1.5s ease-in; }
+#fx-bang { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
+#fx-bang.flash { animation: fxFlash .3s ease-out; }
+@keyframes fxFlash { 0% { background: rgba(160,0,20,.5); } 100% { background: rgba(160,0,20,0); } }
+#fx-bang b {
+  position: absolute; transform: translate(-50%, -50%) rotate(var(--rot)); font-weight: normal;
+  color: #fff; text-shadow: 3px 3px 0 #8a0010, -2px -2px 0 #2a0008, 0 0 14px #ff2a3a;
+  animation: fxWord 1.2s ease-out forwards; white-space: nowrap;
+}
+@keyframes fxWord { 0% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--rot)) scale(2.2); } 12% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--rot)) scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--rot)) scale(.96); } }
+@media (prefers-reduced-motion: reduce) { #fx-bang b { animation-duration: 1.6s; } }
+
+/* ---------- 에필로그 영상 ---------- */
+#epi { position: absolute; inset: 0; z-index: 12; background: #000; overflow: hidden; }
+#epi-cv { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+#epi-cap {
+  position: absolute; left: 0; right: 0; bottom: 9%; text-align: center; padding: 0 8%;
+  color: #fff; text-shadow: 0 2px 0 #000, 0 0 10px #000; opacity: 0;
+}
+#epi-cap.in { animation: epiCap 0.9s ease-out forwards; }
+@keyframes epiCap { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+#epi-cap .ec-k { font-size: 0.75em; letter-spacing: .15em; color: #ffb3c8; }
+#epi-cap .ec-t { font-size: 1.35em; margin: 2px 0 4px; }
+#epi-cap .ec-s { font-size: 0.8em; white-space: pre-line; color: #e8e0f0; }
+#epi.dream #epi-cap .ec-k { color: #ffd0ec; }
+#epi-cap.c-open { bottom: 38%; }
+#epi-cap.c-open .ec-t, #epi-cap.c-end .ec-t { font-size: 1.9em; }
+#epi.horror #epi-cap.c-open .ec-t { color: #ff2a6a; text-shadow: 0 0 12px #ff2a6a; }
+#epi-cap.c-end { bottom: 36%; }
+#epi-cap.c-end.e-true .ec-k { color: #ffe08a; }
+#epi-cap.c-end.e-dead .ec-k { color: #ff3a3a; }
+#epi-cap.c-credits { display: none; }
+#epi-credits { position: absolute; inset: 0; display: none; overflow: hidden; text-align: center; color: #eee; }
+#epi-credits.on { display: block; }
+#epi-credits .cr-roll { position: absolute; left: 0; right: 0; top: 100%; animation: crRoll var(--dur, 8s) linear forwards; }
+#epi-credits.on .cr-roll { animation-name: crRoll; }
+@keyframes crRoll { from { top: 100%; transform: translateY(0); } to { top: 0; transform: translateY(-100%); } }
+.cr-title { font-size: 1.8em; color: #ffd0dc; }
+#epi.dream .cr-title { color: #ffb3d9; }
+.cr-sub { font-size: 0.8em; color: #a898b8; margin-bottom: 1.6em; }
+.cr-h { font-size: 0.72em; color: #a898b8; margin-top: 1.4em; letter-spacing: .12em; }
+.cr-n { font-size: 1.05em; margin-top: 3px; }
+.cr-end { margin-top: 2.4em; font-size: 0.85em; color: #ffd870; }
+#epi-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #ffffff22; }
+#epi-bar i { display: block; height: 100%; width: 0; background: #ff8cc4; }
+/* 터치 기기에서는 키보드 안내를 숨긴다 */
+@media (hover: none) and (pointer: coarse) { .t-keys { display: none; } }
