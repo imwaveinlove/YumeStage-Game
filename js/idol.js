@@ -238,9 +238,9 @@ function hitBlip(hz, peak) {
 // 무대 곡: 콘셉트마다 한 곡. 원곡에서 가장 신나는 26초를 마디에 맞춰 잘랐고, 끝은 페이드아웃
 // bpm·마디는 원곡의 박자 분석(huashu-motion om beats)에서 읽은 값. 첫 마디는 카운트
 const SONGS = {
-  카리스마: { title: 'Digital Rebellion', src: 'audio/digital-rebellion.mp3', bpm: 130, dur: 25.9, density: 0.66, key: 65, eighths: true, seed: 23 },
-  청량: { title: 'Summer Bounce', src: 'audio/summer-bounce.mp3', bpm: 125, dur: 26.9, density: 0.6, key: 66, eighths: true, seed: 11 },
-  몽환: { title: 'Celestial Arpeggios', src: 'audio/celestial-arpeggios.mp3', bpm: 147, dur: 26.1, density: 0.72, key: 59, eighths: false, seed: 37 },
+  카리스마: { title: 'Digital Rebellion', src: 'audio/digital-rebellion.mp3', bpm: 130, off: 0.89, dur: 25.9, density: 0.66, key: 65, eighths: true, seed: 23 },
+  청량: { title: 'Summer Bounce', src: 'audio/summer-bounce.mp3', bpm: 125, off: 0.86, dur: 26.9, density: 0.6, key: 66, eighths: true, seed: 11 },
+  몽환: { title: 'Celestial Arpeggios', src: 'audio/celestial-arpeggios.mp3', bpm: 147, off: 0.97, dur: 26.1, density: 0.72, key: 59, eighths: false, seed: 37 },
 };
 SONGS['우리다운 무대'] = SONGS.몽환;
 const SONG_FADE = 2.6;
@@ -671,6 +671,7 @@ async function idolRound(k) {
   scene('stage', { bright: true });
   I.mc = true;
   const song = SONGS[concept] || SONGS.청량;
+  I.lastSong = SONGS[concept] ? concept : '청량';
   await say('MC 하루', `이어서 「${I.unit}」! 곡은 「${song.title}」, 콘셉트는 「${concept}」입니다!`);
   await say(A, pq(0, 'idolStart') || `${addr(0, 1)}, 가자.`);
   await say(B, pq(1, 'idolStart') || '응. 끝까지 같이.');

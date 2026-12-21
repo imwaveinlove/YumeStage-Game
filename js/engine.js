@@ -55,7 +55,7 @@ const IS_TOUCH = window.matchMedia && matchMedia('(pointer: coarse)').matches;
 // -------------------------------------------------------------
 function addCorr(i, n) {
   S.corr[i] = clamp(S.corr[i] + n, 0, 100);
-  if (n >= 10 && horrorOn()) { blood(n >= 20 ? 2 : 1); shake(n >= 20 ? 2 : 1); }
+  if (n >= 10 && horrorOn()) shake(n >= 20 ? 2 : 1);
   if (S.corr[i] >= 100) setEnding(S.mode === 'school' ? 'sc_dead' : 'dead', { cause: 'kaii', who: i });
   updateHUD();
 }
@@ -198,6 +198,8 @@ function explore(cfg) {
     updateHUD();
   });
 }
+// 탐색 중 다른 맵으로 순간 이동 (거울 등)
+function warp(to, arr) { if (G.ex) G.trans = { t: 0, to, arr, end: false }; }
 function finishExplore(v) {
   const r = G.exDone;
   if (!r) return;
@@ -802,7 +804,7 @@ function updateMobs() {
     if (Math.abs(m.fx - pl.fx) < 10 && Math.abs(m.fy - pl.fy) < 10) {
       party.forEach((q) => { q.hurtCd = 100; });
       addCorr(pl.i, 12);
-      toast(`${J(N(pl.i), '이', '가')} 그림자에 닿았다! 침식 +12`);
+      toast(`${J(N(pl.i), '이', '가')} ${curMap().mobName || '그림자'}에 닿았다! 침식 +12`);
       const nm = newMob(); if (nm) Object.assign(m, nm);
     }
   }
@@ -873,6 +875,7 @@ function darkness() {
   if (S.mode === 'idol') a = 0;
   if (m.indoor) a *= 0.55;
   if (m.dark) a = Math.max(a, 0.6);
+  if (m.dim != null && a > m.dim) a = m.dim;
   return a;
 }
 
@@ -908,7 +911,7 @@ function render() {
   if (S) {
     for (const n of visibleNpcs()) {
       const oy = n.float ? Math.round(Math.sin(G.frame / 18 + n.x) * 1.5) : 0;
-      ents.push({ y: n.y * TS, draw: () => { if (n.spr === 'human') g.drawImage(getHumanSprite(n.pal, 'down', n.style), n.x * TS - HUM_OX, n.y * TS - HUM_OY); else g.drawImage(getSprite(n.spr, n.pal, false), n.x * TS, n.y * TS - 2 + oy); } });
+      ents.push({ y: n.y * TS, draw: () => { if (n.draw) n.draw(g, n.x * TS, n.y * TS, G.frame); else if (n.spr === 'human') g.drawImage(getHumanSprite(n.pal, 'down', n.style), n.x * TS - HUM_OX, n.y * TS - HUM_OY); else g.drawImage(getSprite(n.spr, n.pal, false), n.x * TS, n.y * TS - 2 + oy); } });
       if (G.speaker && G.speaker.npc === n.id) bubbles.push([n.x * TS + 8, n.y * TS - (n.spr === 'human' ? 9 : 4)]);
     }
     if (exploring) {
@@ -924,6 +927,7 @@ function render() {
       });
     }
     for (const mb of mobs) ents.push({ y: mb.fy, draw: () => {
+      if (m.mobDraw) { m.mobDraw(g, mb.fx, mb.fy, G.frame); return; }
       g.globalAlpha = 0.75 + 0.25 * Math.sin(G.frame / 6);
       g.drawImage(getSprite('shadow', 'shadow', false), mb.fx, mb.fy - 2 + Math.round(Math.sin(G.frame / 8) * 2));
       g.globalAlpha = 1;
@@ -1579,7 +1583,7 @@ function showEnding() {
   markSeen(id);
   epiSave(id, info);
   const def = ENDINGS[id];
-  if (def.cls === 'e-dead' && horrorOn()) { blood(3); bang(1, ''); }
+  if (def.cls === 'e-dead' && horrorOn()) bang(1);
   const el = $('ending');
   el.className = def.cls;
   el.querySelector('.e-label').textContent = def.label;

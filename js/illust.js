@@ -122,9 +122,9 @@ ILLUST.sc_day = (g, t) => {
   ilRect(g, 116, 10, 118, 64, '#8a6a48'); ilRect(g, 120, 14, 110, 56, '#2f5a46');
   g.font = `7px ${IL_FONT}`; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillStyle = '#eef6ea';
   g.fillText('★ 우리 학교 7대 불가사의 ★', 124, 17);
-  ['① 팔척귀신', '② 방송실', '③ 음악실 피아노', '④ 이순신 동상', '⑤ 3층 거울', '⑥ 2등의 저주', '⑦ 열세 번째 계단'].forEach((l, k) => {
+  ['① 팔척귀신', '② 방송실', '③ 음악실', '④ 이순신 동상', '⑤ 3층 거울', '⑥ 2등의 저주', '⑦ 열세 번째 계단'].forEach((l, k) => {
     g.fillStyle = k === Math.floor(t * 1.5) % 7 ? '#ffe9a6' : '#cfe6d8';
-    g.fillText(l, 124 + (k % 2) * 54, 28 + Math.floor(k / 2) * 10);
+    g.fillText(l, 123 + (k % 2) * 50, 28 + Math.floor(k / 2) * 10);
   });
   // 책상 줄
   for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {

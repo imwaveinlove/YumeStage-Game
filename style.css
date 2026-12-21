@@ -722,19 +722,6 @@ body.narrow .ds-hinge { height: 10px; }
   60% { transform: translate(calc(var(--sh) * 0.6), calc(var(--sh) * 0.6)) rotate(-0.3deg); }
   80% { transform: translate(calc(var(--sh) * -0.3), 0); }
 }
-#fx-blood { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; opacity: 0; transition: opacity .15s; mix-blend-mode: multiply; }
-#fx-blood.on { opacity: .92; }
-#fx-blood.dry { opacity: 0; transition: opacity 1.5s ease-in; }
-#fx-bang { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
-#fx-bang.flash { animation: fxFlash .3s ease-out; }
-@keyframes fxFlash { 0% { background: rgba(160,0,20,.5); } 100% { background: rgba(160,0,20,0); } }
-#fx-bang b {
-  position: absolute; transform: translate(-50%, -50%) rotate(var(--rot)); font-weight: normal;
-  color: #fff; text-shadow: 3px 3px 0 #8a0010, -2px -2px 0 #2a0008, 0 0 14px #ff2a3a;
-  animation: fxWord 1.2s ease-out forwards; white-space: nowrap;
-}
-@keyframes fxWord { 0% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--rot)) scale(2.2); } 12% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--rot)) scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--rot)) scale(.96); } }
-@media (prefers-reduced-motion: reduce) { #fx-bang b { animation-duration: 1.6s; } }
 
 /* ---------- 에필로그 영상 ---------- */
 #epi { position: absolute; inset: 0; z-index: 12; background: #000; overflow: hidden; }
