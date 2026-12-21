@@ -483,6 +483,10 @@ const _kitColors = (kind, fb) => {
   return m ? Object.keys(m).map((hex) => [m[hex], hex]) : fb;
 };
 const HAIR_COLORS = _kitColors('hair', [['흑발', '#1a1a22'], ['갈색', '#5a3420'], ['금발', '#e0b850'], ['은발', '#c8c8d8'], ['적발', '#b03a2a'], ['청발', '#3a5ab0'], ['분홍', '#e888b0'], ['녹색', '#3a8a5a']]);
+const GLASS_COLORS = _kitColors('glass', [['검정', '#2b2321'], ['갈색', '#6a4a3a'], ['금', '#d4a44a'], ['은', '#c9ccd2']]);
+// 안경 · 브릿지 (도트 키트 옵션)
+const GLASSES = [['', '없음'], ['round', '동그란'], ['square', '네모'], ['sun', '선글라스']];
+const BRIDGE_COLORS = [['흰색', '#ffffff'], ['노랑', '#ffd23f'], ['분홍', '#ff7aa2'], ['파랑', '#5fb8ff'], ['보라', '#b48cff']];
 const EYE_COLORS = _kitColors('eye', [['흑색', '#2a1a14'], ['갈색', '#8a5a28'], ['청색', '#3a7ae0'], ['녹색', '#3aa060'], ['적색', '#d03030'], ['보라', '#8a4ad0'], ['금색', '#e0b030'], ['회색', '#8a8a9a']]);
 const CLOTH_COLORS = [['빨강', '#d04848'], ['파랑', '#4878d0'], ['검정', '#2a2a32'], ['흰색', '#e0e0e8'], ['초록', '#3a8a5a'], ['보라', '#7a4aa0'], ['노랑', '#d8b040'], ['분홍', '#e080a8']];
 
@@ -545,11 +549,12 @@ function chibiPalette(pal) {
 function getHumanSprite(palKey, dir, style) {
   const P = PALS[palKey];
   const hs = normHair(style);
-  const key = 'H|' + palKey + '|' + dir + '|' + hs + '|' + (P.wear || 'cp') + '|' + P.h + P.s + P.e + P.c;
+  const key = 'H|' + palKey + '|' + dir + '|' + hs + '|' + (P.wear || 'cp') + '|' + P.h + P.s + P.e + P.c + '|' + (P.gl || '') + (P.gc || '') + (P.br || '');
   if (_sprCache[key]) return _sprCache[key];
   const d = dir === 'left' || dir === 'right' ? 'side' : dir;
   const view = d === 'down' ? 'f' : d === 'up' ? 'b' : 's';
-  const ch = JJ.makeCharacter(Object.assign({ hair: P.h, skin: P.s, eyeL: P.e, towel: false, gender: 'n' }, hairParts(hs)));
+  const ch = JJ.makeCharacter(Object.assign({ hair: P.h, skin: P.s, eyeL: P.e, towel: false, gender: 'n',
+    glasses: P.gl || '', glassColor: P.gc || undefined, hairBridge: P.br || '' }, hairParts(hs)));
   // 기본 표정: 키트의 'o' = 눈 뜬 얼굴
   let jg = JJ._grid(ch, { view, face: 'o' });
   const JW = jg[0].length, JH = jg.length;

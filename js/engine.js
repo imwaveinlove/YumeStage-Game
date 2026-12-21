@@ -100,11 +100,16 @@ function applyCust() {
     if (typeof c.call !== 'string') c.call = '';
     c.call = c.call.slice(0, 6);
     c.style = normHair(c.style);
+    if (!GLASSES.some(([v]) => v === c.glasses)) c.glasses = '';
+    if (!/^#[0-9a-f]{6}$/i.test(c.glassColor || '')) c.glassColor = '#2b2321';
+    if (c.bridge && !/^#[0-9a-f]{6}$/i.test(c.bridge)) c.bridge = '';
+    if (!c.bridge) c.bridge = '';
     PCOL[i] = c.tint;
     document.documentElement.style.setProperty('--pc' + i, c.tint);
     const wear = wearOf(c.gender);
-    PALS['c' + i] = { k: '#0a0a0e', h: c.hair, s: c.skin, e: c.eye, c: c.cloth, p: '#2a2a3a', wear };
-    PALS['c' + i + 'x'] = { k: '#0a0a0e', h: shade(c.hair, -0.2), s: mixHex(c.skin, '#c8b4bc', 0.5), e: '#ff1a1a', c: shade(c.cloth, -0.2), p: '#2a2a3a', wear };
+    const acc = { gl: c.glasses, gc: c.glassColor, br: c.bridge };
+    PALS['c' + i] = Object.assign({ k: '#0a0a0e', h: c.hair, s: c.skin, e: c.eye, c: c.cloth, p: '#2a2a3a', wear }, acc);
+    PALS['c' + i + 'x'] = Object.assign({ k: '#0a0a0e', h: shade(c.hair, -0.2), s: mixHex(c.skin, '#c8b4bc', 0.5), e: '#ff1a1a', c: shade(c.cloth, -0.2), p: '#2a2a3a', wear }, acc);
     clearSpriteCache('c' + i);
   }
   if (NAMES[0] === NAMES[1]) { NAMES[1] += '2'; CUST[1].name = NAMES[1]; }
@@ -1211,6 +1216,13 @@ function buildCustom() {
     <div class="cc-row"><div class="cc-lbl">${label}</div>
     <div class="cc-sw">${presets.map(([nm, hex]) => `<button class="sw ${c[key].toLowerCase() === hex.toLowerCase() ? 'on' : ''}" data-k="${key}" data-v="${hex}" title="${nm}" style="background:${hex}"></button>`).join('')}
       <label class="picker" title="직접 고르기"><input type="color" data-k="${key}" value="${c[key]}"><span>직접</span></label></div></div>`;
+  if (!c.glassColor) c.glassColor = '#2b2321';
+  if (c.bridge === undefined) c.bridge = '';
+  // 브릿지: 앞머리 한 가닥 색 ('' = 없음)
+  const bridgeRow = () => `
+    <div class="cc-row"><div class="cc-lbl">브릿지</div>
+    <div class="cc-sw"><button class="sw none ${!c.bridge ? 'on' : ''}" data-k="bridge" data-v="" title="없음">✕</button>${BRIDGE_COLORS.map(([nm, hex]) => `<button class="sw ${(c.bridge || '').toLowerCase() === hex ? 'on' : ''}" data-k="bridge" data-v="${hex}" title="${nm}" style="background:${hex}"></button>`).join('')}
+      <label class="picker" title="직접 고르기"><input type="color" data-k="bridge" value="${c.bridge || '#ffffff'}"><span>직접</span></label></div></div>`;
   body.innerHTML = `
     <div class="cc-top">
       <div class="cc-prev"><canvas width="30" height="24"></canvas></div>
@@ -1234,6 +1246,10 @@ function buildCustom() {
     ${colorRow('피부색', 'skin', SKIN_COLORS)}
     ${colorRow('머리색', 'hair', HAIR_COLORS)}
     ${colorRow('눈 색', 'eye', EYE_COLORS)}
+    ${bridgeRow()}
+    <div class="cc-row"><div class="cc-lbl">안경</div>
+    <div class="cc-styles c4">${GLASSES.map(([v, t]) => `<button class="st ${(c.glasses || '') === v ? 'on' : ''}" data-k="glasses" data-v="${v}">${t}</button>`).join('')}</div></div>
+    ${c.glasses ? colorRow('안경테 색', 'glassColor', GLASS_COLORS) : ''}
     ${colorRow('옷 색', 'cloth', CLOTH_COLORS)}
     ${colorRow('대화 색', 'tint', TINT_COLORS)}
     <p class="cc-note">대화창 테두리와 이름, 선택 표시에 쓰이는 색이에요.</p>
@@ -1276,7 +1292,7 @@ function buildCustom() {
 function drawCustPreview(i) {
   if (/^#[0-9a-f]{6}$/i.test(CUST[i].tint || '')) document.documentElement.style.setProperty('--pc' + i, CUST[i].tint);
   const c = CUST[i];
-  PALS['prev' + i] = { k: '#0a0a0e', h: c.hair, s: c.skin || SKIN, e: c.eye, c: c.cloth, p: '#2a2a3a', wear: wearOf(c.gender) };
+  PALS['prev' + i] = { k: '#0a0a0e', h: c.hair, s: c.skin || SKIN, e: c.eye, c: c.cloth, p: '#2a2a3a', wear: wearOf(c.gender), gl: c.glasses || '', gc: c.glassColor || '#2b2321', br: c.bridge || '' };
   clearSpriteCache('prev' + i);
   const g = document.querySelector('#cc-body .cc-prev canvas').getContext('2d');
   g.imageSmoothingEnabled = false;
