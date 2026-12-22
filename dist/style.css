@@ -546,6 +546,16 @@ body.narrow .ph-top, body.narrow #controls { display: none; }
 .cc-styles.c3 .st { font-size: 0.82em !important; }
 .cc-styles.c4 { grid-template-columns: repeat(4, 1fr); }
 .cc-styles.c4 .st { font-size: 0.82em !important; }
+.cc-styles.c5 { grid-template-columns: repeat(5, 1fr); }
+.cc-styles.c5 .st { font-size: 0.78em !important; padding-left: 0; padding-right: 0; }
+/* 주변 인물 탭 */
+.npc-card { border: 1px solid rgba(180, 155, 232, .45); border-radius: 8px; padding: 6px 8px; margin: 8px 0; }
+.npc-top { display: flex; align-items: center; gap: 8px; }
+.npc-prev { width: 45px; height: auto; image-rendering: pixelated; flex: none; }
+.npc-top .cc-name { flex: 1; min-width: 0; }
+.npc-top .cc-name input { width: 100%; box-sizing: border-box; }
+.npc-tip { margin: 0 0 6px; }
+#custom .tab.npc { flex: 0 0 auto; }
 /* 호칭 직접 입력 */
 .cc-call { display: flex; align-items: center; gap: 6px; font-size: 0.9em; color: #c8b8d0; }
 .cc-call input { font: inherit; flex: 1; background: #1a1020; color: #fff; border: 1px solid #6a3a5a; padding: 2px 6px; }
@@ -924,8 +934,8 @@ body.dev-black .dpad::after { background: #2c2b32; }
 #cutin .ci-name { display: none; }
 #cutin .ci-word { position: absolute; left: -10%; width: 122%; bottom: 14%; padding: 3% 0 3% 10%; opacity: 0;
   transform: rotate(-9deg); transform-origin: 30% 50%;
-  background: linear-gradient(90deg, #ff6f8e 0%, #ff6f8e 74%, rgba(255, 111, 142, 0) 100%);
-  color: #fff; font-family: 'Times New Roman', 'Nanum Myeongjo', 'Noto Serif KR', serif; font-weight: normal;
+  background: linear-gradient(90deg, var(--c) 0%, var(--c) 74%, transparent 100%);   /* 캐릭터마다 고른 대화 색 */
+  color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, .35), 0 0 2px rgba(0, 0, 0, .25); font-family: 'Times New Roman', 'Nanum Myeongjo', 'Noto Serif KR', serif; font-weight: normal;
   font-size: calc(var(--u) * 4.4); letter-spacing: .04em; line-height: 1.05; white-space: nowrap; }
 #cutin .ci-word small { display: block; font-size: .7em; letter-spacing: .12em; opacity: .9; }
 #cutin.on .ci.l { animation: ci-l 1.35s cubic-bezier(.2, .8, .2, 1) both; }

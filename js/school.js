@@ -19,6 +19,12 @@ Object.assign(NPC_COL, {
   '교내 방송': '#9ad0ff', '13번': '#c8d8e8', '한소율': '#e8f0ff', '팔척귀신': '#8a84a8',
   '민지': '#ff9ab8', '태오': '#7ac8ff', '수아': '#b8e08a',
 });
+// 캐릭터 만들기의 「주변 인물」 탭에서 바꿀 수 있는 친구들
+NPC_EDIT.school = [
+  { name: '민지', pal: 'minji', style: 'long' },
+  { name: '태오', pal: 'taeo', style: 'short55' },
+  { name: '수아', pal: 'sua', style: 'back' },
+];
 Object.assign(NPC_ID_OF, { '13번': 'ghost13', '한소율': 'soyul', '민지': 'minji', '태오': 'taeo', '수아': 'sua' });
 Object.assign(ITEM_INFO, {
   tag: ['반쪽 명찰', '「한」 한 글자만 남은 낡은 명찰. 뒷면에 「3-7」이라고 긁혀 있다.'],

@@ -32,6 +32,61 @@ const DEFAULT_CUST = [
 ];
 let CUST = loadCust();
 
+// -------------------------------------------------------------
+//  주변 인물(NPC) 설정: 이름 · 외모(머리 모양, 머리색, 옷 색) · 성격(말투)
+//  각 이야기가 NPC_EDIT[mode]에 바꿀 수 있는 인물을 올린다
+// -------------------------------------------------------------
+const NPC_EDIT = {};
+const NPC_KEY = 'yume_npc_v1';
+const NPC_STYLES = [['short55', '짧은 머리'], ['short3', '숏컷'], ['back', '넘긴 머리'], ['long', '긴 머리'], ['braid', '땋은 머리'], ['twin', '양갈래']];
+const NPC_PERSONAS = [['', '그대로'], ['kind', '다정'], ['cool', '시크'], ['cheer', '발랄'], ['strict', '엄격']];
+let NPCC = (() => { try { return JSON.parse(localStorage.getItem(NPC_KEY)) || {}; } catch (e) { return {}; } })();
+const saveNpc = () => { try { localStorage.setItem(NPC_KEY, JSON.stringify(NPCC)); } catch (e) { /* */ } };
+const curMode = () => (G.scene === 'custom' && !G.overlay ? G.nextMode : (S && S.mode) || G.nextMode);
+function npcEdits() { return NPC_EDIT[curMode()] || []; }
+function npcEntry(name) { const m = NPCC[curMode()]; return (m && m[name]) || null; }
+function npcDisp(name) { const e = npcEntry(name); return e && e.name ? e.name : name; }
+// 대사·지문 속 이름도 바뀐 이름으로 (뒤에 붙는 조사도 맞춘다)
+const JOSA_PAIR = { 이: ['이', '가'], 가: ['이', '가'], 은: ['은', '는'], 는: ['은', '는'], 을: ['을', '를'], 를: ['을', '를'], 과: ['과', '와'], 와: ['과', '와'] };
+function swapName(text, from, to) {
+  if (!from || from === to || text.indexOf(from) < 0) return text;
+  const re = new RegExp(from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(이|가|은|는|을|를|과|와)?', 'g');
+  return text.replace(re, (m, j) => (j ? J(to, JOSA_PAIR[j][0], JOSA_PAIR[j][1]) : to));
+}
+function npcText(text) {
+  if (!text) return text;
+  for (const d of npcEdits()) {
+    const e = npcEntry(d.name);
+    if (!e || !e.name || e.name === d.name) continue;
+    text = swapName(text, d.name, e.name);
+    if (d.short) text = swapName(text, d.short, e.name.split(' ').pop());
+  }
+  return text;
+}
+function npcTone(name, text) {
+  const e = npcEntry(name);
+  if (!e || !e.persona) return text;
+  const h = [...text].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 3 === 0;
+  if (e.persona === 'cool') return (h ? '…' : '') + text.replace(/!+/g, '.').replace(/~/g, '');
+  if (e.persona === 'cheer') return (h ? '헤헤, ' : '') + text.replace(/\.(\s|$)/g, '!$1');
+  if (e.persona === 'kind') return (h ? '음~ ' : '') + text.replace(/!+(\s|$)/g, '~$1');
+  if (e.persona === 'strict') return (h ? '자, ' : '') + text.replace(/[~ㅋ]+/g, '');
+  return text;
+}
+// 외모를 팔레트와 맵의 NPC 머리 모양에 적용
+function applyNpcCust() {
+  for (const mode in NPC_EDIT) for (const d of NPC_EDIT[mode]) {
+    const P = PALS[d.pal]; if (!P) continue;
+    if (!P._0) P._0 = { h: P.h, c: P.c };
+    const e = mode === curMode() ? npcEntry(d.name) : null;
+    P.h = (e && e.h) || P._0.h; P.c = (e && e.c) || P._0.c;
+    for (const k in MAPS) for (const n of MAPS[k].npcs || []) if (n.pal === d.pal) {
+      if (n._style0 === undefined) n._style0 = n.style;
+      n.style = (e && e.style) || n._style0;
+    }
+  }
+}
+
 const DIRV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const WALK = new Set(['.', ',', '~', 'D', 'E', 'O', 'A', 'R', 'r', 'M']);
 // 노벨/조사 파트에서 두 사람이 서 있는 기본 위치
@@ -345,7 +400,7 @@ function onPress(p, a) {
   if (G.scene === 'custom') return;
   if (G.scene === 'ending') return endingInput(p, a);
   if (G.chapterWait) { if (a === 'act') G.chapterWait(); return; }
-  if (dlg) { dlg.input(p, a); return; }
+  if (dlg) { if (!dlg.isSay && !dlg.wait && typeof sfx === 'function') sfx(a === 'act' ? 'select' : 'cursor'); dlg.input(p, a); return; }
   if (G.scene === 'explore' && !G.busy && !G.trans && a === 'act' && p === G.ex.active) interact(p);
 }
 
@@ -428,8 +483,8 @@ function showPortrait(who) {
   }
   el.classList.add('in');
 }
-function setHead(name, kaii) {
-  D.name.textContent = name || '';
+function setHead(name, kaii, shown) {
+  D.name.textContent = shown || name || '';
   D.name.style.display = name ? '' : 'none';
   D.name.style.color = NPC_COL[name] || '#ffd0dc';
   D.box.classList.toggle('kaii', !!kaii);
@@ -471,11 +526,13 @@ function logInput(a) {
 function say(name, text, opt = {}) {
   if (G.pendingEnding) return NEVER();
   epiCast(name);
-  logPush({ name, text: text + (opt.trans ? `\n「${opt.trans}」` : '') });
+  text = npcTone(name, npcText(text));
+  const shown = npcDisp(name);
+  logPush({ name: shown, text: text + (opt.trans ? `\n「${opt.trans}」` : '') });
   return new Promise((resolve) => {
     showDialog();
     setSpeaker(name);
-    setHead(name, opt.kaii);
+    setHead(name, opt.kaii, shown);
     D.choices.innerHTML = '';
     D.text.innerHTML = '';
     const span = document.createElement('span');
@@ -520,6 +577,7 @@ const scrollDown = () => { D.box.scrollTop = Math.max(0, D.choices.offsetTop - 6
 
 // 선택지 한 줄: 끝의 "(10전)" "(침식 +10)" 같은 대가는 따로 표시
 function optBody(o) {
+  o = npcText(o);
   const m = /^(.*?)\s*\(([^()]*[0-9+][^()]*)\)\s*$/.exec(o);
   if (!m) return `<span class="txt">${esc(o)}</span>`;
   const kind = /침식/.test(m[2]) ? 'risk' : /전/.test(m[2]) ? 'cost' : 'info';
@@ -1016,6 +1074,7 @@ function render() {
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   if (S && G.illust && ILLUST[G.illust]) { ctx.save(); ILLUST[G.illust](ctx, G.frame / 60); ctx.restore(); }
   if (S) drawCorruptionFx();
+  if (S && G.overlayDraw) G.overlayDraw(ctx);
   if (G.rhythm) G.rhythm.draw(ctx);
   if (!S) { ctx.fillStyle = 'rgba(6,2,16,0.55)'; ctx.fillRect(0, 0, VW, VH); }
   if (G.trans) {
@@ -1217,7 +1276,7 @@ function updateIdle() {
 // -------------------------------------------------------------
 //  주의 문구 / 타이틀
 // -------------------------------------------------------------
-// 이야기에 들어갈 때, 그 이야기에 주의할 요소가 있으면 그때 알린다
+// 이야기에 들어갈 때, 그 이야기에 주의할 요소가 있으면 그때 알린다 (꿈의 무대는 공포 요소가 없어 바로 캐릭터 만들기로)
 const NOTICES = {
   school: { mood: 'horror', body: `이 이야기에는 <b>공포 요소</b>가 있습니다.<br><br>
     · 학교를 배경으로 한 귀신과 괴담<br>
@@ -1225,10 +1284,6 @@ const NOTICES = {
     · 갑자기 나타나는 소리와 어두운 화면 연출<br><br>
     공포 표현에 민감하신 분은<br>플레이에 주의해 주세요.<br><br>
     본 작품은 픽션이며 실제 학교·인물·단체와 관계없습니다.` },
-  idol: { mood: 'dream', body: `이 이야기에는 공포 요소가 없어요.<br>대신 이런 연출이 있어요.<br><br>
-    · 리듬 무대에서 <b>음악과 효과음</b>이 나와요.<br>　소리 크기를 먼저 확인해 주세요.<br>
-    · 무대 조명이 <b>빠르게 깜빡이는</b> 장면이 있어요.<br><br>
-    빛 깜빡임에 민감하신 분은 주의해 주세요.` },
 };
 function openNotice(mode) {
   G.nextMode = mode;
@@ -1373,12 +1428,13 @@ function openCustom() {
   buildCustom();
 }
 document.querySelectorAll('#custom .tab').forEach((t) => t.addEventListener('click', () => { ccTab = +t.dataset.p; buildCustom(); }));
-function tabLabel(i) { return `P${i + 1} · ${CUST[i].name || '이름 없음'}`; }
+function tabLabel(i) { return i === 2 ? '주변 인물' : `P${i + 1} · ${CUST[i].name || '이름 없음'}`; }
 function buildCustom() {
   document.querySelectorAll('#custom .tab').forEach((t) => {
     t.classList.toggle('on', +t.dataset.p === ccTab);
     t.textContent = tabLabel(+t.dataset.p);
   });
+  if (ccTab === 2) { buildNpcTab(); return; }
   const i = ccTab, c = CUST[i];
   const body = $('cc-body');
   if (!c.skin) c.skin = SKIN;
@@ -1399,7 +1455,8 @@ function buildCustom() {
     <div class="cc-row"><div class="cc-lbl">브릿지</div>
     <div class="cc-sw"><button class="sw none ${!c.bridge ? 'on' : ''}" data-k="bridge" data-v="" title="없음">✕</button>${BRIDGE_COLORS.map(([nm, hex]) => `<button class="sw ${(c.bridge || '').toLowerCase() === hex ? 'on' : ''}" data-k="bridge" data-v="${hex}" title="${nm}" style="background:${hex}"></button>`).join('')}
       <label class="picker" title="직접 고르기"><input type="color" data-k="bridge" value="${c.bridge || '#ffffff'}"><span>직접</span></label></div></div>`;
-  body.innerHTML = `
+  const npcTip = npcEdits().length ? `<p class="cc-note npc-tip">「주변 인물」 탭에서 ${npcEdits().map((d) => esc(npcDisp(d.name))).join(', ')}의 이름·외모·성격도 바꿀 수 있어요.</p>` : '';
+  body.innerHTML = npcTip + `
     <div class="cc-top">
       <div class="cc-prev"><canvas width="30" height="24"></canvas></div>
       <div class="cc-photo">
@@ -1466,6 +1523,37 @@ function buildCustom() {
     drawCustPreview(i);
   }));
   drawCustPreview(i);
+}
+// 주변 인물 탭: 인물마다 미리보기 + 이름 + 머리 모양 + 머리색 + 옷 색 + 성격
+function buildNpcTab() {
+  const body = $('cc-body'), list = npcEdits(), mode = curMode();
+  if (!NPCC[mode]) NPCC[mode] = {};
+  const M = NPCC[mode];
+  applyNpcCust();
+  if (!list.length) { body.innerHTML = '<p class="cc-note">이 이야기에는 바꿀 수 있는 주변 인물이 없어요.</p>'; return; }
+  body.innerHTML = '<p class="cc-note">이야기에 나오는 주변 인물을 내 마음대로 바꿀 수 있어요. 그대로 두면 원래 모습으로 나와요.</p>' + list.map((d, k) => {
+    const e = M[d.name] || {}, P = PALS[d.pal];
+    const sw = (key, presets, cur) => presets.map(([nm, hex]) => `<button class="sw ${String(cur).toLowerCase() === hex.toLowerCase() ? 'on' : ''}" data-n="${k}" data-k="${key}" data-v="${hex}" title="${nm}" style="background:${hex}"></button>`).join('');
+    return `<div class="npc-card" data-n="${k}">
+      <div class="npc-top"><canvas class="npc-prev" width="30" height="24"></canvas>
+        <label class="cc-name">이름 <input type="text" maxlength="8" data-n="${k}" placeholder="${esc(d.name)}" value="${esc(e.name || '')}"></label>
+        <button class="pb ghost" data-reset="${k}">원래대로</button></div>
+      <div class="cc-row"><div class="cc-lbl">머리 모양</div><div class="cc-styles c3">${NPC_STYLES.map(([v, t]) => `<button class="st ${(e.style || d.style) === v ? 'on' : ''}" data-n="${k}" data-k="style" data-v="${v}">${t}</button>`).join('')}</div></div>
+      <div class="cc-row"><div class="cc-lbl">머리색</div><div class="cc-sw">${sw('h', HAIR_COLORS, P.h)}</div></div>
+      <div class="cc-row"><div class="cc-lbl">옷 색</div><div class="cc-sw">${sw('c', CLOTH_COLORS, P.c)}</div></div>
+      <div class="cc-row"><div class="cc-lbl">성격</div><div class="cc-styles c5">${NPC_PERSONAS.map(([v, t]) => `<button class="st ${(e.persona || '') === v ? 'on' : ''}" data-n="${k}" data-k="persona" data-v="${v}">${t}</button>`).join('')}</div></div>
+    </div>`;
+  }).join('') + '<p class="cc-note">성격은 말투에 묻어나요. 시크하면 느낌표가 마침표로, 발랄하면 마침표가 느낌표로 바뀌는 식이에요.</p>';
+  const draw = () => body.querySelectorAll('.npc-card').forEach((card) => {
+    const d = list[+card.dataset.n], cv = card.querySelector('canvas'), g = cv.getContext('2d');
+    const img = getHumanSprite(d.pal, 'down', (M[d.name] && M[d.name].style) || d.style);
+    cv.width = img.width; cv.height = img.height; g.clearRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0);
+  });
+  draw();
+  const set = (k, key, v) => { const d = list[k]; M[d.name] = Object.assign({}, M[d.name], { [key]: v }); saveNpc(); };
+  body.querySelectorAll('button[data-k]').forEach((b) => b.addEventListener('click', () => { set(+b.dataset.n, b.dataset.k, b.dataset.v); buildNpcTab(); }));
+  body.querySelectorAll('input[data-n]').forEach((inp) => inp.addEventListener('input', () => set(+inp.dataset.n, 'name', inp.value.trim().slice(0, 8))));
+  body.querySelectorAll('[data-reset]').forEach((b) => b.addEventListener('click', () => { delete M[list[+b.dataset.reset].name]; saveNpc(); buildNpcTab(); }));
 }
 function drawCustPreview(i) {
   if (/^#[0-9a-f]{6}$/i.test(CUST[i].tint || '')) document.documentElement.style.setProperty('--pc' + i, CUST[i].tint);
@@ -1659,8 +1747,9 @@ function startGame() {
   players = [mkPlayer(0), mkPlayer(1)];
   epiStart();
   G.log = [];
-  TILE_THEME = '';
-  G.pendingEnding = null; G.trans = null; G.busy = false; G.ex = null; G.exDone = null; G.chapterWait = null; G.rhythm = null;
+  TILE_THEME = ''; STICK_COLS = null;
+  applyNpcCust();
+  G.pendingEnding = null; G.trans = null; G.busy = false; G.ex = null; G.exDone = null; G.chapterWait = null; G.rhythm = null; G.overlayDraw = null; G.live = null;
   if (G.nextMode === 'idol') {
     S.mode = 'idol';
     applyCust();

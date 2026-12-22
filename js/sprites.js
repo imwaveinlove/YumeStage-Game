@@ -71,6 +71,8 @@ const _tileCache = {};
 // 꿈의 무대는 라운드마다 대기실·무대의 분위기가 바뀐다 (같은 맵, 다른 색과 소품)
 //  dream: 유메카와 파스텔 · summer: 파란 여름과 과일 · award: 블랙·화이트 연말 시상식
 let TILE_THEME = '';
+// 관객석 응원봉 색을 덮어쓴다 (null이면 테마 색). 리듬 무대에선 부르는 사람의 대화 색, 이기면 두 사람의 색
+let STICK_COLS = null;
 const IDOL_TH = {
   dream: { wall: '#fbe9f4', wall2: '#f6dcec', base: '#f1cfe4', hi: '#ffffff', fa: '#fdf8fd', fb: '#efe6fb', fl: '#e6dcf2', star: '#ffd36e', string: '#c9a7d8', bulbs: ['#ffd36e', '#ff9ccf', '#9fd8ff', '#b9f0c8'], bulbOff: '#efe2ea', acc: '#b49be8', acc2: '#cdb9f2' },
   summer: { wall: '#e4f5ff', wall2: '#d2ecfb', base: '#b6e0f5', hi: '#ffffff', fa: '#f6fcff', fb: '#d6f3ee', fl: '#c4e6ea', star: '#ffd23c', string: '#7cc0e0', bulbs: ['#ffd23c', '#ff8a3c', '#7ed957', '#ff5a6a'], bulbOff: '#dbeef6', acc: '#3aa8e0', acc2: '#8fd6f4' },
@@ -80,7 +82,7 @@ const thOf = (th) => IDOL_TH[th] || IDOL_TH.dream;
 
 function getTile(ch, v, f, st) {
   const th = TILE_THEME;
-  const key = ch + v + '_' + f + '_' + (st ? 1 : 0) + th;
+  const key = ch + v + '_' + f + '_' + (st ? 1 : 0) + th + (ch === 'U' && STICK_COLS ? STICK_COLS.join('') : '');
   if (_tileCache[key]) return _tileCache[key];
   const c = makeCanvas(16, 16), g = c.getContext('2d');
   const rnd = seeded(ch.charCodeAt(0) * 31 + v * 977 + 7);
@@ -362,7 +364,8 @@ function getTile(ch, v, f, st) {
       const bg = th === 'summer' ? ['#1e5a8a', '#5aa8d8', '#174a74', '#123e62'] : th === 'award' ? ['#0c0c10', '#3a3a44', '#18181e', '#121216'] : ['#3a3170', '#8a7ad0', '#2a2358', '#241e4c'];
       Rc(0, 0, 16, 16, bg[0]);
       P((v * 5 + 3) % 16, 2, bg[1]);
-      const cols = th === 'summer' ? ['#ffd23c', '#7ee0ff', '#ff8a3c', '#7ed957'] : th === 'award' ? ['#ffffff', '#e8d080', '#ffffff', '#c8c8d0'] : ['#ff8ac8', '#8ad8ff', '#ffe88a', '#c8a8ff'];
+      let cols = th === 'summer' ? ['#ffd23c', '#7ee0ff', '#ff8a3c', '#7ed957'] : th === 'award' ? ['#ffffff', '#e8d080', '#ffffff', '#c8c8d0'] : ['#ff8ac8', '#8ad8ff', '#ffe88a', '#c8a8ff'];
+      if (STICK_COLS) cols = [0, 1, 2, 3].map((k) => STICK_COLS[k % STICK_COLS.length]);
       for (let k = 0; k < 3; k++) {
         const hx = 2 + k * 5, hy = 9 + ((k + v) % 2);
         Rc(hx, hy, 3, 3, bg[2]); Rc(hx, hy + 3, 3, 4, bg[3]);

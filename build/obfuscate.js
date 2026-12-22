@@ -50,7 +50,9 @@ for (const f of fs.readdirSync(path.join(ROOT, 'audio'))) fs.copyFileSync(path.j
 // index.html: 여섯 개의 <script> 를 한 줄로 교체
 let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 html = html.replace(/<script src="js\/[^"]+"><\/script>\s*/g, '');
-html = html.replace('</body>', '<script src="app.min.js"></script>\n</body>');
+html = html.replace('</body>', '<script src="sfx-data.js"></script>\n<script src="app.min.js"></script>\n</body>');
+// 효과음 데이터는 큰 문자열이라 난독화하지 않고 그대로 복사
+fs.copyFileSync(path.join(ROOT, 'js/sfx-data.js'), path.join(DIST, 'sfx-data.js'));
 fs.writeFileSync(path.join(DIST, 'index.html'), html);
 
 const kb = (n) => (n / 1024).toFixed(0) + ' KB';
