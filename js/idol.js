@@ -238,9 +238,9 @@ function hitBlip(hz, peak) {
 // 무대 곡: 콘셉트마다 한 곡. 원곡에서 가장 신나는 26초를 마디에 맞춰 잘랐고, 끝은 페이드아웃
 // bpm·마디는 원곡의 박자 분석(huashu-motion om beats)에서 읽은 값. 첫 마디는 카운트
 const SONGS = {
-  카리스마: { title: 'Digital Rebellion', src: 'audio/digital-rebellion.mp3', bpm: 130, off: 0.89, dur: 25.9, density: 0.66, key: 65, eighths: true, seed: 23 },
-  청량: { title: 'Summer Bounce', src: 'audio/summer-bounce.mp3', bpm: 125, off: 0.86, dur: 26.9, density: 0.6, key: 66, eighths: true, seed: 11 },
-  몽환: { title: 'Celestial Arpeggios', src: 'audio/celestial-arpeggios.mp3', bpm: 147, off: 0.97, dur: 26.1, density: 0.72, key: 59, eighths: false, seed: 37 },
+  카리스마: { title: 'Digital Rebellion', src: 'audio/digital-rebellion.mp3', bpm: 130, off: 0.89, dur: 36, density: 0.66, key: 65, eighths: true, seed: 23 },
+  청량: { title: 'Summer Bounce', src: 'audio/summer-bounce.mp3', bpm: 125, off: 0.86, dur: 36, density: 0.6, key: 66, eighths: true, seed: 11 },
+  몽환: { title: 'Celestial Arpeggios', src: 'audio/celestial-arpeggios.mp3', bpm: 147, off: 0.97, dur: 36, density: 0.72, key: 59, eighths: false, seed: 37 },
 };
 SONGS['우리다운 무대'] = SONGS.몽환;
 const SONG_FADE = 2.6;
@@ -368,8 +368,7 @@ function cutIn(part, label) {
   let el = $('cutin');
   if (!el) { el = document.createElement('div'); el.id = 'cutin'; el.setAttribute('aria-hidden', 'true'); $('view').appendChild(el); }
   const who = part === 2 ? [0, 1] : [part];
-  el.innerHTML = who.map((i) => `<div class="ci ${i ? 'r' : 'l'}" style="--c:${PCOL[i]}"><div class="ci-face">${CUST[i].photo ? `<img src="${CUST[i].photo}" alt="">` : '<canvas width="24" height="30"></canvas>'}</div><div class="ci-name">${esc(N(i))}</div></div>`).join('')
-    + `<div class="ci-word">${esc(label)}</div>`;
+  el.innerHTML = who.map((i) => `<div class="ci ${i ? 'r' : 'l'}" style="--c:${PCOL[i]}"><div class="ci-face">${CUST[i].photo ? `<img src="${CUST[i].photo}" alt="">` : '<canvas width="24" height="30"></canvas>'}</div><div class="ci-name">${esc(N(i))}</div><div class="ci-word">${esc(label)}</div></div>`).join('');
   el.querySelectorAll('.ci').forEach((d, k) => { const c = d.querySelector('canvas'); if (c) drawPixelFace(c, who[k]); });
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   clearTimeout(cutIn.t); cutIn.t = setTimeout(() => el.classList.remove('on'), 1400);
@@ -534,9 +533,23 @@ const STUDIO_SPOTS = [
       if (I.talked[k]) { await narr('전구 거울 속에서 무대 의상을 입은 두 사람이 웃고 있다.'); return; }
       I.talked[k] = true;
       await narr('전구가 빙 둘러 켜진 거울 앞에 둘이 나란히 앉았다. 반짝이 메이크업이 조명에 반짝인다.');
-      const r = await joint(['"오늘 진짜 예쁘다."', '"심장 터질 것 같아!"'], '거울 속 서로에게 한마디');
-      if (r[0] === r[1]) { addTrust(4); await narr(r[0] === 0 ? '동시에 같은 말을 해 버렸다. 둘 다 웃음이 터졌다. (호흡 +4)' : '둘 다 두근거리고 있었다. 그게 오히려 힘이 됐다. (호흡 +4)'); }
-      else { addTrust(1); await narr('한 명은 웃고 한 명은 두근거렸다. 거울 속에서 새끼손가락을 걸었다. (호흡 +1)'); }
+      const r = await joint(['"오늘 진짜 예쁘다."', '"심장 터질 것 같아!"', '"앗, 이에 립스틱 묻었어."', '말없이 엄지를 척 올린다'], '거울 속 서로에게 한마디');
+      const has = (v) => r[0] === v || r[1] === v;
+      if (r[0] === r[1]) {
+        addTrust(4);
+        await narr([
+          '동시에 같은 말을 해 버렸다. 둘 다 웃음이 터졌다. (호흡 +4)',
+          '둘 다 두근거리고 있었다. 그게 오히려 힘이 됐다. (호흡 +4)',
+          '서로의 이를 가리키며 동시에 외쳤다. …둘 다 진짜로 묻어 있었다. 거울 앞에서 한참 웃었다. (호흡 +4)',
+          '거울 속 엄지 두 개가 나란히 올라갔다. 말이 필요 없었다. (호흡 +4)',
+        ][r[0]]);
+      } else if (has(2)) {
+        addTrust(2); addAppeal(1);
+        await narr('「진짜?」 화들짝 놀라 거울에 얼굴을 들이밀었다. …농담이었다. 덕분에 어깨의 힘이 쭉 빠졌다. (호흡 +2, 어필 +1)');
+      } else if (has(3)) {
+        addTrust(2);
+        await narr('대답 대신 올라온 엄지 하나. 그걸로 충분했다. (호흡 +2)');
+      } else { addTrust(1); await narr('한 명은 웃고 한 명은 두근거렸다. 거울 속에서 새끼손가락을 걸었다. (호흡 +1)'); }
     },
   },
   {
@@ -720,11 +733,19 @@ async function afterRound1() {
   const A = N(0), B = N(1);
   scene('stage', { bright: true });
   await say('MC 하루', '예선 통과 축하해요! 잠깐 인터뷰할게요. 두 분은 어떤 사이예요?');
-  const opts = ['"오래된 친구예요."', '"서로의 라이벌이에요."', '"…비밀이에요."'];
+  const opts = ['"오래된 친구예요."', '"서로의 라이벌이에요."', '"…비밀이에요."', '"서로의 1호 팬이에요!"'];
   const r = await joint(opts, 'MC의 질문에 대답하자');
+  const pair = (x, y) => (r[0] === x && r[1] === y) || (r[0] === y && r[1] === x);
   if (r[0] === r[1]) {
-    addTrust(5); addFans(200);
-    await narr(`둘이 동시에 똑같이 대답했다. 관객석에서 "꺄아!" 하는 소리가 터졌다. (호흡 +5, 팬 +200)`);
+    const T = [[5, 200, '관객석에서 "꺄아!" 하는 소리가 터졌다.'], [3, 300, '객석이 술렁였다. "라이벌인데 같은 팀이래!"'], [2, 260, '「비밀」이라는 말에 화면 아래 댓글창이 폭주했다.'], [6, 220, '서로를 가리키며 외친 대답에 관객석이 응원봉을 두 번 흔들었다.']][r[0]];
+    addTrust(T[0]); addFans(T[1]);
+    await narr(`둘이 동시에 똑같이 대답했다. ${T[2]} (호흡 +${T[0]}, 팬 +${T[1]})`);
+  } else if (pair(0, 1)) {
+    addTrust(3); addFans(280);
+    await narr('「오래된 친구」와 「라이벌」. MC가 정리했다. "친구이자 라이벌! 최고의 조합이네요!" (호흡 +3, 팬 +280)');
+  } else if (pair(2, 3)) {
+    addTrust(2); addFans(240);
+    await narr('한 명은 비밀이라며 입을 막고, 한 명은 1호 팬이라고 외쳤다. "다 말했는데요?" MC의 한마디에 객석이 뒤집어졌다. (호흡 +2, 팬 +240)');
   } else {
     addFans(120);
     await narr(`${J(A, '은', '는')} ${opts[r[0]]}, ${J(B, '은', '는')} ${opts[r[1]]}\n엇갈린 대답에 관객석이 웃음바다가 됐다. (팬 +120)`);
@@ -751,8 +772,23 @@ async function afterRound2() {
     await say(N(1 - pick), '…그거, 받은 거야?');
     await say(N(pick), '아, 아니 이건…');
   }
-  const r = await joint(['밤새 연습한다', '같이 쉬면서 이야기한다'], '결승 전날 밤, 무엇을 할까?');
-  if (r[0] === r[1] && r[0] === 0) {
+  const r = await joint(['밤새 연습한다', '같이 쉬면서 이야기한다', '몰래 숙소를 빠져나가 야식 원정', '각자 가족에게 전화한다'], '결승 전날 밤, 무엇을 할까?');
+  const pair = (x, y) => (r[0] === x && r[1] === y) || (r[0] === y && r[1] === x);
+  const WHERE = ['연습실로', '숙소로', '편의점으로', '복도 끝 비상구로'];
+  if (r[0] === 2 && r[1] === 2) {
+    addTrust(6); S.idol.preAppeal = 2;
+    await narr('모자를 푹 눌러쓰고 편의점까지 뛰었다. 떡볶이 컵 두 개, 바나나우유 두 개.\n매니저한테 들킬 뻔한 것까지 합쳐서, 오늘 밤은 오래 기억에 남을 것 같다. (호흡 +6, 결승 어필 +2)');
+    if (S.idol.solo) { addTrust(4); S.idol.solo = false; await narr('돌아오는 길, 명함 이야기를 털어놓았다. 웃으며 고개를 저었다. (오해가 풀렸다. 호흡 +4)'); }
+  } else if (r[0] === 3 && r[1] === 3) {
+    addTrust(4); S.idol.preAppeal = 3;
+    await narr('복도 양 끝에서 각자 전화를 걸었다. "내일 꼭 봐." 같은 말이 양쪽에서 들렸다.\n전화를 끊고 돌아보니, 둘 다 눈가가 빨갰다. (호흡 +4, 결승 어필 +3)');
+  } else if (pair(0, 2)) {
+    addTrust(4); S.idol.preAppeal = 4;
+    await narr('연습하다 배가 고파서, 결국 둘이 같이 야식을 사 왔다. 컵라면을 후루룩 먹고 다시 거울 앞에 섰다. (호흡 +4, 결승 어필 +4)');
+  } else if (pair(1, 3)) {
+    addTrust(5);
+    await narr('이야기하다가 한 사람의 휴대폰이 울렸다. 집이었다. 스피커폰으로 둘이 같이 인사를 했다. (호흡 +5)');
+  } else if (r[0] === r[1] && r[0] === 0) {
     addTrust(3); S.idol.preAppeal = 6;
     await narr('새벽까지 거울 앞에서 동선을 맞췄다. 몸은 무겁지만 손발은 딱 맞는다. (호흡 +3, 결승 어필 +6)');
   } else if (r[0] === r[1]) {
@@ -761,7 +797,7 @@ async function afterRound2() {
     if (S.idol.solo) { addTrust(6); S.idol.solo = false; await narr('(오해가 풀렸다. 호흡 +6)'); }
   } else {
     addTrust(-4);
-    await narr(`${J(A, '은', '는')} ${r[0] === 0 ? '연습실로' : '숙소로'}, ${J(B, '은', '는')} ${r[1] === 0 ? '연습실로' : '숙소로'} 향했다. 결승 전날 밤, 둘은 따로 보냈다. (호흡 -4)`);
+    await narr(`${J(A, '은', '는')} ${WHERE[r[0]]}, ${J(B, '은', '는')} ${WHERE[r[1]]} 향했다. 결승 전날 밤, 둘은 따로 보냈다. (호흡 -4)`);
   }
 }
 

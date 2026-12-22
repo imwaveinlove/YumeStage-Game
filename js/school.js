@@ -578,13 +578,23 @@ async function scChapter1() {
   await narr('천장에 머리가 닿을 만큼 길쭉한 몸. 무릎 아래까지 늘어진 팔.\n얼굴이 있어야 할 자리가, 그냥 까맣다.');
   await say(B, '…팔척귀신.');
   await narr('규칙 둘 — 복도에서 키 큰 그림자를 보면, 고개를 들지 말고 걸을 것.');
-  const [a, b] = await joint(['고개를 숙이고 걷는다', '얼굴을 똑바로 올려다본다'], '팔척귀신이 고개를 숙여 이쪽을 내려다본다');
+  const [a, b] = await joint(['고개를 숙이고 걷는다', '얼굴을 똑바로 올려다본다', '눈을 감고 서로 소매를 붙잡는다', '꺼진 휴대폰 화면에 비춰 본다 (침식 +4)'], '팔척귀신이 고개를 숙여 이쪽을 내려다본다');
   for (const i of [0, 1]) {
-    if ((i === 0 ? a : b) !== 1) continue;
-    addCorr(i, 8);
-    await narr(`${J(N(i), '이', '가')} 고개를 들었다. 눈도 코도 입도 없는 얼굴이, 바로 코앞까지 내려와 있었다. (${N(i)} 침식 +8)`);
+    const v = i === 0 ? a : b;
+    if (v === 1) {
+      addCorr(i, 8);
+      await narr(`${J(N(i), '이', '가')} 고개를 들었다. 눈도 코도 입도 없는 얼굴이, 바로 코앞까지 내려와 있었다. (${N(i)} 침식 +8)`);
+    } else if (v === 3) {
+      addCorr(i, 4);
+      S.flags.scTallTag = true;
+      await narr(`${J(N(i), '이', '가')} 검은 화면을 비스듬히 들었다. 얼굴은 비치지 않았다.
+대신 그것의 가슴께, 낡은 명찰 하나. 「도…」 거기까지 읽고 화면이 지직 꺼졌다. (${N(i)} 침식 +4)`);
+    }
   }
-  if (a === 0 && b === 0) { addTrust(2); await narr('둘은 바닥의 타일만 세며 걸었다. 그림자가 머리 위로 천천히 지나갔다. (신뢰 +2)'); }
+  if (a === 2 && b === 2) { addTrust(4); await narr('눈을 감은 채, 서로의 소매만 꼭 쥐고 걸었다. 길고 차가운 바람이 둘 사이를 비켜 지나갔다. (신뢰 +4)'); }
+  else if ((a === 2 && b === 0) || (a === 0 && b === 2)) { addTrust(3); await narr('한 명은 바닥을 보고, 한 명은 눈을 감고 그 소매를 잡았다. 앞사람의 발소리만 따라 걸었다. (신뢰 +3)'); }
+  else if (a === 0 && b === 0) { addTrust(2); await narr('둘은 바닥의 타일만 세며 걸었다. 그림자가 머리 위로 천천히 지나갔다. (신뢰 +2)'); }
+  else if ((a === 2) !== (b === 2) && (a === 1 || b === 1)) { await narr('눈을 감은 쪽은, 소매를 잡은 손이 덜덜 떨리는 걸 느꼈다. 무엇을 봤는지는 묻지 않기로 했다.'); }
   tallAt(null);
   await narr('정신을 차리자 그림자는 사라져 있었다.\n대신 어디선가 피아노 소리. 같은 소절이 몇 번이고 끊겼다가 다시 시작된다.');
   await say(B, '…셋째, 음악실 피아노야.');
@@ -693,10 +703,21 @@ async function scStairs() {
   const A = N(0), B = N(1);
   scene('sc_hall2', { night: true });
   await narr('3층으로 올라가는 계단. 발밑이 보이지 않을 만큼 어둡다.\n…하나, 둘. 저도 모르게 입속으로 세고 싶어진다.');
-  const [a, b] = await joint(['소리 내어 계단을 센다', '입을 다물고 오른다'], '규칙 셋 — 계단은 소리 내어 세지 말 것');
-  if (a === 1 && b === 1) {
+  const [a, b] = await joint(['소리 내어 계단을 센다', '입을 다물고 오른다', '상대 손바닥에 손가락으로 숫자를 쓴다', '열셋부터 거꾸로 센다 (침식 +4)'], '규칙 셋 — 계단은 소리 내어 세지 말 것');
+  const quiet = (v) => v === 1 || v === 2;
+  for (const i of [0, 1]) {
+    if ((i === 0 ? a : b) !== 3) continue;
+    addCorr(i, 4);
+    await narr(`「열셋, 열둘, 열하나…」 ${J(N(i), '이', '가')} 거꾸로 세기 시작하자, 뒤에서 따라 세던 목소리가 멈칫했다.\n키득. 누군가 웃었다. 「…반칙.」 (${N(i)} 침식 +4)`);
+  }
+  if (a === 2 && b === 2) {
+    addTrust(5); addCorr(0, -3); addCorr(1, -3);
+    await narr('서로의 손바닥에 하나, 둘, 셋… 손가락으로 숫자를 적으며 올랐다.\n열둘 다음 칸에서 둘은 동시에 발을 크게 벌려, 열세 번째 계단을 건너뛰었다. (신뢰 +5, 둘 다 침식 -3)');
+  } else if (quiet(a) && quiet(b)) {
     addTrust(3);
     await narr('둘은 서로의 손을 꼭 쥐고 말없이 올랐다.\n뒤에서 누군가 대신 세는 소리가 들렸다. 「…열둘. 열셋.」 (신뢰 +3)');
+  } else if (a !== 0 && b !== 0) {
+    await narr('세는 소리가 엉켜서, 계단이 몇 칸이었는지 아무도 모르게 되었다. 그게 오히려 다행이었다.');
   } else {
     for (const i of [0, 1]) {
       if ((i === 0 ? a : b) !== 0) continue;
@@ -814,12 +835,21 @@ const SC_SPOTS_3F = [
       }
       const c = await choose(['차렷 자세로 경례한다', '이름을 대고 인사한다', '뒷걸음질 친다'], p, '넷째 불가사의 — 칼을 든 동상');
       if (c === 0) {
-        const [a, b] = await joint(['함께 경례한다', '…망설인다'], '둘이 같이 경례할까?');
-        if (a === 0 && b === 0) {
+        const [a, b] = await joint(['함께 경례한다', '…망설인다', '상대 경례 자세부터 고쳐 준다', '동상 받침돌의 먼지를 털어 준다'], '둘이 같이 경례할까?');
+        const fix = (a === 2 && b === 0) || (a === 0 && b === 2);
+        if (a === 3 || b === 3) {
+          await narr(`${J(N(a === 3 ? 0 : 1), '이', '가')} 소매로 받침돌의 먼지를 털었다. 새겨진 글씨가 드러났다.\n「必死則生 必生則死」 …그리고 그 아래, 누군가 손톱으로 긁은 작은 글씨. 「소율아 미안」`);
+          const first = !S.flags.scStatueNote; S.flags.scStatueNote = true;
+          if (a === 3 && b === 3) { if (first) addTrust(2); await narr('둘은 말없이 받침돌을 끝까지 닦았다. 동상의 칼이, 아주 조금 내려온 것 같았다. (신뢰 +2)'); }
+          return;
+        }
+        if (a === 2 && b === 2) { addTrust(1); await narr('둘이 서로의 팔꿈치 각도를 고쳐 주다가 웃음이 터졌다. 동상은 아무 말이 없다. …제대로 다시 해 보자. (신뢰 +1)'); return; }
+        if ((a === 0 && b === 0) || fix) {
           F.scSalute = true; S.items.gkey = true;
-          addTrust(3);
+          if (fix) await narr(`${J(N(a === 2 ? 0 : 1), '이', '가')} 상대의 손끝을 눈썹 높이로 올려 주고, 나란히 섰다.`);
+          addTrust(fix ? 4 : 3);
           await narr('「충성!」 두 사람의 목소리가 텅 빈 운동장에 울렸다.\n동상의 칼끝이 천천히 내려가, 정문 쪽을 가리켰다.');
-          await narr('받침돌 틈에서 무언가 떨어졌다. 「현관 정문」 꼬리표가 달린 열쇠.\n【정문 열쇠 획득】 쥐고 있으니 가슴 한쪽이 단단해진다. (신뢰 +3)');
+          await narr(`받침돌 틈에서 무언가 떨어졌다. 「현관 정문」 꼬리표가 달린 열쇠.\n【정문 열쇠 획득】 쥐고 있으니 가슴 한쪽이 단단해진다. (신뢰 +${fix ? 4 : 3})`);
           await say(N(1), '…지켜 준다는 거, 진짜였나 봐.');
           updateHUD();
           return;
@@ -1033,9 +1063,20 @@ async function scBroadcast() {
     await narr(`「…${names[c]}.」\n스피커에서 긁는 소리가 터져 나왔다. 그건 그 애의 이름이 아니었다. (둘 다 침식 +15)`);
     return;
   }
-  const [a, b] = await joint(['같이 이름을 부른다', '…목소리가 나오지 않는다'], '둘이 함께, 그 이름을 부를까?');
-  if (a === 0 && b === 0) {
-    if (S.trust >= 60) { await narr('「3학년 7반 13번, 한소율.」\n두 목소리가 정확히 겹쳤다.'); setEnding('sc_true'); }
+  const [a, b] = await joint(['같이 이름을 부른다', '…목소리가 나오지 않는다', '셋을 세고 숨을 맞춘 뒤 부른다', '「미안해」를 먼저 전한다'], '둘이 함께, 그 이름을 부를까?');
+  if (a === 3 || b === 3) {
+    await narr(`${J(N(a === 3 ? 0 : 1), '이', '가')} 마이크에 대고 작게 말했다. 「…미안해. 늦게 와서.」\n스피커 너머에서, 누군가 훌쩍이는 소리가 났다.`);
+    const first = !S.flags.scSorry; S.flags.scSorry = true;
+    if (a === 3 && b === 3) { if (first) addTrust(6); await narr(`두 사람의 사과가 겹쳤다. 방송실의 공기가 조금 따뜻해졌다. 이제, 이름을 부를 차례다.${first ? ' (신뢰 +6)' : ''}`); }
+    else { if (first) addTrust(2); await narr(`${first ? '(신뢰 +2) ' : ''}…이름은 아직 부르지 못했다.`); }
+    return;
+  }
+  const sync = a === 2 && b === 2;
+  const together = (a === 0 || a === 2) && (b === 0 || b === 2);
+  if (together) {
+    if (sync) await narr('「하나, 둘, 셋.」 둘은 같은 박자에 숨을 들이마셨다.');
+    const need = sync ? 52 : a === b ? 60 : 68;   // 숨을 맞추면 조금 더 쉽게, 박자가 엇갈리면 더 어렵게
+    if (S.trust >= need) { await narr('「3학년 7반 13번, 한소율.」\n두 목소리가 정확히 겹쳤다.'); setEnding('sc_true'); }
     else {
       const left = S.corr[0] >= S.corr[1] ? 0 : 1;
       await narr('「3학년 7반 13번, 한소율.」\n…두 목소리가 반 박자 어긋났다. 이름 하나를 부르는 데, 이름 하나가 대신 필요했다.');
@@ -1053,9 +1094,14 @@ async function scFrontDoor() {
   if (!S.items.gkey) { await narr('유리문에 쇠사슬과 자물쇠. 정문 열쇠가 있어야 한다.\n…열쇠는 정문을 지키는 사람이 갖고 있지 않을까.'); return; }
   await narr('정문 열쇠를 꽂자, 자물쇠가 힘없이 풀렸다. 유리문 너머로 운동장의 가로등과, 동상의 등이 보인다.');
   if (S.items.omr) await say(N(1), '…소율이 이름, 이대로 두고 가도 될까.');
-  const [a, b] = await joint(['함께 나간다', '아직 남는다'], '학교를 나갈까?');
-  if (a === 0 && b === 0) {
-    if (S.trust >= 40) { await narr('둘은 동시에 문턱을 넘었다.'); setEnding('sc_happy'); }
+  const [a, b] = await joint(['함께 나간다', '아직 남는다', '돌아서서 학교에 꾸벅 인사하고 나간다', '운동장의 동상에게 경례하고 나간다'], '학교를 나갈까?');
+  const out = (v) => v !== 1;
+  if (out(a) && out(b)) {
+    const bow = a === 2 && b === 2, sal = a === 3 && b === 3;
+    if (bow) await narr('둘은 문턱 앞에서 돌아서서, 깜깜한 복도를 향해 꾸벅 고개를 숙였다. 「…다녀가겠습니다.」');
+    if (sal) { await narr(F.scSalute ? '둘이 운동장을 향해 경례하자, 가로등 아래 동상이 칼끝을 들어 답했다.' : '둘이 운동장을 향해 경례했다. 동상은 등을 돌린 채였다.'); }
+    const need = bow || (sal && F.scSalute) ? 35 : 40;
+    if (S.trust >= need) { await narr('둘은 동시에 문턱을 넘었다.'); setEnding('sc_happy'); }
     else {
       const left = S.corr[0] >= S.corr[1] ? 0 : 1;
       await narr('문턱을 넘는 순간, 등 뒤에서 출석 부르는 소리. 「…13번.」\n한 사람의 발이 멈췄다.');
@@ -1070,8 +1116,23 @@ async function scFrontDoor() {
 // 결말 3: 교실의 시험지 — 이름을 적는다
 async function scExamSheet() {
   await narr('13번 자리의 책상. 시험지의 이름 칸이 비어 있다.\n「이름을 적으면 하교할 수 있습니다.」 연필이 저절로 굴러와 멈췄다.');
-  const [a, b] = await joint(['이름을 적는다', '적지 않는다'], '시험지에 이름을 적을까?');
+  const opts = ['이름을 적는다', '적지 않는다', '연필을 부러뜨린다 (침식 +6)'];
+  if (S.items.omr) opts.push('「한소율」이라고 적는다');
+  const [a, b] = await joint(opts, '시험지에 이름을 적을까?');
   if (a === 0 && b === 0) { await narr('둘은 나란히 앉아, 같은 시험지에 이름을 적었다.'); setEnding('sc_merry'); return; }
+  if (a === 3 || b === 3) {
+    if (a === 3 && b === 3) {
+      if (!S.flags.scExamName) addTrust(4);
+      S.flags.scExamName = true;
+      await narr('둘은 이름 칸에 또박또박 적었다. 「한소율」.\n연필이 혼자 움직여 아래에 덧붙였다. 「…방송으로. 다들 듣게.」 (신뢰 +4)');
+    } else await narr('한 사람이 「한」 자를 쓰다 멈췄다. 이름 칸이 연필 자국을 천천히 삼켰다. 둘이 같이 써야 할 것 같다.');
+    return;
+  }
+  if (a === 2 || b === 2) {
+    for (const i of [0, 1]) if ((i === 0 ? a : b) === 2) addCorr(i, 6);
+    await narr(`뚝. 연필이 부러지자 교실의 모든 책상에서 연필 굴러가는 소리가 났다.\n새 연필이 또 하나, 이름 칸 앞에 멈췄다.${a === 2 && b === 2 ? '' : ' 다른 한 사람은 손을 거둬들였다.'}`);
+    return;
+  }
   if (a === 1 && b === 1) { await narr('둘은 연필을 내려놓았다. 시험지가 바스락, 혼자 뒤집혔다.'); return; }
   const w = a === 0 ? 0 : 1;
   addCorr(w, 20); addTrust(-5);

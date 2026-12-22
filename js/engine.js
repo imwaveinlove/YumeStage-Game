@@ -55,7 +55,15 @@ const IS_TOUCH = window.matchMedia && matchMedia('(pointer: coarse)').matches;
 //  상태
 // -------------------------------------------------------------
 function addCorr(i, n) {
+  const was = S.corr[i];
   S.corr[i] = clamp(S.corr[i] + n, 0, 100);
+  const d = S.corr[i] - was;
+  if (d) {
+    logPush({ c: `· ${N(i)} 침식 ${d > 0 ? '+' : ''}${d} → ${S.corr[i]}/100` });
+    if (G.scene === 'novel' && !G.rhythm) toast(`${N(i)} 침식 ${d > 0 ? '+' : ''}${d} (${S.corr[i]}/100)`);
+    const w = document.getElementById('cw' + i);
+    if (w) { w.classList.add('show'); clearTimeout(w._t); w._t = setTimeout(() => w.classList.remove('show'), 2200); }
+  }
   if (n >= 10 && horrorOn()) shake(n >= 20 ? 2 : 1);
   if (S.corr[i] >= 100) setEnding(S.mode === 'school' ? 'sc_dead' : 'dead', { cause: 'kaii', who: i });
   updateHUD();
@@ -245,7 +253,7 @@ document.addEventListener('keyup', (e) => {
 });
 window.addEventListener('blur', () => { dirStack[0].length = 0; dirStack[1].length = 0; });
 $('panel').addEventListener('click', (e) => {
-  if (!dlg) return;
+  if (!dlg || G.overlay) return;
   if (dlg.isSay) { dlg.input(0, 'act'); return; }
   const o = e.target.closest && e.target.closest('.opt[data-k]');
   if (o && dlg.tap) dlg.tap(+o.dataset.k, touchPlayer());
@@ -325,6 +333,7 @@ $('t-gallery').addEventListener('click', (e) => { if (G.scene === 'title' && T.g
 $('warning').addEventListener('click', () => { if (G.scene === 'warning') closeWarning(); });
 
 function onPress(p, a) {
+  if (G.overlay === 'log') return logInput(a);
   if (G.overlay) return;
   if (G.rhythm) return G.rhythm.input(p, a);
   if (G.scene === 'warning') { if (a === 'act') closeWarning(); return; }
@@ -424,9 +433,42 @@ function setHead(name, kaii) {
   D.box.classList.toggle('narr', !name);
 }
 
+// ---------- 이전 대화 기록 ----------
+const LOG_MAX = 300;
+function logPush(e) { if (!S) return; G.log = G.log || []; G.log.push(e); if (G.log.length > LOG_MAX) G.log.shift(); }
+function openLog() {
+  if (!S || G.overlay || G.rhythm || G.scene === 'ending') return;
+  G.overlay = 'log';
+  dirStack[0].length = 0; dirStack[1].length = 0;
+  const body = $('log').querySelector('.log-body');
+  const L = G.log || [];
+  body.innerHTML = L.length ? L.map((e) => {
+    if (e.c) return `<div class="lg c">${esc(e.c)}</div>`;
+    if (!e.name) return `<div class="lg n">${esc(e.text)}</div>`;
+    const col = NAMES.includes(e.name) ? PCOL[NAMES.indexOf(e.name)] : (NPC_COL[e.name] || '#ffd0dc');
+    return `<div class="lg"><b style="color:${col}">${esc(e.name)}</b>${esc(e.text)}</div>`;
+  }).join('') : '<div class="lg-empty">아직 나눈 대화가 없어요.</div>';
+  $('log').classList.remove('hidden');
+  body.scrollTop = body.scrollHeight;
+  body.focus({ preventScroll: true });
+}
+function closeLog() {
+  if (G.overlay !== 'log') return;
+  G.overlay = null;
+  $('log').classList.add('hidden');
+  updateIdle();
+}
+function logInput(a) {
+  const body = $('log').querySelector('.log-body');
+  if (a === 'up') body.scrollTop -= 40;
+  else if (a === 'down') body.scrollTop += 40;
+  else if (a === 'act' || a === 'back') closeLog();
+}
+
 function say(name, text, opt = {}) {
   if (G.pendingEnding) return NEVER();
   epiCast(name);
+  logPush({ name, text: text + (opt.trans ? `\n「${opt.trans}」` : '') });
   return new Promise((resolve) => {
     showDialog();
     setSpeaker(name);
@@ -505,7 +547,7 @@ function choose(options, p, prompt) {
         if (pi !== p) return;
         if (a === 'up') { idx = (idx + options.length - 1) % options.length; render(); }
         else if (a === 'down') { idx = (idx + 1) % options.length; render(); }
-        else if (a === 'act') { dlg = null; D.choices.innerHTML = ''; resolve(idx); }
+        else if (a === 'act') { dlg = null; D.choices.innerHTML = ''; logPush({ c: `▶ ${N(p)}: ${options[idx]}` }); resolve(idx); }
       },
     };
   });
@@ -545,6 +587,7 @@ function joint(options, prompt) {
         if (lock[0] && lock[1]) {
           dlg = { input() {}, wait: true };
           epiBeat({ k: 'pick', prompt: prompt || '', a: options[idx[0]], b: options[idx[1]] });
+          logPush({ c: `◆ ${prompt ? prompt + '\n' : ''}${N(0)}: ${options[idx[0]]} / ${N(1)}: ${options[idx[1]]}` });
           setTimeout(() => { dlg = null; D.choices.innerHTML = ''; resolve([idx[0], idx[1]]); }, 450);
         }
       },
@@ -840,6 +883,7 @@ function loop() {
   if ((G.scene === 'novel' || G.scene === 'explore') && !G.overlay) update();
   if (G.rhythm && !G.overlay) G.rhythm.update();
   $('btn-look').classList.toggle('hidden', !S || !!G.overlay || !!G.rhythm || !(G.scene === 'novel' || G.scene === 'explore'));
+  $('btn-log').classList.toggle('hidden', !S || !!G.overlay || !!G.rhythm || !(G.scene === 'novel' || G.scene === 'explore'));
   render();
   updateKeys();
   syncScreens();
@@ -1098,9 +1142,13 @@ function updateHUD() {
   $('hud-coin-w').classList.toggle('hidden', school);
   $('hud-tab-l').textContent = '단서';
   $('hud-tab').textContent = schoolClues() + '/3';
+  $('hud-trust-w').dataset.tip = `신뢰 ${S.trust}`;
   for (let i = 0; i < 2; i++) {
     $('cn' + i).textContent = N(i);
     $('cb' + i).style.width = S.corr[i] + '%';
+    const c = S.corr[i];
+    $('cw' + i).dataset.tip = `${N(i)} 침식 ${c} / 100\n${c >= 100 ? '삼켜짐' : c >= 75 ? '위험: 곧 삼켜진다' : c >= 50 ? '경고: 모습이 흐려진다' : c >= 25 ? '주의' : '안전'}`;
+    $('cw' + i).setAttribute('aria-label', `${N(i)} 침식 ${c} / 100`);
   }
   updateIdle();
 }
@@ -1527,10 +1575,25 @@ function closeLook() {
   updateHUD(); updateIdle();
 }
 $('btn-look').addEventListener('click', openLook);
+$('btn-log').addEventListener('click', openLog);
+// 상태 표시줄의 신뢰·침식: 누르면 수치를 3초 보여 준다 (터치 기기용)
+['hud-trust-w', 'cw0', 'cw1'].forEach((id) => $(id).addEventListener('click', () => {
+  const el = $(id); el.classList.add('show');
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 3000);
+}));
+$('log-close').addEventListener('click', closeLog);
+document.addEventListener('keydown', (e) => {
+  if (e.target && e.target.tagName === 'INPUT') return;
+  if (e.code === 'KeyL' || e.code === 'Backspace') {
+    if (G.overlay === 'log') { closeLog(); e.preventDefault(); }
+    else if (S && !G.overlay && (G.scene === 'novel' || G.scene === 'explore')) { openLog(); e.preventDefault(); }
+  }
+});
 document.addEventListener('keydown', (e) => {
   if (e.code !== 'Escape' || (e.target && e.target.tagName === 'INPUT')) return;
   if (G.scene === 'title') { titleInput(0, 'back'); return; }
   if (G.scene === 'epilogue') { epiStop(); return; }
+  if (G.overlay === 'log') { closeLog(); return; }
   if (G.overlay === 'custom' && $('crop').classList.contains('hidden')) closeLook();
   else if (!G.overlay) openLook();
 });
@@ -1545,6 +1608,7 @@ function startGame() {
   S = newState();
   players = [mkPlayer(0), mkPlayer(1)];
   epiStart();
+  G.log = [];
   G.pendingEnding = null; G.trans = null; G.busy = false; G.ex = null; G.exDone = null; G.chapterWait = null; G.rhythm = null;
   if (G.nextMode === 'idol') {
     S.mode = 'idol';

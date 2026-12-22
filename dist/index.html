@@ -21,11 +21,11 @@
           <span class="st-bat">▮▮▮</span>
         </div>
         <div class="st-row st-hud hidden" id="hud">
-          <span>♥<b id="hud-trust"></b></span>
+          <span class="hud-tip" id="hud-trust-w" data-tip="">♥<b id="hud-trust"></b></span>
           <span id="hud-coin-w">¤<b id="hud-coin"></b></span>
           <span><i id="hud-tab-l">명패</i><b id="hud-tab"></b></span>
-          <span class="cbar p1"><span id="cn0"></span><i><em id="cb0"></em></i></span>
-          <span class="cbar p2"><span id="cn1"></span><i><em id="cb1"></em></i></span>
+          <span class="cbar p1 hud-tip" id="cw0" data-tip="" role="button" tabindex="0"><span id="cn0"></span><i><em id="cb0"></em></i></span>
+          <span class="cbar p2 hud-tip" id="cw1" data-tip="" role="button" tabindex="0"><span id="cn1"></span><i><em id="cb1"></em></i></span>
         </div>
         <div class="st-row st-hud hidden" id="hud-idol"></div>
       </div>
@@ -35,6 +35,7 @@
         <canvas id="game" width="720" height="528"></canvas>
         <div id="toast"></div>
         <div id="place"></div>
+        <button id="btn-log" class="hidden" type="button" aria-label="이전 대화 보기">기록</button>
         <button id="btn-look" class="hidden" type="button" aria-label="게임 중 외모 바꾸기">외모</button>
       </div>
 
@@ -77,6 +78,10 @@
           <div id="dlg-next">▼</div>
         </div>
         <div id="idle"></div>
+        <div id="log" class="hidden" role="dialog" aria-label="이전 대화">
+          <div class="log-head"><span>이전 대화</span><button id="log-close" type="button">닫기 ✕</button></div>
+          <div class="log-body" tabindex="0"></div>
+        </div>
       </div>
 
       <!-- 주의 문구 (이야기에 들어갈 때 그 이야기에 맞는 내용으로) -->
@@ -141,7 +146,7 @@
   </div>
 
   <div id="controls">
-    방향키 또는 WASD 이동 &nbsp;·&nbsp; Enter, F, Space 확인 &nbsp;·&nbsp; Esc 외모
+    방향키 또는 WASD 이동 &nbsp;·&nbsp; Enter, F, Space 확인 &nbsp;·&nbsp; L 이전 대화 &nbsp;·&nbsp; Esc 외모
   </div>
 </div>
 

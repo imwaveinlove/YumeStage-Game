@@ -8,6 +8,7 @@
 // =============================================================
 const EPI_KEY = 'yume_epilogue_v1';
 const EPI = { log: null, play: null };
+const EPI_MAX = 30;   // 영상 길이 상한(초)
 
 function epiStart() { EPI.log = { beats: [], cast: [] }; }
 function epiBeat(b) {
@@ -77,10 +78,12 @@ function epiMusic(rec, mode) {
     a.addEventListener('playing', () => { playing = true; lag = clock() - a.currentTime; });
     a.play().catch(() => { failed = true; });
     return {
-      bpm: sg.bpm, off: sg.off || 0, dur: sg.dur,
+      bpm: sg.bpm, off: sg.off || 0, dur: Math.min(sg.dur, EPI_MAX),
       // 재생이 시작되면 곡의 시간, 아니면(자동 재생 막힘 등) 시계
       now: () => (playing && !a.paused ? a.currentTime : Math.max(0, clock() - (failed ? 0 : lag))),
       duck: (v) => { a.volume = v; },
+      // 곡이 영상보다 길면 끝 2초 동안 줄여서 끝낸다
+      tail: (t) => { const k = clamp((EPI_MAX - t) / 2, 0, 1); if (sg.dur > EPI_MAX && k < 1) a.volume = 0.9 * k; },
       stop: () => { a.pause(); },
     };
   }
@@ -163,7 +166,7 @@ function epiPlay(mode) {
   const horror = mode !== 'idol';
   EPI.play = { mode, rec, horror, raf: 0, cur: -1, quiet: [] };
   // 괴담 합성음은 정지 구간을 알아야 하므로 타임라인을 먼저 짠다
-  const probe = { bpm: mode === 'idol' ? ((SONGS[rec.song] || SONGS.청량).bpm) : 92, off: mode === 'idol' ? ((SONGS[rec.song] || SONGS.청량).off || 0) : 0.35, dur: mode === 'idol' ? (SONGS[rec.song] || SONGS.청량).dur : 30 };
+  const probe = { bpm: mode === 'idol' ? ((SONGS[rec.song] || SONGS.청량).bpm) : 92, off: mode === 'idol' ? ((SONGS[rec.song] || SONGS.청량).off || 0) : 0.35, dur: mode === 'idol' ? Math.min((SONGS[rec.song] || SONGS.청량).dur, EPI_MAX) : 30 };
   const tl = epiTimeline(rec, probe);
   EPI.play.quiet = tl.quiet;
   EPI.play.tl = tl;
@@ -208,6 +211,7 @@ function epiFrame() {
   if (!P) return;
   const t = P.mus.now();
   if (t >= P.total) { epiStop(); return; }
+  if (P.mus.tail) P.mus.tail(t);
   const shots = P.tl.shots;
   let i = shots.findIndex((s) => t < s.t1);
   if (i < 0) i = shots.length - 1;
