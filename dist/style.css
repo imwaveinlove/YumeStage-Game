@@ -221,7 +221,7 @@ input { -webkit-user-select: text; user-select: text; }
 #dlg-face canvas { image-rendering: pixelated; }
 #dlg-face.corrupt img { filter: saturate(.4) contrast(1.2) hue-rotate(-20deg); }
 #dialog.face-l #dlg-name { left: calc(var(--u) * 24.6); }
-#dlg-choices { clear: none; }
+#dlg-choices { clear: none; display: flow-root; }  /* 얼굴 옆에 흐르지 않고 한 줄로 정렬 (얼굴보다 길어져도 왼쪽 끝이 같다) */
 @media (prefers-reduced-motion: reduce) { #dlg-face { transition: none; } }
 
 #idle {
@@ -913,25 +913,35 @@ body.dev-black .dpad::after { background: #2c2b32; }
 
 /* 리듬 무대 컷인: 옆에서 비스듬히 미끄러져 들어오는 얼굴 */
 #cutin { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
-/* 레인(가운데 42%)은 비워 두고, 양옆 여백 안에서만 나온다 */
-#cutin .ci { position: absolute; top: 8%; width: 25%; height: 70%; opacity: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3%;
-  background: linear-gradient(180deg, #ffffffee 0%, color-mix(in srgb, var(--c) 30%, #fff) 100%);
-  box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--c); border-radius: 0 0 6px 6px; }
+/* 레인(가운데 42%)은 비워 두고, 양옆 여백에서 큰 얼굴 + 비스듬한 분홍 띠 */
+#cutin .ci { position: absolute; top: 6%; width: 26%; height: 80%; opacity: 0; }
 #cutin .ci.l { left: 1%; }
 #cutin .ci.r { right: 1%; }
-#cutin .ci-face { width: 78%; aspect-ratio: 4 / 5; overflow: hidden; border: 2px solid #fff; box-shadow: 0 0 0 2px var(--c); background: #f6eefa; }
+#cutin .ci-face { position: absolute; left: 6%; right: 6%; top: 0; bottom: 22%; overflow: hidden;
+  border-radius: 50% 50% 16% 16% / 34% 34% 8% 8%; background: #1a1418;
+  filter: drop-shadow(0 2px 0 #fff) drop-shadow(0 0 0 var(--c)); }
 #cutin .ci-face img, #cutin .ci-face canvas { width: 100%; height: 100%; object-fit: cover; display: block; image-rendering: pixelated; }
-#cutin .ci-name { color: var(--c); font-size: calc(var(--u) * 3.4); text-shadow: 0 2px 0 #fff; filter: brightness(.8); }
-#cutin .ci-word { text-align: center; opacity: 0; line-height: 1.1; padding: 0 4%;
-  font-size: calc(var(--u) * 3.2); color: #fff; letter-spacing: .04em;
-  text-shadow: 1px 0 #ff8cc4, -1px 0 #7cc4f0, 0 1px #b48cff, 0 0 6px #ff8cc4; }
+#cutin .ci-name { display: none; }
+#cutin .ci-word { position: absolute; left: -10%; width: 122%; bottom: 14%; padding: 3% 0 3% 10%; opacity: 0;
+  transform: rotate(-9deg); transform-origin: 30% 50%;
+  background: linear-gradient(90deg, #ff6f8e 0%, #ff6f8e 74%, rgba(255, 111, 142, 0) 100%);
+  color: #fff; font-family: 'Times New Roman', 'Nanum Myeongjo', 'Noto Serif KR', serif; font-weight: normal;
+  font-size: calc(var(--u) * 4.4); letter-spacing: .04em; line-height: 1.05; white-space: nowrap; }
+#cutin .ci-word small { display: block; font-size: .7em; letter-spacing: .12em; opacity: .9; }
 #cutin.on .ci.l { animation: ci-l 1.35s cubic-bezier(.2, .8, .2, 1) both; }
 #cutin.on .ci.r { animation: ci-r 1.35s cubic-bezier(.2, .8, .2, 1) both; }
 #cutin.on .ci-word { animation: ci-w 1.35s ease-out both; }
-@keyframes ci-l { 0% { opacity: 1; transform: translateX(-105%); } 18% { transform: translateX(0); } 78% { opacity: 1; transform: translateX(3%); } 100% { opacity: 0; transform: translateX(-105%); } }
-@keyframes ci-r { 0% { opacity: 1; transform: translateX(105%); } 18% { transform: translateX(0); } 78% { opacity: 1; transform: translateX(-3%); } 100% { opacity: 0; transform: translateX(105%); } }
-@keyframes ci-w { 0%, 12% { opacity: 0; transform: scale(1.6); } 24% { opacity: 1; transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes ci-l { 0% { opacity: 0; transform: translateY(18%); } 16% { opacity: 1; transform: translateY(0); } 80% { opacity: 1; transform: translateY(-2%); } 100% { opacity: 0; transform: translateY(-6%); } }
+@keyframes ci-r { 0% { opacity: 0; transform: translateY(18%); } 16% { opacity: 1; transform: translateY(0); } 80% { opacity: 1; transform: translateY(-2%); } 100% { opacity: 0; transform: translateY(-6%); } }
+@keyframes ci-w { 0%, 10% { opacity: 0; transform: rotate(-9deg) translateX(-30%); clip-path: inset(0 100% 0 0); } 26% { opacity: 1; transform: rotate(-9deg) translateX(0); clip-path: inset(0 0 0 0); } 80% { opacity: 1; transform: rotate(-9deg) translateX(0); } 100% { opacity: 0; transform: rotate(-9deg) translateX(4%); } }
 @media (prefers-reduced-motion: reduce) {
-  #cutin.on .ci.l, #cutin.on .ci.r, #cutin.on .ci-word { animation: ci-fade 1.35s both; }
+  #cutin.on .ci.l, #cutin.on .ci.r { animation: ci-fade 1.35s both; }
+  #cutin.on .ci-word { animation: ci-fade 1.35s both; transform: rotate(-9deg); }
   @keyframes ci-fade { 0%, 100% { opacity: 0; transform: none; } 15%, 80% { opacity: 1; transform: none; } }
 }
+
+/* 글자 입력 (팀 이름) */
+.ask-row { display: flex; gap: 6px; margin: 6px 0 2px; }
+.ask-row input { flex: 1; min-width: 0; font: inherit; padding: 6px 8px; border: 2px solid var(--spk, #ff9ccf); background: #fff; color: #3a2a4e; border-radius: 4px; }
+.ask-row button { font: inherit; padding: 6px 12px; border: 0; border-radius: 4px; background: #ff6f8e; color: #fff; cursor: pointer; }
+.ask-row input:focus-visible, .ask-row button:focus-visible { outline: 2px solid #ffd870; outline-offset: 1px; }

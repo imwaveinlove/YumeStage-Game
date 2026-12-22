@@ -111,10 +111,13 @@ function applyCust() {
     if (!c.bridge) c.bridge = '';
     PCOL[i] = c.tint;
     document.documentElement.style.setProperty('--pc' + i, c.tint);
-    const wear = wearOf(c.gender);
+    let wear = wearOf(c.gender), cloth = c.cloth;
     const acc = { gl: c.glasses, gc: c.glassColor, br: c.bridge, gp: c.glassPos };
-    PALS['c' + i] = Object.assign({ k: '#0a0a0e', h: c.hair, s: c.skin, e: c.eye, c: c.cloth, p: '#2a2a3a', wear }, acc);
-    PALS['c' + i + 'x'] = Object.assign({ k: '#0a0a0e', h: shade(c.hair, -0.2), s: mixHex(c.skin, '#c8b4bc', 0.5), e: '#ff1a1a', c: shade(c.cloth, -0.2), p: '#2a2a3a', wear }, acc);
+    // 꿈의 무대: 라운드마다 고른 무대 의상
+    const o = idolMode() && typeof idolOutfitPal === 'function' ? idolOutfitPal(i) : null;
+    if (o) { wear = o.wear; cloth = o.c; if (o.tr) acc.tr = o.tr; }
+    PALS['c' + i] = Object.assign({ k: '#0a0a0e', h: c.hair, s: c.skin, e: c.eye, c: cloth, p: '#2a2a3a', wear }, acc);
+    PALS['c' + i + 'x'] = Object.assign({ k: '#0a0a0e', h: shade(c.hair, -0.2), s: mixHex(c.skin, '#c8b4bc', 0.5), e: '#ff1a1a', c: shade(cloth, -0.2), p: '#2a2a3a', wear }, acc);
     clearSpriteCache('c' + i);
   }
   if (NAMES[0] === NAMES[1]) { NAMES[1] += '2'; CUST[1].name = NAMES[1]; }
@@ -624,6 +627,28 @@ function menu(options, head, text) {
   });
 }
 
+// 글자 입력 (팀 이름 등) — Enter 또는 「정하기」로 결정
+function askText(head, def, max = 10) {
+  if (G.pendingEnding) return NEVER();
+  return new Promise((resolve) => {
+    showDialog();
+    G.speaker = null; showPortrait(null);
+    setHead('', false);
+    D.next.style.visibility = 'hidden';
+    D.text.textContent = '';
+    D.choices.innerHTML = `<div class="ch-head"><span class="who">${esc(head)}</span></div><div class="ask-row"><input id="ask-in" type="text" maxlength="${max}" autocomplete="off" placeholder="${esc(def)}"><button id="ask-ok" type="button">정하기</button></div>`;
+    const inp = $('ask-in');
+    const done = () => {
+      const v = (inp.value || '').replace(/[<>]/g, '').trim().slice(0, max) || def;
+      dlg = null; D.choices.innerHTML = ''; resolve(v);
+    };
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); done(); } });
+    $('ask-ok').addEventListener('click', done);
+    setTimeout(() => inp.focus(), 50);
+    dlg = { ask: true, input() {}, submit: done, el: inp };
+  });
+}
+
 // 번호 자물쇠 — ◀▶ 자리 이동, ▲▼ 숫자 변경, 확인
 function dial(n, head) {
   if (G.pendingEnding) return NEVER();
@@ -1039,29 +1064,54 @@ function drawChibi(g, i, x, y, dir, anim, hurt, mark) {
     g.fillRect(mx - 1, my, 3, 1); g.fillRect(mx, my + 1, 1, 1);
   }
 }
-// 리듬 무대에서 춤추는 두 사람: 박자마다 통통 튀고, 반 박자마다 몸을 기울이고,
-// 2박마다 방향을 바꾸고, 마디 첫 박에는 한 바퀴 돈다. 두 사람은 거울처럼 반대로 움직인다
+// 리듬 무대에서 춤추는 두 사람. 박은 곡의 실제 박(G.dance.beat)에 맞추고, 라운드 테마마다 춤이 다르다
+//  dream(몽환): 둥실 떠오르며 천천히 흔들리고, 두 마디마다 한 바퀴
+//  summer(청량): 박마다 통통 점프, 좌우로 스텝을 밟고, 마디 끝에 높이 뛴다
+//  award(카리스마): 3박은 멈춘 포즈, 4박째에 각을 잡아 꺾는다. 마디마다 옆으로 미끄러진다
 const DANCE_DIRS = ['down', 'left', 'down', 'right'];
 // 도입부 그림을 켠다 (다음 scene() 에서 꺼진다)
 function illust(key) { G.illust = key; }
 function drawDancer(g, i, x, y) {
-  const b = Math.max(0, G.dance.now()) * G.dance.bpm / 60;   // 지금 몇 번째 박
-  const ph = b % 1, beat = Math.floor(b), barBeat = beat % 4;
-  const bounce = Math.round(Math.sin(Math.PI * ph) * 3);
-  let dir = DANCE_DIRS[Math.floor(b / 2) % 4];
-  if (i === 1) dir = dir === 'left' ? 'right' : dir === 'right' ? 'left' : dir;
-  if (barBeat === 0 && ph < 0.5) dir = ['down', 'right', 'up', 'left'][Math.floor(ph * 8) % 4];
-  const tilt = (Math.floor(b * 2) % 2 ? 1 : -1) * (i ? -1 : 1) * 0.1;
-  const squash = ph < 0.12 ? 1.12 : 1;
+  const b = Math.max(0, G.dance.beat ? G.dance.beat() : G.dance.now() * G.dance.bpm / 60);
+  const ph = b % 1, beat = Math.floor(b), barBeat = beat % 4, st = G.dance.style || 'dream';
+  const mirror = (d) => (i === 1 ? (d === 'left' ? 'right' : d === 'right' ? 'left' : d) : d);
+  let dir = 'down', lift = 0, dx = 0, tilt = 0, sx = 1, sy = 1;
+  if (st === 'summer') {
+    lift = Math.round(Math.sin(Math.PI * ph) * (barBeat === 3 ? 8 : 4));
+    dx = Math.round(Math.sin(Math.PI * b / 2) * 3) * (i ? -1 : 1);
+    dir = mirror(['left', 'down', 'right', 'down'][Math.floor(b / 2) % 4]);
+    if (ph < 0.1) { sx = 1.15; sy = 0.86; }
+    tilt = (beat % 2 ? 1 : -1) * (i ? -1 : 1) * 0.08;
+  } else if (st === 'award') {
+    const hit = barBeat === 3;
+    const pose = Math.floor(b / 4) % 4;
+    dir = mirror(['down', 'left', 'down', 'right'][pose]);
+    if (hit) { const k = Math.min(1, ph * 4); tilt = (i ? -1 : 1) * (pose % 2 ? 0.28 : -0.28) * k; dir = mirror(ph < 0.5 ? 'right' : 'down'); }
+    else tilt = (i ? -1 : 1) * (pose % 2 ? 0.06 : -0.06);
+    dx = Math.round(((Math.floor(b / 4) % 2) * 2 - 1) * 3) * (i ? -1 : 1);
+    if (ph < 0.08) { sx = 1.1; sy = 0.92; }
+    lift = hit && ph < 0.3 ? 1 : 0;
+  } else {
+    lift = Math.round(2 + Math.sin(Math.PI * b / 4) * 3 + Math.sin(Math.PI * ph) * 1.5);
+    tilt = Math.sin(Math.PI * b / 2) * 0.12 * (i ? -1 : 1);
+    dir = mirror(DANCE_DIRS[Math.floor(b / 2) % 4]);
+    if (beat % 8 === 0 && ph < 0.6) dir = ['down', 'right', 'up', 'left'][Math.floor(ph * 6.7) % 4];
+  }
   const img = getHumanSprite('c' + i, dir, CUST[i].style);
-  const fx = Math.round(x) + 8, fy = Math.round(y) + img.height - HUM_OY;
+  const fx = Math.round(x) + 8 + dx, fy = Math.round(y) + img.height - HUM_OY;
+  g.fillStyle = st === 'award' ? 'rgba(0,0,0,0.35)' : st === 'summer' ? 'rgba(20,80,130,0.2)' : 'rgba(80,40,120,0.18)';
+  g.fillRect(fx - 6 + Math.min(3, lift >> 1), fy - 1, 12 - Math.min(6, lift), 2);
   g.save();
-  g.translate(fx, fy - bounce);
+  g.translate(fx, fy - lift);
   g.rotate(tilt);
-  g.scale(squash, 1 / squash);
+  g.scale(sx, sy);
   g.drawImage(img, -8 - HUM_OX, -img.height);
   g.restore();
-  g.fillStyle = 'rgba(80,40,120,0.18)'; g.fillRect(fx - 6 + bounce, fy - 1, 12 - bounce * 2, 2);
+  // 몽환은 발밑에 반짝이, 청량은 물방울, 카리스마는 4박째 흰 잔상
+  const t = G.frame;
+  if (st === 'dream') { g.fillStyle = (t >> 3) % 2 ? '#fff6c8' : '#ffd0ea'; g.fillRect(fx - 7 + ((t >> 2) + i * 5) % 14, fy - 3 - lift - ((t >> 1) % 10), 1, 1); }
+  else if (st === 'summer' && ph < 0.25) { g.fillStyle = '#bfefff'; g.fillRect(fx - 8, fy - 2, 1, 1); g.fillRect(fx + 7, fy - 3, 1, 1); }
+  else if (st === 'award' && barBeat === 3 && ph < 0.4) { g.globalAlpha = 0.35 * (1 - ph / 0.4); g.drawImage(img, fx - 8 - HUM_OX - (i ? -4 : 4), fy - img.height); g.globalAlpha = 1; }
 }
 // 말풍선 (…)
 function drawBubble(g, cx, by) {
@@ -1609,6 +1659,7 @@ function startGame() {
   players = [mkPlayer(0), mkPlayer(1)];
   epiStart();
   G.log = [];
+  TILE_THEME = '';
   G.pendingEnding = null; G.trans = null; G.busy = false; G.ex = null; G.exDone = null; G.chapterWait = null; G.rhythm = null;
   if (G.nextMode === 'idol') {
     S.mode = 'idol';
@@ -1633,6 +1684,7 @@ function startGame() {
 const E = { ready: false, timer: null, id: null, info: null, shot: null, url: null, blob: null };
 const END_COLORS = { 'e-true': '#ffe08a', 'e-happy': '#8ae8ff', 'e-merry': '#ff9ac8', 'e-lone': '#c0c0d4', 'e-dead': '#ff3a3a' };
 function showEnding() {
+  if (typeof stopRoom === 'function') stopRoom();
   const { id, info } = G.pendingEnding;
   G.pendingEnding = null;
   // 엔딩 직전 장면을 사진처럼 보관

@@ -35,7 +35,9 @@ function epiSave(id, info) {
     cast: EPI.log.cast.slice(),
     end: { id, label: def.label, title: def.title(info), cls: def.cls },
     trust: S.trust,
-    song: mode === 'idol' && S.idol ? (S.idol.lastSong || '청량') : null,
+    song: mode === 'idol' && S.idol ? (S.idol.lastSong || '몽환') : null,
+    outfit: mode === 'idol' && S.idol ? (S.idol.outfit || []).slice() : null,
+    th: mode === 'idol' ? TILE_THEME : '',
     unit: mode === 'idol' && S.idol ? S.idol.unit || '' : '',
   };
   try { localStorage.setItem(EPI_KEY, JSON.stringify(all)); } catch (e) { /* 저장 공간 부족 */ }
@@ -44,15 +46,22 @@ function epiSave(id, info) {
 // 기록의 외모로 도트 캐릭터 만들기
 function epiPals(rec, mode) {
   rec.cust.forEach((c, i) => {
-    const wear = mode === 'school' ? (c.gender === 'f' ? 'us' : 'uf') : mode === 'idol' ? STAGE_WEAR[c.gender] : WEAR_OF[c.gender];
-    PALS['ep' + i] = { k: '#0a0a0e', h: c.hair, s: c.skin || SKIN, e: c.eye, c: c.cloth, p: '#2a2a3a', wear: wear || 'cp', gl: c.glasses || '', gc: c.glassColor || '#2b2321', br: c.bridge || '', gp: c.glassPos || 'eye' };
+    let wear = mode === 'school' ? (c.gender === 'f' ? 'us' : 'uf') : mode === 'idol' ? STAGE_WEAR[c.gender] : WEAR_OF[c.gender];
+    let cloth = c.cloth, tr;
+    // 꿈의 무대: 마지막 무대에서 입은 의상
+    const o = mode === 'idol' && rec.outfit && typeof OUTFITS !== 'undefined' ? OUTFITS[rec.outfit[i]] : null;
+    if (o) { const g = c.gender === 'm' ? 'm' : 'f'; wear = o.wear[g]; cloth = o.c; tr = o.tr; }
+    PALS['ep' + i] = { k: '#0a0a0e', h: c.hair, s: c.skin || SKIN, e: c.eye, c: cloth, p: '#2a2a3a', wear: wear || 'cp', gl: c.glasses || '', gc: c.glassColor || '#2b2321', br: c.bridge || '', gp: c.glassPos || 'eye', tr };
     clearSpriteCache('ep' + i);
   });
 }
 // 맵 배경 (사람 없이). 캐릭터는 장면마다 따로 움직인다
 const _epiMapCache = {};
 function epiMapCanvas(mapId) {
-  if (_epiMapCache[mapId]) return _epiMapCache[mapId];
+  const th = EPI.play && EPI.play.rec ? EPI.play.rec.th || '' : '';
+  const ck = mapId + th;
+  if (_epiMapCache[ck]) return _epiMapCache[ck];
+  const keep = TILE_THEME; TILE_THEME = th;
   const m = MAPS[mapId];
   const c = makeCanvas(20 * TS, 15 * TS), g = c.getContext('2d');
   g.imageSmoothingEnabled = false;
@@ -60,7 +69,8 @@ function epiMapCanvas(mapId) {
     const ch = (m.rows[y] || '')[x] || '#';
     g.drawImage(getTile(ch, (x * 7 + y * 13) % 3, 0, false), x * TS, y * TS);
   }
-  _epiMapCache[mapId] = c;
+  _epiMapCache[ck] = c;
+  TILE_THEME = keep;
   return c;
 }
 
@@ -71,19 +81,21 @@ function epiMusic(rec, mode) {
   const t0 = performance.now();
   const clock = () => (performance.now() - t0) / 1000;
   if (mode === 'idol' && typeof SONGS !== 'undefined') {
-    const sg = SONGS[rec.song] || SONGS.청량;
+    const sg = SONGS[rec.song] || SONGS.몽환;
+    const ep = songEpi(sg);     // 곡에서 가장 신나는 구간 앞 30초
     const a = new Audio(sg.src);
     a.volume = 0.9;
     let playing = false, failed = false, lag = 0;
-    a.addEventListener('playing', () => { playing = true; lag = clock() - a.currentTime; });
-    a.play().catch(() => { failed = true; });
+    a.addEventListener('playing', () => { playing = true; lag = clock() - (a.currentTime - ep.from); });
+    const go = () => { try { a.currentTime = ep.from; } catch (e) { /* */ } a.play().catch(() => { failed = true; }); };
+    if (a.readyState >= 1) go(); else { a.addEventListener('loadedmetadata', go, { once: true }); a.load(); }
     return {
-      bpm: sg.bpm, off: sg.off || 0, dur: Math.min(sg.dur, EPI_MAX),
+      bpm: ep.bpm, off: ep.off, dur: ep.dur,
       // 재생이 시작되면 곡의 시간, 아니면(자동 재생 막힘 등) 시계
-      now: () => (playing && !a.paused ? a.currentTime : Math.max(0, clock() - (failed ? 0 : lag))),
+      now: () => (playing && !a.paused ? Math.max(0, a.currentTime - ep.from) : Math.max(0, clock() - (failed ? 0 : lag))),
       duck: (v) => { a.volume = v; },
-      // 곡이 영상보다 길면 끝 2초 동안 줄여서 끝낸다
-      tail: (t) => { const k = clamp((EPI_MAX - t) / 2, 0, 1); if (sg.dur > EPI_MAX && k < 1) a.volume = 0.9 * k; },
+      // 영상 끝 2초 동안 줄여서 끝낸다
+      tail: (t) => { const k = clamp((ep.dur - t) / 2, 0, 1); if (k < 1) a.volume = 0.9 * k; },
       stop: () => { a.pause(); },
     };
   }
@@ -166,7 +178,7 @@ function epiPlay(mode) {
   const horror = mode !== 'idol';
   EPI.play = { mode, rec, horror, raf: 0, cur: -1, quiet: [] };
   // 괴담 합성음은 정지 구간을 알아야 하므로 타임라인을 먼저 짠다
-  const probe = { bpm: mode === 'idol' ? ((SONGS[rec.song] || SONGS.청량).bpm) : 92, off: mode === 'idol' ? ((SONGS[rec.song] || SONGS.청량).off || 0) : 0.35, dur: mode === 'idol' ? Math.min((SONGS[rec.song] || SONGS.청량).dur, EPI_MAX) : 30 };
+  const probe = mode === 'idol' ? songEpi(SONGS[rec.song] || SONGS.몽환) : { bpm: 92, off: 0.35, dur: 30 };
   const tl = epiTimeline(rec, probe);
   EPI.play.quiet = tl.quiet;
   EPI.play.tl = tl;
@@ -431,7 +443,7 @@ function epiPeakIdol(g, s, P, x) {
   g.strokeText(words[bi], 0, 0);
   epiText(g, words[bi], 0, 0, 40, '#ff3f9a', { align: 'center', bold: true });
   g.restore();
-  epiLabel(g, P, '결승 무대', (SONGS[P.rec.song] || SONGS.청량).title);
+  epiLabel(g, P, '결승 무대', (SONGS[P.rec.song] || SONGS.몽환).title);
 }
 // 피크(괴담): 팔척귀신이 박마다 한 걸음씩 다가오고, 마지막 소절에 이름이 불린다
 function epiPeakHorror(g, s, P, x) {

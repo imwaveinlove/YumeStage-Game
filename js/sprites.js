@@ -68,9 +68,19 @@ function seeded(seed) {
 const EXTRA_TILES = {};
 const ANIM_TILES = new Set(['=', '~', 'W', 'G', 'A', 'Z', 'J', 'U']);
 const _tileCache = {};
+// 꿈의 무대는 라운드마다 대기실·무대의 분위기가 바뀐다 (같은 맵, 다른 색과 소품)
+//  dream: 유메카와 파스텔 · summer: 파란 여름과 과일 · award: 블랙·화이트 연말 시상식
+let TILE_THEME = '';
+const IDOL_TH = {
+  dream: { wall: '#fbe9f4', wall2: '#f6dcec', base: '#f1cfe4', hi: '#ffffff', fa: '#fdf8fd', fb: '#efe6fb', fl: '#e6dcf2', star: '#ffd36e', string: '#c9a7d8', bulbs: ['#ffd36e', '#ff9ccf', '#9fd8ff', '#b9f0c8'], bulbOff: '#efe2ea', acc: '#b49be8', acc2: '#cdb9f2' },
+  summer: { wall: '#e4f5ff', wall2: '#d2ecfb', base: '#b6e0f5', hi: '#ffffff', fa: '#f6fcff', fb: '#d6f3ee', fl: '#c4e6ea', star: '#ffd23c', string: '#7cc0e0', bulbs: ['#ffd23c', '#ff8a3c', '#7ed957', '#ff5a6a'], bulbOff: '#dbeef6', acc: '#3aa8e0', acc2: '#8fd6f4' },
+  award: { wall: '#141418', wall2: '#1b1b21', base: '#0a0a0c', hi: '#3a3a44', fa: '#1a1a1e', fb: '#202026', fl: '#2c2c34', star: '#e8d080', string: '#5a5a66', bulbs: ['#ffffff', '#e8d080', '#ffffff', '#c8c8d0'], bulbOff: '#2a2a30', acc: '#e8e8ee', acc2: '#9a9aa6' },
+};
+const thOf = (th) => IDOL_TH[th] || IDOL_TH.dream;
 
 function getTile(ch, v, f, st) {
-  const key = ch + v + '_' + f + '_' + (st ? 1 : 0);
+  const th = TILE_THEME;
+  const key = ch + v + '_' + f + '_' + (st ? 1 : 0) + th;
   if (_tileCache[key]) return _tileCache[key];
   const c = makeCanvas(16, 16), g = c.getContext('2d');
   const rnd = seeded(ch.charCodeAt(0) * 31 + v * 977 + 7);
@@ -293,6 +303,21 @@ function getTile(ch, v, f, st) {
       Rc(4, 8, 8, 6, '#0a080c'); Rc(6, 10, 4, 2, '#3a3442');
       break;
     case 'Z': { // LED 전광판 (파스텔 하늘 + 반짝이는 별)
+      if (th === 'summer') {   // 여름 하늘, 구름, 바다 물결, 햇살
+        Rc(0, 0, 16, 10, '#7ccff4'); Rc(0, 6, 16, 4, '#9ddcf8'); Rc(0, 10, 16, 6, '#2f9ad6');
+        for (let x = 0; x < 16; x += 4) P((x + f * 2 + v) % 16, 11 + (x % 8 ? 1 : 0), '#ffffff');
+        Rc((v * 6 + 2) % 12, 2 + v, 5, 2, '#ffffff'); Rc((v * 6 + 3) % 12, 1 + v, 3, 1, '#ffffff');
+        if (v === 1) { Rc(11, 1, 4, 4, '#ffd23c'); P(12, 2, '#fff6c0'); if (f) { P(10, 3, '#ffd23c'); P(15, 3, '#ffd23c'); } }
+        break;
+      }
+      if (th === 'award') {    // 검은 전광판, 흰 별빛과 금색 줄
+        Rc(0, 0, 16, 16, '#08080a'); Rc(0, 12, 16, 1, '#e8d080'); Rc(0, 14, 16, 1, '#4a4a52');
+        for (let k = 0; k < 4; k++) {
+          const x = (k * 5 + v * 3 + f) % 15, y = (k * 7 + v * 5) % 10;
+          if ((k + f + v) % 3) { P(x, y, k % 2 ? '#e8d080' : '#ffffff'); P(x + 1, y, '#88888f'); P(x, y + 1, '#88888f'); }
+        }
+        break;
+      }
       Rc(0, 0, 16, 8, '#bfe3ff'); Rc(0, 8, 16, 8, '#ffd6ec');
       Rc(0, 6, 16, 4, '#e3dcff');
       const st = ['#ffffff', '#fff3a8', '#ffd0ea'];
@@ -303,24 +328,44 @@ function getTile(ch, v, f, st) {
       break;
     }
     case '_': // 무대 바닥 (진주빛 광택 + 조명 반사)
+      if (th === 'summer') {   // 물빛 바닥
+        Rc(0, 0, 16, 16, '#dff4fb'); Rc(0, 0, 16, 1, '#ffffff'); Rc(0, 8, 16, 1, '#c8eaf6');
+        Rc(2 + v * 4, 3, 4, 1, '#ffffff'); Rc(9 - v, 11, 4, 1, '#fff6c0');
+        if ((f + v) % 3 === 0) P(5 + v * 3, 6, '#ffffff');
+        break;
+      }
+      if (th === 'award') {    // 검은 거울 바닥
+        Rc(0, 0, 16, 16, '#141418'); Rc(0, 0, 16, 1, '#2a2a32'); Rc(0, 8, 16, 1, '#1c1c22');
+        Rc(2 + v * 4, 3, 5, 1, '#3c3c46'); Rc(9 - v, 11, 4, 1, '#34343e');
+        if ((f + v) % 3 === 0) P(5 + v * 3, 6, '#ffffff');
+        break;
+      }
       Rc(0, 0, 16, 16, '#f3ecfb');
       Rc(0, 0, 16, 1, '#ffffff'); Rc(0, 8, 16, 1, '#e6dcf4');
       Rc(2 + v * 4, 3, 4, 1, '#ffffff'); Rc(9 - v, 11, 4, 1, '#ffe6f3');
       if ((f + v) % 3 === 0) P(5 + v * 3, 6, '#fff6c8');
       break;
     case 'J': // 무대 앞 조명줄
+      if (th === 'summer' || th === 'award') {
+        const aw = th === 'award';
+        Rc(0, 0, 16, 16, aw ? '#26262c' : '#bfe8f8'); Rc(0, 0, 16, 3, aw ? '#3a3a44' : '#ffffff');
+        for (let x = 2; x < 16; x += 6) { Rc(x, 4, 3, 3, (x + f) % 4 ? (aw ? '#ffffff' : '#ffd23c') : (aw ? '#e8d080' : '#ff8a3c')); Rc(x, 7, 3, 1, aw ? '#101014' : '#7cc0e0'); }
+        Rc(0, 12, 16, 4, aw ? '#060608' : '#1e5a8a');
+        break;
+      }
       Rc(0, 0, 16, 16, '#d9c8ef');
       Rc(0, 0, 16, 3, '#f7f0ff');
       for (let x = 2; x < 16; x += 6) { Rc(x, 4, 3, 3, (x + f) % 4 ? '#fff0a0' : '#ff8ac8'); Rc(x, 7, 3, 1, '#b8a0d0'); }
       Rc(0, 12, 16, 4, '#4a3a78');
       break;
     case 'U': { // 관객석 (응원봉 은하수)
-      Rc(0, 0, 16, 16, '#3a3170');
-      P((v * 5 + 3) % 16, 2, '#8a7ad0');
-      const cols = ['#ff8ac8', '#8ad8ff', '#ffe88a', '#c8a8ff'];
+      const bg = th === 'summer' ? ['#1e5a8a', '#5aa8d8', '#174a74', '#123e62'] : th === 'award' ? ['#0c0c10', '#3a3a44', '#18181e', '#121216'] : ['#3a3170', '#8a7ad0', '#2a2358', '#241e4c'];
+      Rc(0, 0, 16, 16, bg[0]);
+      P((v * 5 + 3) % 16, 2, bg[1]);
+      const cols = th === 'summer' ? ['#ffd23c', '#7ee0ff', '#ff8a3c', '#7ed957'] : th === 'award' ? ['#ffffff', '#e8d080', '#ffffff', '#c8c8d0'] : ['#ff8ac8', '#8ad8ff', '#ffe88a', '#c8a8ff'];
       for (let k = 0; k < 3; k++) {
         const hx = 2 + k * 5, hy = 9 + ((k + v) % 2);
-        Rc(hx, hy, 3, 3, '#2a2358'); Rc(hx, hy + 3, 3, 4, '#241e4c');
+        Rc(hx, hy, 3, 3, bg[2]); Rc(hx, hy + 3, 3, 4, bg[3]);
         const up = (k + f + v) % 2;
         Rc(hx + 1, hy - 4 - up, 1, 3, cols[(k + v) % 4]); P(hx + 1, hy - 5 - up, '#ffffff');
       }
@@ -328,7 +373,7 @@ function getTile(ch, v, f, st) {
     }
     default:
       // 다른 이야기에서 더한 타일 (school.js 등)
-      if (EXTRA_TILES[ch]) EXTRA_TILES[ch]({ g, P, Rc, rnd, v, f, speck, wall, floor, voidT });
+      if (EXTRA_TILES[ch]) EXTRA_TILES[ch]({ g, P, Rc, rnd, v, f, speck, wall, floor, voidT, th, T: thOf(th) });
       else voidT();
   }
   return (_tileCache[key] = c);
@@ -431,6 +476,12 @@ CHIBI_WEAR.dr = {
   up:   ['.....agnnga.....', '....agnnnnga....', '...agannnnaga...', '....alnnnnla....', '...alnnnnnnla...', '..abbbbbbbbbba..', '.....agaaga.....', '.....aoaaoa.....'],
   side: ['......agba......', '.....agnnla.....', '.....agnnga.....', '.....alnnla.....', '....alnnnnla....', '....abbbbbba....', '......agga......', '......aooa......'],
 };
+// 여름 무대복 sm: 반팔 티(옷 색, 흰 줄) · 흰 반바지
+CHIBI_WEAR.sm = {
+  down: ['.....anccna.....', '....annsnnna....', '...agnnsnnnga...', '....annnnnna....', '....assssssa....', '.....asaasa.....', '.....agaaga.....', '.....aoaaoa.....'],
+  up:   ['.....annnna.....', '....annnnnna....', '...agnnnnnnga...', '....annnnnna....', '....assssssa....', '.....asaasa.....', '.....agaaga.....', '.....aoaaoa.....'],
+  side: ['......anca......', '.....alnnla.....', '.....alnnga.....', '.....annnna.....', '.....assssa.....', '......assa......', '......agga......', '......aooa......'],
+};
 // 교복 uf: 흰 셔츠 · 회색 바지(남녀 공통) · 넥타이(옷 색 = 넥타이 색)
 //  s 셔츠  z 셔츠 그늘  n 넥타이  l 넥타이 그늘  x 바지  q 바지 그늘  g 손  o 신발
 CHIBI_WEAR.uf = {
@@ -456,7 +507,7 @@ function chibiPalette(pal) {
     E: shade(pal.e, -0.55), y: pal.e, w: '#ffffff',
     n: c, l: shade(c, -0.22),
     // 어두운 옷은 밝은 테두리, 밝은 옷은 어두운 테두리
-    c: lum < 70 ? '#d8b860' : shade(c, -0.5), b: lum < 70 ? '#d8b860' : shade(c, 0.55),
+    c: pal.tr || (lum < 70 ? '#d8b860' : shade(c, -0.5)), b: pal.tr || (lum < 70 ? '#d8b860' : shade(c, 0.55)),
     o: '#3a2c2a',
     s: '#f6f6fa', z: '#c9cdd8', x: '#8c8e98', q: '#6a6c76',
   };
@@ -476,7 +527,7 @@ function glassesOnHead(withG, noG) {
 function getHumanSprite(palKey, dir, style) {
   const P = PALS[palKey];
   const hs = normHair(style);
-  const key = 'H|' + palKey + '|' + dir + '|' + hs + '|' + (P.wear || 'cp') + '|' + P.h + P.s + P.e + P.c + '|' + (P.gl || '') + (P.gc || '') + (P.br || '') + (P.gp || '');
+  const key = 'H|' + palKey + '|' + dir + '|' + hs + '|' + (P.wear || 'cp') + '|' + P.h + P.s + P.e + P.c + '|' + (P.gl || '') + (P.gc || '') + (P.br || '') + (P.gp || '') + (P.tr || '');
   if (_sprCache[key]) return _sprCache[key];
   const d = dir === 'left' || dir === 'right' ? 'side' : dir;
   const view = d === 'down' ? 'f' : d === 'up' ? 'b' : 's';

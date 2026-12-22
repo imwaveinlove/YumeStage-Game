@@ -1,4 +1,7 @@
-# 꿈의 무대 · Suno 프롬프트 (가사 없는 연주곡)
+# 꿈길 이야기 · Suno 프롬프트 (가사 없는 연주곡)
+
+- [꿈의 무대](#1-카리스마-digital-rebellion-130-bpm): 무대곡 3곡, 곡마다 3가지 버전
+- [학교괴담 「열세 번째 자리」](#학교괴담-열세-번째-자리): 장면별 배경음 8곡
 
 「꿈의 무대」 리듬 배틀에 쓰는 세 곡을 Suno로 다시 만들 때 쓰는 프롬프트입니다.
 곡마다 버전 3가지가 있습니다.
@@ -21,8 +24,21 @@
 | Weirdness | 20 안팎 | 리듬게임용은 박이 흔들리면 안 된다 |
 | Exclude Styles | `vocals, singing, lyrics, rap, spoken word, choir, vocal chops, humming` | 사람 목소리 차단 |
 
-게임에 넣을 때는 박이 시작되는 지점부터 36초를 잘라 쓰고, 끝 2.6초는 페이드아웃합니다
-(지금 `audio/` 파일들이 이 방식입니다). 곡을 바꾸면 `js/idol.js`의 `SONGS`에서 `bpm`, `off`(첫 마디 시작 초), `dur`를 새 곡에 맞춰 고칩니다.
+### 지금 게임에 들어간 곡
+
+| 라운드 | 테마 | 대기실 (`audio/room*.mp3`) | 리듬 무대 (`audio/stage*.mp3`) |
+|---|---|---|---|
+| 예선 | 몽환 | Starry Night Arpeggios | Music Box Arpeggio |
+| 준결승 | 청량 | Summer Sunburst (대기실판) | Summer Sunburst |
+| 결승 | 카리스마 | Final Drop (대기실판) | Final Drop |
+
+리듬 무대곡은 자르지 않고 처음부터 끝까지 씁니다. 곡을 바꾸면 박자 분석을 다시 해서 `js/song-beats.js`를 새로 만듭니다.
+
+```
+bash bin/om beats audio/stage1-music-box-arpeggio.mp3 --json
+```
+
+결과의 `beats`(박 위치)와 `map.bars`(마디 시작과 에너지)를 옮기면, 화살표가 실제 박에 맞춰 나오고 조용한 마디에는 적게, 신나는 마디에는 많이 나옵니다.
 
 ---
 
@@ -227,3 +243,161 @@ floating and calm, loopable, no vocals, BPM: 147 (half-time feel), Key: B Major
 | 인트로가 너무 길다 | 구조 태그에서 `[Intro]`를 빼고 첫 줄을 `[Hook]`나 `[Drop]`으로 시작한다 |
 | 프롬프트와 다른 장르가 나온다 | Variety가 0인지 확인한다 |
 | BPM이 다르게 나온다 | 스타일 끝의 `BPM: ...`을 지우지 말고, 생성 뒤 박 분석으로 실제 BPM을 다시 잰다 |
+
+---
+
+## 학교괴담 「열세 번째 자리」
+
+밤 11시 59분에 멈춘 학교. 무서운 소리로 깜짝 놀라게 하는 대신, 조용히 조여 오는 불안을 노립니다
+(게임의 괴담 연출이 화면 떨림만 쓰는 것과 같은 원칙). 모두 가사 없는 연주곡입니다.
+
+공통 설정은 위와 같고, Exclude Styles에 공포 효과음을 더합니다.
+
+| 항목 | 값 |
+|---|---|
+| Exclude Styles | `vocals, singing, lyrics, rap, choir, screaming, jump scare, gore, distorted metal, trap drums` |
+| Weirdness | 35~45 (조금 낯설어도 괜찮다) |
+
+### ① 점심시간 — 7대 불가사의 이야기 (낮)
+```
+Instrumental lo-fi school afternoon, warm Korean high school lunch break,
+soft upright piano, brushed snare, pizzicato strings, light glockenspiel,
+cheerful but one note in the melody is slightly off-key every few bars,
+nostalgic and cozy with a faint unease, loopable, no vocals, BPM: 88, Key: G Major
+```
+구조 태그
+```
+[Instrumental]
+[Intro: piano]
+[Main]
+[Off-key Bar]
+[Main]
+[Loop End]
+```
+**쓰임:** 프롤로그 낮 장면, 친구들 대화
+
+### ② 자정의 교실 (야자가 끝난 뒤)
+```
+Instrumental dark ambient, empty classroom at midnight, buzzing fluorescent light hum,
+slow analog clock ticking as rhythm, low cello drone, sparse detuned piano notes,
+chalk-like scraping textures far in the background, cold reverb,
+quiet tension that never resolves, loopable, no vocals, BPM: 60, Key: D Minor
+```
+구조 태그
+```
+[Instrumental]
+[Intro: clock ticking]
+[Drone]
+[Piano Fragments]
+[Drone]
+[Loop End]
+```
+**쓰임:** 교실 탐색, 출석부와 사물함 퍼즐
+
+### ③ 팔척귀신이 걷는 복도
+```
+Instrumental horror ambient, long school hallway at night,
+very slow heavy footsteps as the pulse (one step every two beats),
+sub bass swell, bowed metal and glass harmonics, breathy low flute,
+sound slowly getting closer and taller, no sudden hits, no vocals, BPM: 52, Key: C# Minor
+```
+구조 태그
+```
+[Instrumental]
+[Intro: distant steps]
+[Approach]
+[Pass Overhead]
+[Fade Away]
+```
+**쓰임:** 복도 탐색, 팔척귀신 등장, 제3장 숨기 장면
+
+### ④ 음악실 — 끊기는 피아노
+```
+Instrumental eerie solo piano, old school music room, slightly out-of-tune upright piano,
+a simple school-anthem-like melody that stops mid-phrase and restarts,
+long silences between phrases, room tone and creaking wood,
+fragile and lonely, no vocals, BPM: 72, Key: A Minor
+```
+구조 태그
+```
+[Instrumental]
+[Melody]
+[Stop]
+[Melody: restart]
+[Stop]
+[Melody: one note further]
+[End]
+```
+**쓰임:** 음악실 피아노 퍼즐 (미·솔·도·라)
+
+### ⑤ 거울 속 운동장
+```
+Instrumental reversed dream ambient, school playground inside a mirror,
+reversed piano and reversed cymbal swells, underwater low-pass filter,
+distant children's playground echo turned into soft pads (no voices),
+slow wobbling tape, floating and wrong, loopable, no vocals, BPM: 66, Key: F# Minor
+```
+구조 태그
+```
+[Instrumental]
+[Intro: reversed swell]
+[Floating]
+[Underwater]
+[Floating]
+[Loop End]
+```
+**쓰임:** 거울 속 운동장, 이순신 장군 동상, 거꾸로 된 현수막
+
+### ⑥ 열세 번째 계단 (그날의 꿈)
+```
+Instrumental melancholic rain ambient, stairwell on a rainy evening,
+soft rain texture, music box melody slowed down, warm felt piano chords,
+low strings that rise one step at a time like climbing stairs,
+sad and tender rather than scary, no vocals, BPM: 70, Key: E Minor
+```
+구조 태그
+```
+[Instrumental]
+[Intro: rain]
+[Music Box]
+[Rising Strings]
+[Hold]
+[Fade]
+```
+**쓰임:** 계단 장면, 그날의 꿈, 진상이 드러나는 자료
+
+### ⑦ 방송실 — 이름을 부르는 순간 (TRUE END)
+```
+Instrumental emotional cinematic piano and strings, school broadcast room at dawn,
+old PA speaker crackle fading into clean warm sound,
+gentle piano theme that finally completes the melody the music room never finished,
+strings swell, glockenspiel like the first light, hopeful release, no vocals, BPM: 76, Key: A Major
+```
+구조 태그
+```
+[Instrumental]
+[Intro: speaker crackle]
+[Piano Theme]
+[Strings Swell]
+[Completed Melody]
+[Soft Ending]
+```
+**쓰임:** 방송실 결말, TRUE END 「졸업」, 엔딩 크레딧
+
+### ⑧ 타이틀 — 11시 59분
+```
+Instrumental minimal horror title theme, school clock frozen at 11:59,
+single repeating bell-like synth note, ticking clock that skips a beat,
+deep soft drone, faint detuned piano chord every eight bars,
+calm, cold, inviting curiosity, loopable, no vocals, BPM: 60, Key: B Minor
+```
+구조 태그
+```
+[Instrumental]
+[Intro: bell]
+[Clock]
+[Piano Chord]
+[Clock]
+[Loop End]
+```
+**쓰임:** 학교괴담 타이틀, 에피소드 메뉴, 에필로그 영상 배경
