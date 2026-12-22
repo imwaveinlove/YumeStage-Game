@@ -307,7 +307,23 @@ function sfx(name, vol = 1) {
   g.gain.value = (SFX_VOL[name] || 0.6) * vol;
   src.buffer = b; src.connect(g).connect(SFX_OUT); src.start();
 }
-const midiHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+// 노트를 맞힐 때: 탬버린 (짧은 가죽 소리 + 쇳조각 징글 세 번). 레인마다 징글 높이가 조금씩 다르다
+function tambourine(vol = 1, lane = 0) {
+  const ac = audioCtx(); if (!ac || ac.state !== 'running') return;
+  const t = ac.currentTime, nb = noiseBuf(ac);
+  if (!SFX_OUT) { SFX_OUT = ac.createGain(); SFX_OUT.gain.value = 0.9; SFX_OUT.connect(ac.destination); }
+  const burst = (at, f, q, peak, dec) => {
+    const src = ac.createBufferSource(); src.buffer = nb;
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t + at); g.gain.exponentialRampToValueAtTime(peak * vol, t + at + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + at + dec);
+    src.connect(bp).connect(g).connect(SFX_OUT);
+    src.start(t + at, Math.random() * 0.3); src.stop(t + at + dec + 0.02);
+  };
+  burst(0, 1800, 1.2, 0.35, 0.05);                       // 손바닥이 가죽을 치는 소리
+  const up = 1 + lane * 0.04;
+  [[0.002, 6800], [0.016, 8300], [0.031, 10200]].forEach(([at, f], k) => burst(at, f * up, 9, 0.9 - k * 0.2, 0.13 + k * 0.03));   // 징글
+}
 let NOISE = null;
 function noiseBuf(ac) {
   if (NOISE) return NOISE;
@@ -315,13 +331,6 @@ function noiseBuf(ac) {
   const d = NOISE.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   return NOISE;
-}
-function hitBlip(hz, peak) {
-  const ac = ACTX; if (!ac || ac.state !== 'running') return;
-  const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
-  o.type = 'square'; o.frequency.value = hz;
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
-  o.connect(g).connect(MASTER); o.start(t); o.stop(t + 0.15);
 }
 
 // =============================================================
@@ -474,7 +483,7 @@ function rhythm(song) {
       n.j = j;
       if (j === 'miss') { R.miss++; R.combo = 0; } else { R[j]++; R.combo++; R.maxCombo = Math.max(R.maxCombo, R.combo); R.part[n.part].hit++; }
       R.last = j; R.lastT = t;
-      if (n.part === 2 && j !== 'miss') { duetFlash = t; hitBlip(1320, 0.08); }
+      if (n.part === 2 && j !== 'miss') { duetFlash = t; tambourine(1.2, 4); }
       if (j !== 'miss' && R.combo > 0 && R.combo % 10 === 0) cutIn(n.part === 2 ? 2 : n.part, `${R.combo} COMBO!`);
     };
     const idle = $('idle');
@@ -499,8 +508,7 @@ function rhythm(song) {
         if (!best) return;
         const j = Math.abs(best.t - t) <= win.perfect ? 'perfect' : 'good';
         judge(best, j, t);
-        sfx('tap', j === 'perfect' ? 1 : 0.7);
-        hitBlip(midiHz(song.key + 12 + [0, 3, 7, 12][lane] + (best.part === 1 ? 7 : 0)), j === 'perfect' ? 0.025 : 0.015);
+        tambourine(j === 'perfect' ? 1 : 0.65, lane);
       },
       update() {
         if (done) return;
@@ -540,7 +548,6 @@ function cutIn(part, label) {
   el.innerHTML = who.map((i) => `<div class="ci ${i ? 'r' : 'l'}" style="--c:${PCOL[i]}"><div class="ci-face">${CUST[i].photo ? `<img src="${CUST[i].photo}" alt="">` : '<canvas width="24" height="30"></canvas>'}</div><div class="ci-name">${esc(N(i))}</div><div class="ci-word">${wordHtml}</div></div>`).join('');
   el.querySelectorAll('.ci').forEach((d, k) => { const c = d.querySelector('canvas'); if (c) drawPixelFace(c, who[k]); });
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
-  sfx('swish'); sfx('sparkle', 0.7);
   clearTimeout(cutIn.t); cutIn.t = setTimeout(() => el.classList.remove('on'), 1400);
 }
 function drawArrow(c, cx, cy, dir, fill, stroke, s = 1) {
@@ -964,15 +971,15 @@ function drawLive(c) {
     L.viewers += Math.floor(Math.random() * 40);
   }
   const X = 150, W = 88;
-  c.fillStyle = 'rgba(20,14,36,0.72)'; c.fillRect(X, 14, W, VH - 18);
-  c.fillStyle = '#ff3a6a'; c.fillRect(X + 3, 17, 22, 9);
+  c.fillStyle = 'rgba(20,14,36,0.72)'; c.fillRect(X, 24, W, VH - 28);   // 위의 「기록」「외모」 버튼 아래부터
+  c.fillStyle = '#ff3a6a'; c.fillRect(X + 3, 27, 22, 9);
   c.font = '7px Galmuri11, monospace'; c.textBaseline = 'top'; c.textAlign = 'left';
-  c.fillStyle = '#ffffff'; c.fillText('LIVE', X + 6, 18);
-  c.fillStyle = '#e8dcf0'; c.fillText(`시청 ${L.viewers.toLocaleString()}`, X + 28, 18);
-  c.fillStyle = '#ffd36e'; c.fillText(`꿈사탕 ${L.gifts}`, X + 4, 29);
+  c.fillStyle = '#ffffff'; c.fillText('LIVE', X + 6, 28);
+  c.fillStyle = '#e8dcf0'; c.fillText(`시청 ${L.viewers.toLocaleString()}`, X + 28, 28);
+  c.fillStyle = '#ffd36e'; c.fillText(`꿈사탕 ${L.gifts}`, X + 4, 39);
   // 아래에서 위로 쌓이는 채팅
   let y = VH - 12;
-  for (let k = L.lines.length - 1; k >= 0 && y > 44; k--) {
+  for (let k = L.lines.length - 1; k >= 0 && y > 54; k--) {
     const l = L.lines[k];
     const words = [...l.text];
     const rows = []; let cur = '';
@@ -1060,7 +1067,8 @@ const BCAST_SPOTS = [
 // 예선 전: 팬들과 만나는 개인 방송 「꿈빛 라이브」
 async function liveShow() {
   const I = S.idol, A = N(0), B = N(1), U = I.unit;
-  scene('bcast', { chars: [[9, 3, 'down'], [10, 3, 'down']], focus: [9.5, 6] });
+  // 두 사람은 화면 가운데 (오른쪽 채팅창에 가리지 않게 살짝 왼쪽)
+  scene('bcast', { chars: [[9, 7, 'down'], [10, 7, 'down']], focus: [10.4, 7] });
   liveStart();
   await narr('「ON AIR」 불이 들어왔다. 화면 오른쪽으로 채팅이 쏟아지기 시작한다.');
   chat([['1호팬', '켜졌다!!!', '#ffd36e'], ['별사탕', `${U} 첫 방송 ㅠㅠ`, '#ff9ccf']]);
@@ -1116,103 +1124,154 @@ async function liveShow() {
   liveStop();
 }
 
-// ---------- 준결승 전: 아이돌 운동회 계주 (조작자 한 명) ----------
-//  ◀ ▶ 를 번갈아 눌러 달린다. 같은 쪽을 두 번 누르면 휘청인다.
-//  첫 주자가 90m를 지나면 ▲ 로 바통을 넘긴다 (늦으면 멈춰 서서 넘긴다)
-const RELAY_RIVALS = [
-  { name: '아스트라', pal: 'astra1', style: 'back', time: 21.4 },
-  { name: '블랙문', pal: 'moon1', style: 'short3', time: 22.4 },
-  { name: '페탈스', pal: 'petal1', style: 'twin', time: 24.2 },
+// ---------- 준결승 전: 아이돌 운동회 「레몬 로드 이어달리기」 (조작자 한 명) ----------
+//  화면 안쪽(지평선)으로 뻗은 길을 달린다. ◀ ▶ 로 좌우로 움직여 콘을 피하고, ▲ 로 점프해 웅덩이와 허들을 넘는다.
+//  레몬을 먹으면 팬이 늘고, 부딪히면 넘어져 느려진다. 반을 달리면 바통이 다음 사람에게 넘어간다
+const DASH_RIVALS = [
+  { name: '아스트라', col: '#a8d0ff', time: 25.5 },
+  { name: '블랙문', col: '#ff7a7a', time: 27.0 },
+  { name: '페탈스', col: '#ffb0d0', time: 29.5 },
 ];
+const DASH_LEN = 1200, DASH_VMAX = 56, DASH_VIEW = 260;
+function dashCourse() {
+  const rnd = seeded(4242 + Math.floor(Math.random() * 1000));
+  const objs = [];
+  let d = 70;
+  while (d < DASH_LEN - 40) {
+    const r = rnd();
+    if (Math.abs(d - DASH_LEN / 2) < 50) { d += 50; continue; }    // 바통 구간은 비워 둔다
+    if (r < 0.16) objs.push({ d, k: 'hurdle', x: 0 });
+    else if (r < 0.5) objs.push({ d, k: 'cone', x: [-0.62, 0, 0.62][Math.floor(rnd() * 3)] });
+    else if (r < 0.72) objs.push({ d, k: 'puddle', x: [-0.5, 0.5][Math.floor(rnd() * 2)] });
+    else {   // 레몬 줄
+      const x = [-0.62, 0, 0.62][Math.floor(rnd() * 3)];
+      for (let k = 0; k < 3; k++) objs.push({ d: d + k * 9, k: 'lemon', x });
+    }
+    if (rnd() < 0.3) { const x = [-0.62, 0.62][Math.floor(rnd() * 2)]; objs.push({ d: d + 4, k: 'cone', x }); }
+    d += 38 + rnd() * 34;
+  }
+  return objs;
+}
 function relayRace() {
   return new Promise((resolve) => {
     hideDialog();
-    const LEG = 100, GO = 3.0;
-    const t0 = performance.now() / 1000;
+    const GO = 3.0, t0 = performance.now() / 1000;
     const now = () => performance.now() / 1000 - t0 - GO;
-    const me = { pos: 0, vel: 0, leg: 0, last: null, passT: null, fin: null, clean: null, steps: 0 };
-    const rivals = RELAY_RIVALS.map((r) => ({ ...r, time: r.time + (Math.random() * 0.8 - 0.4) }));
-    let done = false, msg = '', msgT = -9;
+    const me = { dist: 0, vel: 0, x: 0, tx: 0, jumpT: -9, fallT: -9, leg: 0, lemons: 0, hits: 0, fin: null, passT: -9 };
+    const objs = dashCourse();
+    const rivals = DASH_RIVALS.map((r) => ({ ...r, time: r.time + (Math.random() * 1.2 - 0.6) }));
+    let done = false, msg = '', msgT = -9, lastT = 0;
     sfx('racego');
     $('place').classList.add('hidden');
-    $('idle').innerHTML = `<span class="goal">🏃 아이돌 계주 200m</span>\n${IS_TOUCH ? '아래 ◀ ▶ 버튼을' : '◀ ▶ (또는 A D) 를'} 번갈아 빠르게 누르면 달립니다. 같은 쪽을 연달아 누르면 휘청여요.\n${N(0)}가 90m를 지나 「바통!」이 뜨면 ▲ (W) 로 ${N(1)}에게 바통을 넘기세요.`;
+    $('idle').innerHTML = `<span class="goal">🍋 레몬 로드 이어달리기 1200m</span>\n${IS_TOUCH ? '◀ ▶ 버튼' : '◀ ▶ (또는 A D)'}로 좌우로 움직여 콘을 피하고, ${IS_TOUCH ? '▲ 버튼' : '▲ (또는 W)'}으로 점프해 웅덩이와 허들을 넘으세요.\n레몬을 먹으면 팬이 늘어요. 600m에서 ${N(0)}가 ${N(1)}에게 바통을 넘깁니다.`;
+    const air = (t) => t - me.jumpT < 0.62;
     G.rhythm = {
-      relay: true, me,
+      relay: true, me, objs,
       input(p, a) {
         const t = now();
         if (done || t < 0) return;
-        if (a === 'up') {
-          if (me.leg === 0 && me.pos >= 90) { me.leg = 1; me.clean = true; me.vel *= 0.7; msg = '나이스 패스!'; msgT = t; sfx('sparkle'); }
-          return;
-        }
-        if (a !== 'left' && a !== 'right') return;
-        if (me.passT && t < me.passT) return;
-        if (a === me.last) { me.vel *= 0.72; msg = '휘청!'; msgT = t; }
-        else { me.vel = Math.min(10.6, me.vel + 1.25); if (++me.steps % 2) sfx('step', 0.5); }
-        me.last = a;
+        if (a === 'left') me.tx = Math.max(-0.62, me.tx - 0.62);
+        else if (a === 'right') me.tx = Math.min(0.62, me.tx + 0.62);
+        else if ((a === 'up' || a === 'act') && !air(t) && t - me.fallT > 0.5) { me.jumpT = t; sfx('step', 0.8); }
       },
       update() {
         if (done) return;
-        const t = now(), dt = 1 / 60;
-        if (t < 0) return;
-        if (me.passT && t < me.passT) return;
-        me.vel = Math.max(0, me.vel - (2.6 + 0.35 * me.vel) * dt);
-        me.pos += me.vel * dt;
-        if (me.leg === 0 && me.pos >= LEG) {   // 바통을 못 넘겼다: 멈춰 서서 넘긴다
-          me.pos = LEG; me.leg = 1; me.clean = false; me.vel = 0; me.passT = t + 0.8; msg = '바통을 놓칠 뻔!'; msgT = t; sfx('fail', 0.6);
+        const t = now(); if (t < 0) { lastT = 0; return; }
+        const dt = Math.min(0.05, t - lastT); lastT = t;
+        me.x += (me.tx - me.x) * Math.min(1, dt * 14);
+        const down = t - me.fallT < 0.7;
+        me.vel = down ? Math.max(8, me.vel - 60 * dt) : Math.min(DASH_VMAX, me.vel + 34 * dt);
+        const prev = me.dist;
+        me.dist += me.vel * dt;
+        if (me.leg === 0 && me.dist >= DASH_LEN / 2) { me.leg = 1; me.passT = t; msg = '바통 터치!'; msgT = t; sfx('sparkle'); }
+        // 발밑을 지나는 물건과 부딪혔는지
+        for (const o of objs) {
+          if (o.done || o.d > me.dist + 6 || o.d <= prev + 6 - 0.01) continue;   // 발밑(6m 앞에 그려진다)을 지날 때
+          o.done = true;
+          const same = o.k === 'hurdle' || Math.abs(o.x - me.x) < (o.k === 'puddle' ? 0.36 : 0.3);
+          if (!same) continue;
+          if (o.k === 'lemon') { me.lemons++; o.got = true; sfx('chat', 0.5); continue; }
+          if (air(t) || down) continue;
+          me.hits++; me.fallT = t; me.vel *= 0.3; msg = o.k === 'hurdle' ? '허들에 걸렸다!' : o.k === 'puddle' ? '첨벙!' : '콘에 부딪혔다!'; msgT = t; sfx('fail', 0.5);
         }
-        if (me.pos >= LEG * 2 && !me.fin) {
+        if (me.dist >= DASH_LEN) {
           me.fin = t; done = true;
-          const all = rivals.map((r) => r.time).concat([me.fin]).sort((x, y) => x - y);
-          const rank = all.indexOf(me.fin) + 1;
+          const rank = rivals.filter((r) => r.time < me.fin).length + 1;
           msg = `${rank}위!`; msgT = t;
           sfx(rank === 1 ? 'fanfare' : 'clap');
-          setTimeout(() => { G.rhythm = null; $('idle').innerHTML = ''; updateHUD(); resolve({ rank, time: me.fin, clean: me.clean, rivals }); }, 1800);
+          setTimeout(() => { G.rhythm = null; $('idle').innerHTML = ''; updateHUD(); resolve({ rank, time: me.fin, lemons: me.lemons, hits: me.hits, rivals }); }, 1800);
         }
       },
-      draw(c) { drawRelay(c, now(), me, rivals, msg, msgT); },
+      draw(c) { drawDash(c, now(), me, objs, rivals, msg, msgT); },
     };
   });
 }
-function drawRelay(c, t, me, rivals, msg, msgT) {
-  // 옆에서 본 트랙: 위 하늘·관중, 가운데 4레인, 아래 잔디
-  c.fillStyle = '#7ccff4'; c.fillRect(0, 0, VW, 40);
-  c.fillStyle = '#1e5a8a'; c.fillRect(0, 26, VW, 20);
-  for (let x = 2; x < VW; x += 6) { c.fillStyle = ['#ffd23c', '#7ee0ff', '#ff8a3c', '#ffffff'][(x / 6 + Math.floor(t * 4)) % 4 | 0]; c.fillRect(x, 30 + ((x / 6) % 2) * 3 - (Math.floor(t * 4 + x) % 2), 1, 4); }
-  c.fillStyle = '#ffffff'; c.fillRect(0, 46, VW, 2);
-  const LY = 50, LH = 26;
-  c.fillStyle = '#e0704a'; c.fillRect(0, LY, VW, LH * 4);
-  c.fillStyle = '#ffffff'; for (let k = 0; k <= 4; k++) c.fillRect(0, LY + k * LH, VW, 1);
-  c.fillStyle = '#6cc04c'; c.fillRect(0, LY + LH * 4 + 1, VW, VH - LY - LH * 4);
-  const X0 = 14, X1 = 226, px = (d) => X0 + (X1 - X0) * Math.min(1, d / 200);
-  c.fillStyle = 'rgba(255,255,255,0.6)'; c.fillRect(px(90), LY + LH * 3 + 1, px(100) - px(90), LH - 1);   // 바통 구역
-  c.fillStyle = '#ffffff'; c.fillRect(px(100), LY, 1, LH * 4);
-  for (let y = LY; y < LY + LH * 4; y += 4) { c.fillStyle = (y / 4) % 2 ? '#1a1a1a' : '#ffffff'; c.fillRect(X1, y, 3, 4); }
-  const tt = Math.max(0, t);
-  const runner = (pal, style, d, lane, label, col, bob) => {
-    const img = getHumanSprite(pal, 'right', style);
-    const x = Math.round(px(d)) - 8, y = LY + lane * LH + LH - img.height + 4 - (bob ? Math.abs(Math.sin(tt * 14)) * 2 : 0);
-    c.drawImage(img, x, Math.round(y));
-    c.font = '6px Galmuri11, monospace'; c.fillStyle = col; c.textAlign = 'left'; c.fillText(label, 2, LY + lane * LH + 9);
-  };
-  rivals.forEach((r, k) => {
-    const d = Math.min(200, Math.max(0, tt) / r.time * 200);
-    runner(r.pal, r.style, d, k, r.name, '#ffffff', d < 200 && t > 0);
-  });
+function drawDash(c, t, me, objs, rivals, msg, msgT) {
+  const HZ = 58, BOT = VH, CX = VW / 2;
+  // 하늘, 바다, 해
+  c.fillStyle = '#7ccff4'; c.fillRect(0, 0, VW, HZ);
+  c.fillStyle = '#ffd23c'; c.fillRect(200, 27, 12, 12); c.fillStyle = '#fff6c0'; c.fillRect(203, 30, 3, 3);
+  for (const [cx, cy] of [[24, 36], [62, 42], [170, 40]]) { c.fillStyle = '#ffffff'; c.fillRect(cx - 10, cy, 22, 4); c.fillRect(cx - 4, cy - 3, 12, 3); }
+  c.fillStyle = '#2f9ad6'; c.fillRect(0, HZ - 10, VW, 10);
+  c.fillStyle = '#ffffff'; for (let x = (t * 8) % 12 | 0; x < VW; x += 12) c.fillRect(x, HZ - 6, 4, 1);
+  // 모래사장
+  c.fillStyle = '#f4dca0'; c.fillRect(0, HZ, VW, BOT - HZ);
+  const sc = (dz) => 1 / (1 + dz / 22);               // 앞으로의 거리 → 크기
+  const yOf = (dz) => HZ + (BOT - HZ) * sc(dz);
+  const half = (dz) => 112 * sc(dz);
+  // 길 (줄무늬가 지나가며 속도가 느껴지게)
+  for (let y = BOT - 1; y >= HZ; y--) {
+    const s = (y - HZ) / (BOT - HZ); if (s <= 0.001) continue;
+    const dz = 22 * (1 / s - 1), w = 112 * s;
+    const band = Math.floor((me.dist + dz) / 14) % 2;
+    c.fillStyle = band ? '#e0704a' : '#d46440'; c.fillRect(CX - w, y, w * 2, 1);
+    c.fillStyle = '#ffffff'; c.fillRect(CX - w, y, Math.max(1, w * 0.05), 1); c.fillRect(CX + w - Math.max(1, w * 0.05), y, Math.max(1, w * 0.05), 1);
+    if (band) { c.fillStyle = '#f6b89a'; c.fillRect(CX - w * 0.34, y, Math.max(1, w * 0.02), 1); c.fillRect(CX + w * 0.34, y, Math.max(1, w * 0.02), 1); }
+    if (Math.floor((me.dist + dz) / 40) % 2 && s > 0.05) { c.fillStyle = '#ffffff'; c.fillRect(CX - w - w * 0.25, y, w * 0.08, 1); c.fillStyle = '#ff8a3c'; c.fillRect(CX + w + w * 0.17, y, w * 0.08, 1); }   // 길가 깃발
+  }
+  // 결승선과 바통 구역
+  for (const [d, col] of [[DASH_LEN / 2, '#ffe066'], [DASH_LEN, '#ffffff']]) {
+    const dz = d - me.dist; if (dz < 0 || dz > DASH_VIEW) continue;
+    const y = yOf(dz), w = half(dz);
+    c.fillStyle = col; c.fillRect(CX - w, y - Math.max(1, 3 * sc(dz)), w * 2, Math.max(1, 3 * sc(dz)));
+  }
+  // 물건 (멀리 있는 것부터)
+  const vis = objs.filter((o) => !o.got && o.d - me.dist > -2 && o.d - me.dist < DASH_VIEW).sort((a, b) => b.d - a.d);
+  for (const o of vis) {
+    const dz = Math.max(0, o.d - me.dist), s = sc(dz), y = yOf(dz), x = CX + o.x * half(dz);
+    const u = Math.max(1, 14 * s);
+    if (o.k === 'cone') { c.fillStyle = '#ff8a3c'; c.fillRect(x - u * 0.15, y - u * 1.1, u * 0.3, u * 0.4); c.fillRect(x - u * 0.3, y - u * 0.7, u * 0.6, u * 0.4); c.fillStyle = '#ffffff'; c.fillRect(x - u * 0.28, y - u * 0.72, u * 0.56, u * 0.12); c.fillStyle = '#ff8a3c'; c.fillRect(x - u * 0.45, y - u * 0.3, u * 0.9, u * 0.3); }
+    else if (o.k === 'puddle') { c.fillStyle = '#3aa8e0'; c.fillRect(x - u * 0.9, y - u * 0.22, u * 1.8, u * 0.22); c.fillStyle = '#8fd6f4'; c.fillRect(x - u * 0.5, y - u * 0.2, u * 0.4, u * 0.06); }
+    else if (o.k === 'hurdle') { const w = half(dz); c.fillStyle = '#ffffff'; c.fillRect(CX - w * 0.9, y - u * 0.9, w * 1.8, u * 0.22); c.fillStyle = '#ff5a6a'; for (let k = 0; k < 6; k++) c.fillRect(CX - w * 0.9 + k * w * 0.32, y - u * 0.9, w * 0.14, u * 0.22); c.fillStyle = '#e8e8ec'; c.fillRect(CX - w * 0.9, y - u * 0.9, Math.max(1, u * 0.1), u * 0.9); c.fillRect(CX + w * 0.9 - Math.max(1, u * 0.1), y - u * 0.9, Math.max(1, u * 0.1), u * 0.9); }
+    else { const b = Math.sin(t * 6 + o.d) * u * 0.1; c.fillStyle = '#ffd23c'; c.fillRect(x - u * 0.32, y - u * 0.9 + b, u * 0.64, u * 0.5); c.fillStyle = '#fff6c0'; c.fillRect(x - u * 0.16, y - u * 0.82 + b, u * 0.14, u * 0.14); c.fillStyle = '#7ed957'; c.fillRect(x, y - u * 1.02 + b, u * 0.16, u * 0.12); }
+  }
+  // 달리는 사람 (뒷모습)
   const who = me.leg === 0 ? 0 : 1;
-  runner('c' + who, CUST[who].style, me.pos, 3, N(who), PCOL[who], me.vel > 1);
-  if (me.leg === 0) { const img = getHumanSprite('c1', 'left', CUST[1].style); c.drawImage(img, Math.round(px(100)) + 2, LY + 3 * LH + LH - img.height + 4); }
-  // 위쪽 정보
-  c.textAlign = 'center'; c.font = '8px Galmuri11, monospace'; c.fillStyle = '#123e62';
-  c.fillText(`${Math.round(me.pos)}m / 200m   ${Math.max(0, t).toFixed(1)}초`, VW / 2, 10);
-  // 속도 막대
-  c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(VW / 2 - 40, 14, 80, 4);
-  c.fillStyle = me.vel > 9 ? '#ffd23c' : '#ffffff'; c.fillRect(VW / 2 - 40, 14, 80 * me.vel / 10.6, 4);
-  if (t < 0) { c.font = '20px Galmuri11, monospace'; c.fillStyle = '#ffffff'; c.fillText(String(Math.ceil(-t)), VW / 2, 100); }
-  else if (t < 0.6) { c.font = '20px Galmuri11, monospace'; c.fillStyle = '#ffe066'; c.fillText('GO!', VW / 2, 100); }
-  if (me.leg === 0 && me.pos >= 86 && me.pos < 100) { c.font = '12px Galmuri11, monospace'; c.fillStyle = Math.floor(t * 8) % 2 ? '#ffffff' : '#ffe066'; c.fillText('▲ 바통!', VW / 2, 150); }
-  if (msg && t - msgT < 1.2) { c.globalAlpha = 1 - (t - msgT) / 1.2; c.font = '12px Galmuri11, monospace'; c.fillStyle = '#ffffff'; c.fillText(msg, VW / 2, 130); c.globalAlpha = 1; }
-  c.textAlign = 'left';
+  const ja = t - me.jumpT, jump = ja < 0.62 ? Math.sin(Math.PI * ja / 0.62) * 22 : 0;
+  const down = t - me.fallT < 0.7;
+  const img = getHumanSprite('c' + who, down ? (Math.floor(t * 10) % 2 ? 'left' : 'right') : 'up', CUST[who].style);
+  const px = CX + me.x * 112 * sc(6), py = yOf(6);
+  c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(px - 7 + jump / 6, py - 2, 14 - jump / 3, 3);
+  const bob = me.vel > 5 && !jump ? (Math.floor(t * 12) % 2) : 0;
+  c.save(); c.translate(Math.round(px), Math.round(py - jump - bob));
+  if (down) c.rotate(Math.sin(t * 30) * 0.2);
+  c.drawImage(img, -Math.round(img.width / 2), -img.height); c.restore();
+  if (me.leg === 1 && t - me.passT < 1.5) { const p0 = getHumanSprite('c0', 'down', CUST[0].style); c.globalAlpha = 1 - (t - me.passT) / 1.5; c.drawImage(p0, Math.round(px - 40), Math.round(py - p0.height)); c.globalAlpha = 1; }
+  // 위쪽: 진행 막대 (우리와 상대 팀)
+  c.fillStyle = 'rgba(18,62,98,0.75)'; c.fillRect(0, 0, VW, 22);
+  c.font = '7px Galmuri11, monospace'; c.textBaseline = 'middle'; c.textAlign = 'left';
+  const bx = 52, bw = 150;
+  c.fillStyle = '#ffffff'; c.fillRect(bx, 11, bw, 1); c.fillStyle = '#ffe066'; c.fillRect(bx + bw / 2, 8, 1, 7);
+  const tt = Math.max(0, t);
+  rivals.forEach((r, k) => { const f = Math.min(1, tt / r.time); c.fillStyle = r.col; c.fillRect(bx + bw * f - 1, 6 + k * 2, 3, 2); });
+  c.fillStyle = PCOL[who]; c.fillRect(bx + bw * Math.min(1, me.dist / DASH_LEN) - 2, 12, 5, 5);
+  c.fillStyle = '#ffffff'; c.fillText(`${Math.round(me.dist)}m`, 4, 8); c.fillText(`${tt.toFixed(1)}초`, 4, 17);
+  c.fillStyle = '#ffd23c'; c.fillText(`🍋${me.lemons}`, 208, 11);
+  c.textAlign = 'center'; c.fillStyle = PCOL[who]; c.fillText(`${N(who)} 달리는 중`, VW / 2, 30);
+  if (t < 0) { c.font = '20px Galmuri11, monospace'; c.fillStyle = '#ffffff'; c.fillText(String(Math.ceil(-t)), VW / 2, 90); }
+  else if (t < 0.6) { c.font = '20px Galmuri11, monospace'; c.fillStyle = '#ffe066'; c.fillText('GO!', VW / 2, 90); }
+  if (msg && t - msgT < 1.2) { c.globalAlpha = 1 - (t - msgT) / 1.2; c.font = '12px Galmuri11, monospace'; c.fillStyle = '#ffffff'; c.strokeStyle = '#123e62'; c.lineWidth = 2; c.strokeText(msg, VW / 2, 74); c.fillText(msg, VW / 2, 74); c.globalAlpha = 1; }
+  c.textAlign = 'left'; c.textBaseline = 'alphabetic';
 }
 
 // 준결승 전: 아이돌 운동회 「드림 스포츠 페스티벌」
@@ -1227,13 +1286,13 @@ async function sportsDay() {
   await Story.idolCoach(0);
   await Story.idolStylist(1);
   await Story.idolRival(0);
-  await say('MC 하루', '첫 종목, 아이돌 계주 200미터! 두 사람이 100미터씩 달립니다!');
+  await say('MC 하루', '첫 종목, 「레몬 로드 이어달리기」! 해변 길 1200미터를 둘이 반씩 달립니다. 콘은 피하고, 웅덩이와 허들은 뛰어넘으세요!');
   const r = await relayRace();
-  const AP = [10, 7, 4, 2][r.rank - 1], FN = [400, 250, 150, 80][r.rank - 1];
+  const AP = [10, 7, 4, 2][r.rank - 1], FN = [400, 250, 150, 80][r.rank - 1] + r.lemons * 10;
   addAppeal(AP); addFans(FN);
-  await narr(`계주 ${r.rank}위 · ${r.time.toFixed(1)}초${r.clean ? ' · 깔끔한 바통 터치' : ''} (어필 +${AP}, 팬 +${FN})`);
+  await narr(`이어달리기 ${r.rank}위 · ${r.time.toFixed(1)}초 · 레몬 ${r.lemons}개 · 넘어짐 ${r.hits}번 (어필 +${AP}, 팬 +${FN})`);
   if (r.rank === 1) { sfx('popper'); await say('MC 하루', `1위는 「${I.unit}」! 아스트라를 제쳤어요!`); }
-  else await say(B, r.clean ? `${addr(1, 0)}, 바통 완벽했어.` : '다음엔 바통 꼭 잡을게…');
+  else await say(B, r.hits <= 1 ? `${addr(1, 0)}, 바통 넘겨받을 때 진짜 든든했어.` : '모래가 왜 이렇게 미끄러워…');
   // 2인 3각 (함께 선택)
   await say('MC 하루', '마지막 종목은 2인 3각! 발목을 묶고, 출발 구령을 맞춰 주세요!');
   const k = await joint(['"하나, 둘!"', '"안쪽 발부터!"', '"왼발, 오른발!"', '말없이 눈빛만'], '2인 3각 출발 구령');
