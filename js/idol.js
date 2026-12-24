@@ -1315,6 +1315,7 @@ async function idolStory() {
   const A = N(0), B = N(1);
   scene('stage', { bright: true });
   playRoom(SONGS.몽환);
+  await opening('idol');
   await chapter('오프닝', '꿈의 무대');
   S.idol.mc = true;
   illust('idol_arena');

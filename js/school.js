@@ -401,6 +401,7 @@ async function chime(n = 1) {
 //  본편
 // =============================================================
 async function schoolStory() {
+  await opening('school');
   await scPrologue(); if (G.pendingEnding) return;
   await scClassroom(); if (G.pendingEnding) return;
   await scChapter1(); if (G.pendingEnding) return;
