@@ -307,6 +307,44 @@ function sfx(name, vol = 1) {
   g.gain.value = (SFX_VOL[name] || 0.6) * vol;
   src.buffer = b; src.connect(g).connect(SFX_OUT); src.start();
 }
+// 노트 타격음: 리듬 게임에서 흔히 쓰는 소리 몇 가지를 직접 합성한다. 고른 것은 기억한다
+const HIT_KEY = 'yume_hit_v1';
+const HIT_SOUNDS = [['clap', '클랩'], ['wood', '우드블록'], ['drum', '드럼'], ['tamb', '탬버린'], ['off', '끄기']];
+let hitKind = (() => { try { const v = localStorage.getItem(HIT_KEY); return HIT_SOUNDS.some((h) => h[0] === v) ? v : 'clap'; } catch (e) { return 'clap'; } })();
+function setHitKind(k) { hitKind = k; try { localStorage.setItem(HIT_KEY, k); } catch (e) { /* 이번 판만 */ } }
+function hitOut(ac) { if (!SFX_OUT) { SFX_OUT = ac.createGain(); SFX_OUT.gain.value = 0.9; SFX_OUT.connect(ac.destination); } return SFX_OUT; }
+// 노이즈 한 줌을 필터에 통과시켜 짧게 울린다
+function hitNoise(ac, at, type, f, q, peak, dec) {
+  const t = ac.currentTime + at;
+  const src = ac.createBufferSource(); src.buffer = noiseBuf(ac);
+  const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+  src.connect(fl).connect(g).connect(hitOut(ac)); src.start(t, Math.random() * 0.3); src.stop(t + dec + 0.02);
+}
+function hitTone(ac, at, type, f0, f1, peak, dec) {
+  const t = ac.currentTime + at;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dec * 0.6);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+  o.connect(g).connect(hitOut(ac)); o.start(t); o.stop(t + dec + 0.02);
+}
+function hitSound(vol = 1, lane = 0, kind = hitKind) {
+  if (kind === 'off') return;
+  if (kind === 'tamb') return tambourine(vol, lane);
+  const ac = audioCtx(); if (!ac || ac.state !== 'running') return;
+  if (kind === 'clap') {             // 손뼉: 짧은 노이즈 세 번 + 짧은 울림
+    [0, 0.009, 0.019].forEach((d) => hitNoise(ac, d, 'bandpass', 1150, 1.6, 0.9 * vol, 0.03));
+    hitNoise(ac, 0.026, 'bandpass', 1150, 1.2, 0.55 * vol, 0.13);
+  } else if (kind === 'wood') {      // 우드블록 「똑」: 레인마다 높이가 조금씩 다르다
+    const f = [1250, 1400, 1600, 1800][lane % 4] || 2000;
+    hitTone(ac, 0, 'sine', f * 1.15, f, 0.75 * vol, 0.07);
+    hitNoise(ac, 0, 'bandpass', f * 2, 6, 0.25 * vol, 0.02);
+  } else if (kind === 'drum') {      // 작은 북 「탁」: 몸통 울림 + 스네어 줄 소리
+    hitTone(ac, 0, 'triangle', 260, 170, 0.7 * vol, 0.09);
+    hitNoise(ac, 0, 'highpass', 1800, 0.7, 0.6 * vol, 0.11);
+  }
+}
 // 노트를 맞힐 때: 탬버린 (짧은 가죽 소리 + 쇳조각 징글 세 번). 레인마다 징글 높이가 조금씩 다르다
 function tambourine(vol = 1, lane = 0) {
   const ac = audioCtx(); if (!ac || ac.state !== 'running') return;
@@ -342,7 +380,7 @@ function noiseBuf(ac) {
 // 박 위치는 곡마다 박자 분석(huashu-motion om beats)으로 읽은 목록(js/song-beats.js)을 그대로 쓴다
 //  room: 그 라운드 대기실에서 흐르는 곡 · epiAt: 에필로그 영상이 시작될 마디(가장 신나는 구간 직전)
 const SONGS = {
-  몽환: { title: 'Music Box Arpeggio', src: 'audio/stage1-music-box-arpeggio.mp3', room: 'audio/room1-starry-night-arpeggios.mp3', roomTitle: 'Starry Night Arpeggios', data: SONG_BEATS.dream, rate: 2.8, s16: 0.55, tailE: 0.15, key: 66, eighths: true, seed: 37, epiAt: 7.4, dance: 'dream' },
+  몽환: { title: 'Music Box Arpeggio', src: 'audio/stage1-music-box-arpeggio.mp3', room: 'audio/room1-starry-night-arpeggios.mp3', roomTitle: 'Starry Night Arpeggios', data: SONG_BEATS.dream, rate: 1.95, s16: 0.9, tailE: 0.15, key: 66, eighths: true, seed: 37, epiAt: 7.4, dance: 'dream' },
   청량: { title: 'Summer Sunburst', src: 'audio/stage2-summer-sunburst.mp3', room: 'audio/room2-summer-sunburst.mp3', roomTitle: 'Summer Sunburst', data: SONG_BEATS.summer, rate: 2.7, key: 61, eighths: true, seed: 11, epiAt: 18.2, dance: 'summer' },
   카리스마: { title: 'Final Drop', src: 'audio/stage3-final-drop.mp3', room: 'audio/room3-final-drop.mp3', roomTitle: 'Final Drop', data: SONG_BEATS.award, rate: 2.5, key: 65, eighths: true, seed: 23, epiAt: 95.2, dance: 'award' },
 };
@@ -462,7 +500,8 @@ function rhythm(song) {
     const ch = makeChart(song, easy);
     audioCtx();                      // 판정음(블립)용
     const startDelay = 0.8;
-    const tPerf0 = performance.now() / 1000 + startDelay;
+    let tPerf0 = performance.now() / 1000 + startDelay;
+    let paused = false, pauseT = 0, pausePerf = 0;
     // 곡: <audio>로 튼다 (파일을 직접 열어도 재생됨). 재생이 막히면 시계만으로 진행
     const roomSong = roomBgm ? Object.values(SONGS).find((x) => songEl(x.room) === roomBgm) : null;
     stopRoom(true);
@@ -472,9 +511,15 @@ function rhythm(song) {
     if (au) {
       au.pause(); au.volume = 0.85;
       try { au.currentTime = 0; } catch (e) { /* 아직 못 읽음 */ }
-      setTimeout(() => { if (!done) au.play().then(() => { playing = true; }).catch(() => {}); }, startDelay * 1000);
     }
-    const now = () => (playing && !au.paused ? au.currentTime : performance.now() / 1000 - tPerf0);
+    let playGen = 0;
+    const startPlay = (delay) => {
+      if (!au) return;
+      const g = ++playGen;
+      setTimeout(() => { if (!done && !paused && g === playGen) au.play().then(() => { playing = true; }).catch(() => {}); }, delay * 1000);
+    };
+    startPlay(startDelay);
+    const now = () => (paused ? pauseT : playing && !au.paused ? au.currentTime : performance.now() / 1000 - tPerf0);
     // 파트별 기록 (0: P1 파트, 1: P2 파트, 2: 듀엣)
     const R = { perfect: 0, good: 0, miss: 0, combo: 0, maxCombo: 0, last: null, lastT: -9, flash: [-9, -9, -9, -9], part: [0, 0, 0].map(() => ({ hit: 0, total: 0 })) };
     ch.notes.forEach((n) => R.part[n.part].total++);
@@ -483,19 +528,49 @@ function rhythm(song) {
       n.j = j;
       if (j === 'miss') { R.miss++; R.combo = 0; } else { R[j]++; R.combo++; R.maxCombo = Math.max(R.maxCombo, R.combo); R.part[n.part].hit++; }
       R.last = j; R.lastT = t;
-      if (n.part === 2 && j !== 'miss') { duetFlash = t; tambourine(1.2, 4); }
+      if (n.part === 2 && j !== 'miss') { duetFlash = t; hitSound(1.2, 4); }
       if (j !== 'miss' && R.combo > 0 && R.combo % 10 === 0) cutIn(n.part === 2 ? 2 : n.part, `${R.combo} COMBO!`);
     };
     const idle = $('idle');
     $('place').classList.add('hidden');
-    idle.innerHTML = `<span class="goal">♪ ${esc(song.title)}</span>\n${IS_TOUCH ? '아래 버튼 4개' : '방향키 또는 A S W D'}로, 화살표가 선에 닿을 때 누르세요.\n<span class="k1">${esc(N(0))}</span> 파트 · <span class="k2">${esc(N(1))}</span> 파트 · <span class="duet">금색은 둘의 듀엣</span>\n콤보 10마다 둘의 컷인이 나와요.`;
+    idle.innerHTML = `<span class="goal">♪ ${esc(song.title)}</span>\n${IS_TOUCH ? '아래 버튼 4개' : '방향키 또는 A S W D'}로, 화살표가 선에 닿을 때 누르세요.\n<span class="k1">${esc(N(0))}</span> 파트 · <span class="k2">${esc(N(1))}</span> 파트 · <span class="duet">금색은 둘의 듀엣</span>\n콤보 10마다 둘의 컷인이 나와요. ${IS_TOUCH ? '왼쪽 아래 「Ⅱ」' : 'Esc 또는 P'}로 잠깐 멈추고, 처음부터 다시 하거나 타격음을 바꿀 수 있어요.`;
     let done = false;
     G.dance = { beat: () => beatPos(song.data, Math.max(0, now())), style: song.dance || 'dream', now };
     const keepChars = G.sceneChars;
     G.sceneChars = [{ x: 3.5, y: 7, dir: 'down' }, { x: 15.5, y: 7, dir: 'down' }];
+    // 일시정지: 곡과 시계를 멈춘다. 다시 시작하면 멈춘 자리에서 이어진다
+    const pause = () => {
+      if (done || paused) return;
+      pauseT = now(); pausePerf = performance.now() / 1000; paused = true; playGen++;
+      if (au && !au.paused) au.pause();
+      rhythmMenu(true);
+    };
+    const resume = () => {
+      if (!paused) return;
+      paused = false;
+      tPerf0 += performance.now() / 1000 - pausePerf;
+      rhythmMenu(false);
+      if (au) {
+        if (pauseT >= 0) { try { au.currentTime = pauseT; } catch (e) { /* */ } au.play().then(() => { playing = true; }).catch(() => {}); }
+        else startPlay(-pauseT);
+      }
+    };
+    // 처음부터 다시: 판정과 점수를 지우고 곡을 처음부터
+    const restart = () => {
+      paused = false; rhythmMenu(false);
+      ch.notes.forEach((n) => { n.j = null; });
+      Object.assign(R, { perfect: 0, good: 0, miss: 0, combo: 0, maxCombo: 0, last: null, lastT: -9, flash: [-9, -9, -9, -9] });
+      R.part.forEach((x) => { x.hit = 0; });
+      duetFlash = -9; ch._cd = null;
+      playing = false;
+      if (au) { au.pause(); try { au.currentTime = 0; } catch (e) { /* */ } }
+      tPerf0 = performance.now() / 1000 + startDelay;
+      startPlay(startDelay);
+    };
     G.rhythm = {
+      pause, resume, restart, isPaused: () => paused,
       input(p, a) {
-        if (done || !(a in LANE_OF)) return;
+        if (done || paused || !(a in LANE_OF)) return;
         const lane = LANE_OF[a], t = now();
         R.flash[lane] = t;
         let best = null;
@@ -508,10 +583,10 @@ function rhythm(song) {
         if (!best) return;
         const j = Math.abs(best.t - t) <= win.perfect ? 'perfect' : 'good';
         judge(best, j, t);
-        tambourine(j === 'perfect' ? 1 : 0.65, lane);
+        hitSound(j === 'perfect' ? 1 : 0.65, lane);
       },
       update() {
-        if (done) return;
+        if (done || paused) return;
         const t = now();
         for (const n of ch.notes) if (!n.j && t - n.t > win.good) judge(n, 'miss', t);
         if (t >= ch.end) finish();
@@ -520,7 +595,7 @@ function rhythm(song) {
       notes: ch.notes, now,
     };
     function finish() {
-      done = true;
+      done = true; rhythmMenu(false);
       if (au) au.pause();
       const total = ch.notes.length;
       const pts = R.perfect * 3 + R.good * 2;
@@ -535,6 +610,43 @@ function rhythm(song) {
       setTimeout(() => { G.rhythm = null; G.dance = null; STICK_COLS = null; G.sceneChars = keepChars; idle.innerHTML = ''; updateHUD(); resolve(res); }, res.acc >= 0.8 ? 1700 : 700);
     }
   });
+}
+
+// 리듬 게임 일시정지 메뉴 (위 화면을 덮는다)
+let rmSel = 0;
+function rhythmMenu(on) {
+  const el = $('rpause');
+  if (!el) return;
+  el.classList.toggle('hidden', !on);
+  if (on) { G.overlay = 'pause'; rmSel = 0; rmRender(); }
+  else if (G.overlay === 'pause') G.overlay = null;
+}
+function rmItems() {
+  return [['resume', '▶ 계속하기'], ['restart', '↺ 처음부터 다시'], ['hit', `타격음 ◀ ${(HIT_SOUNDS.find((h) => h[0] === hitKind) || HIT_SOUNDS[0])[1]} ▶`], ['bgm', `배경음악 ${bgmOn ? '♪ 켬' : '♪ 끔'}`]];
+}
+function rmRender() {
+  const el = $('rpause');
+  el.querySelector('.rp-list').innerHTML = rmItems().map(([k, l], i) => `<button type="button" data-k="${k}" class="${i === rmSel ? 'sel' : ''}">${l}</button>`).join('');
+  el.querySelectorAll('.rp-list button').forEach((b, i) => { b.onclick = (e) => { e.stopPropagation(); rmSel = i; rmDo(b.dataset.k, 1); }; });
+}
+function rmDo(k, dir) {
+  const R = G.rhythm; if (!R) return;
+  if (k === 'resume') R.resume();
+  else if (k === 'restart') R.restart();
+  else if (k === 'hit') {
+    const i = HIT_SOUNDS.findIndex((h) => h[0] === hitKind);
+    setHitKind(HIT_SOUNDS[(i + dir + HIT_SOUNDS.length) % HIT_SOUNDS.length][0]);
+    hitSound(1, 1); rmRender();
+  } else if (k === 'bgm') { toggleBgm(); rmRender(); }
+}
+function rmKey(code) {
+  const items = rmItems();
+  if (['ArrowUp', 'KeyW'].includes(code)) { rmSel = (rmSel + items.length - 1) % items.length; rmRender(); }
+  else if (['ArrowDown', 'KeyS', 'Tab'].includes(code)) { rmSel = (rmSel + 1) % items.length; rmRender(); }
+  else if (['ArrowLeft', 'KeyA'].includes(code) && items[rmSel][0] === 'hit') rmDo('hit', -1);
+  else if (['ArrowRight', 'KeyD'].includes(code) && items[rmSel][0] === 'hit') rmDo('hit', 1);
+  else if (['Enter', 'NumpadEnter', 'Space', 'KeyF', 'KeyG', 'Slash'].includes(code)) rmDo(items[rmSel][0], 1);
+  else if (['Escape', 'KeyP', 'Backspace'].includes(code)) G.rhythm && G.rhythm.resume();
 }
 
 // 컷인: 콤보가 잘 이어지면 그 소절을 부르는 사람의 얼굴이 옆에서 미끄러져 들어온다 (듀엣이면 둘 다)

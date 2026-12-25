@@ -967,8 +967,9 @@ function loop() {
   if (G.rhythm && !G.overlay) G.rhythm.update();
   $('btn-look').classList.toggle('hidden', !S || !!G.overlay || !!G.rhythm || !(G.scene === 'novel' || G.scene === 'explore'));
   $('btn-log').classList.toggle('hidden', !S || !!G.overlay || !!G.rhythm || !(G.scene === 'novel' || G.scene === 'explore'));
-  $('btn-bgm').classList.toggle('hidden', !S || !!G.overlay || !(G.scene === 'novel' || G.scene === 'explore'));   // 리듬 게임 중에도 끌 수 있다
-  $('btn-bgm').classList.toggle('rh', !!G.rhythm);   // 리듬·달리기 중에는 곡 제목을 가리지 않게 왼쪽 아래로
+  $('btn-bgm').classList.toggle('hidden', !S || !!G.overlay || !!(G.rhythm && G.rhythm.pause) || !(G.scene === 'novel' || G.scene === 'explore'));   // 리듬 게임 중에는 일시정지 메뉴 안에 있다
+  $('btn-bgm').classList.toggle('rh', !!G.rhythm);   // 달리기 중에는 왼쪽 아래로
+  $('btn-pause').classList.toggle('hidden', !G.rhythm || !G.rhythm.pause || !!G.overlay);
   $('btn-home').classList.toggle('hidden', !S || !!G.overlay || !!G.rhythm || !(G.scene === 'novel' || G.scene === 'explore'));   // 리듬·달리기 중에는 음악과 박자가 어긋나지 않게 숨긴다
   render();
   updateKeys();
@@ -1445,7 +1446,7 @@ function setTitleStage(stage) {
   T.stage = stage;
   if (!stage) {
     T.items = STAGES.map(([name, k, tag]) => [`${stageLocked(k) ? '🔒 ' : ''}${name}<small>${tag}</small>`, k]);
-    T.items.push(['입장 코드', 'code'], ['게임기 색', 'device'], ['배경음악', 'bgm']);
+    T.items.push(['게임기 색', 'device'], ['배경음악', 'bgm']);
     T.idx = Math.max(0, STAGES.findIndex((st) => st[1] === G.nextMode));
   } else {
     T.items = [['시작하기', 'start'], ['엔딩 수집', 'gallery'], ['에필로그 영상', 'epi'], ['배경음악', 'bgm'], ['◀ 다른 이야기 고르기', 'back']];
@@ -1828,6 +1829,16 @@ function doQuit() {
   location.replace(location.pathname + (mode ? '?title=' + mode : ''));
 }
 $('btn-home').addEventListener('click', openQuit);
+$('btn-pause').addEventListener('click', (e) => { e.currentTarget.blur(); if (G.rhythm && G.rhythm.pause) G.rhythm.pause(); });
+$('rpause').addEventListener('click', (e) => { if (e.target === $('rpause') && G.rhythm) G.rhythm.resume(); });
+// 리듬 게임: Esc·P·Backspace 로 일시정지, 일시정지 중에는 메뉴를 조작
+window.addEventListener('keydown', (e) => {
+  if (!G.rhythm || !G.rhythm.pause || (e.target && e.target.tagName === 'INPUT')) return;
+  if (G.overlay === 'pause') { e.stopImmediatePropagation(); e.preventDefault(); rmKey(e.code); return; }
+  if (!G.overlay && ['Escape', 'KeyP', 'Backspace'].includes(e.code)) { e.stopImmediatePropagation(); e.preventDefault(); G.rhythm.pause(); }
+}, true);
+// 다른 창으로 가면 리듬 게임을 멈춘다
+document.addEventListener('visibilitychange', () => { if (document.hidden && G.rhythm && G.rhythm.pause && !G.overlay) G.rhythm.pause(); });
 $('code-ok').addEventListener('click', submitCode);
 $('code-no').addEventListener('click', closeCode);
 $('code-in').addEventListener('keydown', (e) => {

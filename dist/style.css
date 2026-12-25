@@ -1118,3 +1118,18 @@ body.dev-black .dpad::after { background: #2c2b32; }
 #codebox button:focus-visible{outline:2px solid #ffd870;outline-offset:2px}
 body.dev-black #codebox .code-box{background:#140a1c;color:#f0e4f4;border-color:#c8a8d8}
 body.dev-black #code-in{background:#241634;color:#f0e4f4;border-color:#6a4a7a}
+
+/* 리듬 게임 일시정지 */
+#btn-pause{position:absolute;left:calc(var(--u) * 1.4);bottom:calc(var(--u) * 13);z-index:3;font:inherit;font-size:calc(var(--u) * 2.9);color:#f0e4f4;
+  background:rgba(14,6,20,.78);border:1px solid #6a4a7a;padding:2px 8px;min-height:28px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#btn-pause:hover{border-color:#c8a8d8}
+#btn-pause:focus-visible{outline:2px solid #ffd870;outline-offset:2px}
+#rpause{position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:rgba(20,10,40,.66)}
+#rpause.hidden{display:none}
+#rpause .rp-box{width:78%;max-width:320px;background:#fffafd;border:2px solid #e0a8cc;padding:calc(var(--u) * 2.6) calc(var(--u) * 3);text-align:center;color:#4a3a5e}
+#rpause .rp-t{margin:0 0 calc(var(--u) * 1.6);font-size:calc(var(--u) * 3.6);color:#d0569a;letter-spacing:.2em}
+#rpause .rp-list{display:flex;flex-direction:column;gap:calc(var(--u) * 1.2)}
+#rpause .rp-list button{font:inherit;font-size:calc(var(--u) * 3);min-height:30px;padding:3px 10px;cursor:pointer;background:#fff;color:#4a3a5e;border:1px solid #e0c8ea}
+#rpause .rp-list button.sel,#rpause .rp-list button:hover{background:#d0569a;color:#fff;border-color:#d0569a}
+#rpause .rp-list button:focus-visible{outline:2px solid #ffd870;outline-offset:2px}
+#rpause .rp-k{margin:calc(var(--u) * 1.6) 0 0;font-size:calc(var(--u) * 2.2);color:#9a8aa8}

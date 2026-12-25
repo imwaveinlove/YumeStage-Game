@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>꿈길 이야기 — 둘이 함께 꾸는 이야기</title>
-<link rel="stylesheet" href="style.css?v=my2uzu0o">
+<link rel="stylesheet" href="style.css?v=my2zwgyc">
 </head>
 <body>
 <div id="wrap">
@@ -39,6 +39,10 @@
         <button id="btn-home" class="hidden" type="button" aria-label="타이틀로 돌아가기">타이틀</button>
         <button id="btn-log" class="hidden" type="button" aria-label="이전 대화 보기">기록</button>
         <button id="btn-look" class="hidden" type="button" aria-label="게임 중 외모 바꾸기">외모</button>
+        <button id="btn-pause" class="hidden" type="button" aria-label="리듬 게임 일시정지">Ⅱ 일시정지</button>
+        <div id="rpause" class="hidden" role="dialog" aria-modal="true" aria-label="일시정지">
+          <div class="rp-box"><p class="rp-t">일시정지</p><div class="rp-list"></div><p class="rp-k">↑↓ 고르기 · ←→ 타격음 바꾸기 · Esc 계속하기</p></div>
+        </div>
         <div id="quit" class="hidden" role="dialog" aria-modal="true" aria-labelledby="quit-q">
           <div class="quit-box">
             <p id="quit-q">타이틀로 돌아갈까요?</p>
@@ -194,7 +198,7 @@
     <div class="code-btns"><button type="button" id="code-ok">들어가기</button><button type="button" id="code-no">취소</button></div>
   </div>
 </div>
-<script src="sfx-data.js?v=my2uzu0o"></script>
-<script src="app.min.js?v=my2uzu0o"></script>
+<script src="sfx-data.js?v=my2zwgyc"></script>
+<script src="app.min.js?v=my2zwgyc"></script>
 </body>
 </html>
