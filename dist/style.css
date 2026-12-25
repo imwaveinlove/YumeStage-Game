@@ -1087,3 +1087,34 @@ body.dev-black .dpad::after { background: #2c2b32; }
 .op-fadein{animation:op-fi 1s both}
 @keyframes op-fi{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.op-flap,.op-ptop,.op-tflip,.op-hf,.op-ebk,.op-efr,.op-efl{transition-duration:.01s!important}}
+/* 학교괴담: 졸업 앨범 */
+.op-book{position:absolute;left:50%;top:44%;width:min(42vw,270px);aspect-ratio:200/260;transform:translate(-50%,-50%);
+  transition:transform .9s cubic-bezier(.4,0,.2,1);perspective:1600px}
+.op-book.open{transform:translate(0,-50%)}
+.op-book svg{width:100%;height:100%;display:block}
+.op-bpage{position:absolute;inset:0;z-index:1;box-shadow:0 10px 30px rgba(0,0,0,.7)}
+.op-leaf{position:absolute;inset:0;transform-origin:left center;transform-style:preserve-3d;
+  transition:transform 1.15s cubic-bezier(.45,.05,.25,1)}
+.op-leaf.a{z-index:2}.op-leaf.cover{z-index:3}
+.op-leaf.a.turn{z-index:5}
+.op-leaf.turn{transform:rotateY(-180deg)}
+.op-leaf>div{position:absolute;inset:0;backface-visibility:hidden}
+.op-leaf>.b{transform:rotateY(180deg)}
+@media (max-width:520px){.op-book{width:min(44vw,200px)}}
+
+/* 입장 코드 창 */
+#codebox{position:fixed;inset:0;z-index:950;display:flex;align-items:center;justify-content:center;background:rgba(8,4,14,.6);font-family:'Galmuri11',monospace}
+#codebox.hidden{display:none}
+#codebox .code-box{width:min(86vw,320px);background:#fffafd;color:#4a3a5e;border:2px solid #e0a8cc;padding:18px 18px 16px;text-align:center}
+#codebox .code-box.shake{animation:code-sh .35s}
+@keyframes code-sh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+#code-q{margin:0 0 12px;font-size:14px;color:#d0569a}
+#code-in{width:100%;box-sizing:border-box;font:inherit;font-size:16px;letter-spacing:.12em;text-align:center;padding:10px;border:2px solid #e0c8ea;background:#fff;color:#4a3a5e;outline:none}
+#code-in:focus{border-color:#d0569a}
+#code-msg{min-height:18px;margin:8px 0 4px;font-size:12px;color:#c0305a}
+#codebox .code-btns{display:flex;gap:10px;justify-content:center}
+#codebox button{font:inherit;font-size:13px;min-height:34px;padding:4px 16px;cursor:pointer;border:1px solid #e0c8ea;background:#fff;color:#4a3a5e}
+#codebox #code-ok{background:#d0569a;border-color:#d0569a;color:#fff}
+#codebox button:focus-visible{outline:2px solid #ffd870;outline-offset:2px}
+body.dev-black #codebox .code-box{background:#140a1c;color:#f0e4f4;border-color:#c8a8d8}
+body.dev-black #code-in{background:#241634;color:#f0e4f4;border-color:#6a4a7a}

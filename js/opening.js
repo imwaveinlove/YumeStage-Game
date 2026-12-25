@@ -45,31 +45,27 @@ function opTheme(kind) {
     cls: 'op-school',
     bg: 'school',
     before: [
-      '우리 학교에는 아무도 올라가지 않는 4층이 있다.',
-      '계단은 철문으로 막혀 있고, 운동장에서 올려다보면 그 층 창문만 늘 까맣다.',
-      `<span class="dim">선생님들은 「옛날 건물이라 쓰지 않는 층」이라고만 했다. 그 이상은 아무도 묻지 않았다.</span>`,
-      `기말고사를 일주일 앞둔 월요일 아침. ${A}의 사물함 틈에 봉투 하나가 끼워져 있었다.`,
-      '우표도, 보낸 사람 이름도 없다. 봉투 뒤에 연필로 <em>「4층 3반」</em>이라고만 적혀 있었다.',
+      '11월. 사흘째 이슬비가 그치지 않았다.',
+      `방과 후 도서실. 도서부인 ${J(A, '은', '는')} 「폐기 예정」 딱지가 붙은 상자를 정리하고 있었다.`,
+      '<span class="dim">창문에 빗물이 길게 흘러내렸다. 서고 안쪽은 형광등 하나가 자꾸 깜빡였다.</span>',
+      '상자 맨 밑에, 초록 천으로 싼 두꺼운 책이 한 권 있었다.',
+      '금박이 반쯤 벗겨진 표지. <em>「2006 졸업 앨범」</em>. 스무 해 전 졸업생들의 앨범이었다.',
     ],
-    to: `2학년 3반 ${A}`,
-    seal: 'crest',
-    openBtn: '봉투를 연다',
-    letterHead: '출 석',
-    letter: [
-      `${A}에게.`,
-      '자정에 2학년 3반으로 와. 네 자리는 비워 둘게.',
-      '출석은 열세 번 부를 거야. 그중 한 번은 네 이름이야.',
-    ],
-    sign: '열세 번째 자리',
-    ps: `추신. <b>${J(B, '이랑', '랑')}</b> 같이 와. 대신, 누가 이름을 물어보면 대답하지 마.`,
-    cardBtn: '안에 든 것을 꺼낸다',
+    album: {
+      year: '2006',
+      openBtn: '앨범을 편다',
+      turnBtn: '다음 장을 넘긴다',
+      takeBtn: '사이에 끼워진 것을 꺼낸다',
+    },
+    cardBtn: '사이에 끼워진 것을 꺼낸다',
     flipBtn: '뒤집어 본다',
     takeBtn: '주머니에 넣는다',
-    cardCap: 'XIII · 열세 번째 자리',
+    cardCap: '반쪽 명찰 · 3학년 7반 13번',
     after: [
-      '봉투 안에는 빛바랜 출석 카드가 한 장 더 들어 있었다. 번호는 13번. 이름 칸은 지우개로 여러 번 문지른 듯 하얗다.',
-      `점심시간, ${A}의 편지를 받아 든 ${J(B, '은', '는')} 한참 동안 말이 없었다.`,
-      `"…이거, 우리 반 출석부 종이야. 근데 우리 반은 열두 명이잖아."`,
+      '대출 카드 뒷면에는 반으로 찢긴 명찰이 테이프로 붙어 있었다. 남은 글자는 <em>「한」</em> 하나.',
+      '그 옆에 눌려 마른 붉은 꽃잎 한 장. 스무 해가 지났는데도 색이 바래지 않았다.',
+      `다음 날 점심시간, ${J(A, '이', '가')} 앨범 이야기를 꺼내자 ${J(B, '은', '는')} 젓가락을 내려놓았다.`,
+      `"…빈칸에 「미안해」? 그거, 우리 학교 7대 불가사의에 나오는 얘기랑 똑같은데."`,
     ],
   };
 }
@@ -87,6 +83,22 @@ function opPaper(pitch = 1) {
   const g = ac.createGain();
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
   src.connect(bp).connect(g).connect(ac.destination); src.start(t); src.stop(t + len + 0.02);
+}
+
+// ---------- 소리: 이슬비 (학교괴담 도입부 동안만. 배경음악을 끄면 나지 않는다) ----------
+function opRain(on) {
+  const ac = typeof audioCtx === 'function' ? audioCtx() : null;
+  if (!ac) return;
+  if (!on) { if (OP.rain) { const r = OP.rain; OP.rain = null; try { r.g.gain.setTargetAtTime(0, ac.currentTime, 0.3); setTimeout(() => r.src.stop(), 1500); } catch (e) {} } return; }
+  if (OP.rain || (typeof bgmOn !== 'undefined' && !bgmOn)) return;
+  const len = 3, buf = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < 0.002 ? 3 : 1);   // 가끔 굵은 빗방울
+  const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+  const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200;
+  const g = ac.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(0.05, ac.currentTime, 1.2);
+  src.connect(hp).connect(lp).connect(g).connect(ac.destination); src.start();
+  OP.rain = { src, g };
 }
 
 // ---------- 배경: 꿈의 무대는 별빛과 내려오는 반짝이, 학교괴담은 먼지와 깜빡이는 형광등 ----------
@@ -131,6 +143,15 @@ function opBg(cv, kind) {
       const fg = x.createLinearGradient(0, H * 0.08, 0, H * 0.5);
       fg.addColorStop(0, `rgba(200,210,235,${fl * 0.8})`); fg.addColorStop(1, 'rgba(200,210,235,0)');
       x.fillStyle = fg; x.fillRect(W * 0.1, H * 0.08, W * 0.8, H * 0.42);
+      // 창밖 이슬비: 가늘고 비스듬한 빗줄기
+      x.strokeStyle = 'rgba(190,200,220,0.13)'; x.lineWidth = Math.max(1, dpr * 0.7);
+      x.beginPath();
+      for (let k = 0; k < 70; k++) {
+        const rx = ((k * 97.13 + t * 40) % 1) , ry = ((k * 53.7 + t * (0.9 + (k % 5) * 0.12)) % 1);
+        const px = rx * W * 1.2 - W * 0.1, py = ry * H;
+        x.moveTo(px, py); x.lineTo(px - 4 * dpr, py + 18 * dpr);
+      }
+      x.stroke();
       for (const p of P) {
         p.y += p.s * 0.00025; p.x += Math.sin(t * 0.3 + p.d) * 0.00012; if (p.y > 1.02) { p.y = -0.02; p.x = R(); }
         x.fillStyle = `rgba(234,230,220,${0.08 + p.c * 0.22})`;
@@ -171,7 +192,35 @@ function opEnvelope(to, seal) {
     <div class="op-efr">${front}<div class="op-eaddr">${to}</div></div>
     <div class="op-efl"><div class="op-flap">${flap}</div>${opSeal(seal)}</div>`;
 }
+// 학교괴담 카드: 앞은 도서 대출 카드(마지막 줄 이름이 긁혀 있다), 뒤는 테이프로 붙인 반쪽 명찰과 마른 꽃잎
+function opLoanCard() {
+  const rows = [['06.03', '3-2', '김○○'], ['11.11', '졸업', '도○○'], ['26.11', '2-3', '']];
+  let lines = '';
+  for (let k = 0; k < 9; k++) lines += `<rect x="12" y="${62 + k * 12}" width="96" height="1" fill="#6a6458"/>`;
+  const txt = rows.map((r, k) => `<text x="16" y="${71 + k * 12}" font-size="7" fill="#3a352c" font-family="Galmuri11,monospace">${r[0]}  ${r[1]}  ${r[2]}</text>`).join('');
+  return `<svg viewBox="0 0 120 200"><rect x="1" y="1" width="118" height="198" fill="#d9d0bc" stroke="#e9e5db" stroke-width="2"/>
+    <rect x="8" y="10" width="104" height="38" fill="none" stroke="#6a6458" stroke-width="1"/>
+    <text x="60" y="24" text-anchor="middle" font-size="8" fill="#3a352c" font-family="Galmuri11,monospace">도서 대출 카드</text>
+    <text x="60" y="39" text-anchor="middle" font-size="7" fill="#5a5448" font-family="Galmuri11,monospace">2006 졸업 앨범 · 서고</text>
+    <text x="16" y="58" font-size="6" fill="#6a6458" font-family="Galmuri11,monospace">날짜   반    이름</text>${lines}${txt}
+    <rect x="68" y="88" width="34" height="6" fill="#bfb5a0"/><rect x="70" y="90" width="30" height="1" fill="#8a8272"/><rect x="72" y="92" width="22" height="1" fill="#8a8272"/>
+    <circle cx="88" cy="160" r="15" fill="none" stroke="#a8201f" stroke-width="2" opacity=".75"/>
+    <text x="88" y="158" text-anchor="middle" font-size="6" fill="#a8201f" font-family="Galmuri11,monospace" opacity=".8">폐기</text>
+    <text x="88" y="166" text-anchor="middle" font-size="5" fill="#a8201f" font-family="Galmuri11,monospace" opacity=".8">예정</text></svg>`;
+}
+function opNameTag() {
+  return `<svg viewBox="0 0 120 200"><rect x="1" y="1" width="118" height="198" fill="#cfc6b2" stroke="#e9e5db" stroke-width="2"/>
+    <rect x="22" y="58" width="76" height="12" fill="#efe8d0" opacity=".7" transform="rotate(-4 60 64)"/>
+    <path d="M24 70H72L66 76L72 82L64 88L70 94H24Z" fill="#1d2a4a"/>
+    <rect x="24" y="70" width="44" height="3" fill="#2c3d66"/>
+    <text x="42" y="88" text-anchor="middle" font-size="15" fill="#f0ece0" font-family="Galmuri11,monospace">한</text>
+    <rect x="18" y="92" width="64" height="11" fill="#efe8d0" opacity=".7" transform="rotate(5 50 97)"/>
+    <path d="M78 128c6-10 18-10 20 0c-2 8-12 12-20 0z" fill="#b0262a"/><path d="M80 128c4-4 12-4 16 0" stroke="#e05050" stroke-width="1" fill="none"/>
+    <path d="M88 136v18" stroke="#6a5a3a" stroke-width="1"/>
+    <text x="60" y="182" text-anchor="middle" font-size="7" fill="#5a5448" font-family="Galmuri11,monospace">3학년 7반 13번</text></svg>`;
+}
 function opCardBack(kind) {
+  if (kind === 'school') return opLoanCard();
   const motif = kind === 'idol'
     ? '<path d="M60 74l8 17 19 2-14 12 4 19-17-10-17 10 4-19-14-12 19-2z" fill="none" stroke="var(--op-acc)" stroke-width="2"/>'
     : '<path d="M60 76l22 8v18c0 14-10 22-22 28-12-6-22-14-22-28V84z" fill="none" stroke="var(--op-acc)" stroke-width="2"/>';
@@ -182,6 +231,7 @@ function opCardBack(kind) {
     <rect x="34" y="62" width="52" height="76" fill="var(--op-card)"/>${motif}</svg>`;
 }
 function opCardFace(kind) {
+  if (kind === 'school') return opNameTag();
   if (kind === 'idol') {
     // 트로피와 두 개의 별
     const px = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
@@ -312,6 +362,53 @@ function opLetter(T) {
   });
 }
 
+// 학교괴담: 졸업 앨범을 펴고 한 장 넘긴다
+function opAlbum(T) {
+  return new Promise((done) => {
+    const L = T.album;
+    // 3학년 7반 단체 사진 칸 (4×4). 13번 칸만 비어 있다
+    let grid = '';
+    for (let k = 0; k < 16; k++) {
+      const x = 14 + (k % 4) * 44, y = 44 + Math.floor(k / 4) * 50;
+      if (k === 12) {
+        grid += `<rect x="${x}" y="${y}" width="36" height="40" fill="#e7e1d1" stroke="#8a8272" stroke-dasharray="2 2"/><text x="${x + 18}" y="${y + 47}" text-anchor="middle" font-size="5.5" fill="#8a8272" font-family="Galmuri11,monospace">13 ▒▒▒</text>`;
+      } else {
+        const hair = ['#2a2420', '#3a2c22', '#1c1a1a'][k % 3];
+        grid += `<rect x="${x}" y="${y}" width="36" height="40" fill="#b9b2a2"/><rect x="${x + 11}" y="${y + 8}" width="14" height="14" fill="#d8c6aa"/><rect x="${x + 10}" y="${y + 5}" width="16" height="6" fill="${hair}"/><rect x="${x + 6}" y="${y + 24}" width="24" height="16" fill="#3a4258"/><text x="${x + 18}" y="${y + 47}" text-anchor="middle" font-size="5.5" fill="#5a5448" font-family="Galmuri11,monospace">${k + 1}</text>`;
+      }
+    }
+    const pageA = `<svg viewBox="0 0 200 260"><rect width="200" height="260" fill="#eee8d8"/><text x="100" y="26" text-anchor="middle" font-size="9" fill="#3a352c" font-family="Galmuri11,monospace">3학년 7반</text>${grid}</svg>`;
+    const pageAback = `<svg viewBox="0 0 200 260"><rect width="200" height="260" fill="#e9e2cf"/>
+      <path d="M0 0H200V260H0Z" fill="url(#op-stain)" opacity=".5"/><defs><radialGradient id="op-stain" cx=".7" cy=".3" r=".6"><stop offset="0" stop-color="#cbbf9e"/><stop offset="1" stop-color="#e9e2cf" stop-opacity="0"/></radialGradient></defs>
+      <text x="100" y="140" text-anchor="middle" font-size="9" fill="#6a645a" font-family="Galmuri11,monospace" opacity=".8">미안해</text></svg>`;
+    const pageB = `<svg viewBox="0 0 200 260"><rect width="200" height="260" fill="#eee8d8"/><text x="100" y="26" text-anchor="middle" font-size="9" fill="#3a352c" font-family="Galmuri11,monospace">3학년 8반</text>
+      ${Array.from({ length: 16 }, (_, k) => `<rect x="${14 + (k % 4) * 44}" y="${44 + Math.floor(k / 4) * 50}" width="36" height="40" fill="#c4bdad"/>`).join('')}</svg>`;
+    const inside = `<svg viewBox="0 0 200 260"><rect width="200" height="260" fill="#25352a"/><rect x="10" y="10" width="180" height="240" fill="#e9e2cf"/>
+      <text x="100" y="110" text-anchor="middle" font-size="11" fill="#3a352c" font-family="Galmuri11,monospace">졸업을 축하합니다</text>
+      <text x="100" y="128" text-anchor="middle" font-size="7" fill="#6a645a" font-family="Galmuri11,monospace">2006. 2.</text>
+      <circle cx="150" cy="210" r="16" fill="none" stroke="#a8201f" stroke-width="2" opacity=".7"/><text x="150" y="213" text-anchor="middle" font-size="7" fill="#a8201f" font-family="Galmuri11,monospace" opacity=".75">폐기</text></svg>`;
+    const cover = `<svg viewBox="0 0 200 260"><rect width="200" height="260" fill="#2b4231"/><rect x="8" y="8" width="184" height="244" fill="none" stroke="#c9a85a" stroke-width="1.5" opacity=".7"/>
+      <rect x="0" y="0" width="10" height="260" fill="#1f3024"/>
+      <text x="100" y="112" text-anchor="middle" font-size="22" fill="#c9a85a" font-family="Georgia,serif" opacity=".85">${L.year}</text>
+      <text x="100" y="136" text-anchor="middle" font-size="10" fill="#c9a85a" font-family="Galmuri11,monospace" opacity=".7">졸 업 앨 범</text>
+      <rect x="60" y="150" width="34" height="3" fill="#2b4231"/><rect x="120" y="96" width="30" height="4" fill="#2b4231"/></svg>`;
+    const st = opStage(`<div class="op-book"><div class="op-bpage base">${pageB}</div>
+      <div class="op-leaf a"><div class="f">${pageA}</div><div class="b">${pageAback}</div></div>
+      <div class="op-leaf cover"><div class="f">${cover}</div><div class="b">${inside}</div></div></div>`);
+    const book = st.querySelector('.op-book'), cov = st.querySelector('.op-leaf.cover'), la = st.querySelector('.op-leaf.a');
+    const toEnd = () => { book.classList.add('open'); cov.classList.add('turn'); la.classList.add('turn'); opButton(L.takeBtn, done); };
+    opButton(L.openBtn, () => {
+      opPaper(0.7); book.classList.add('open'); cov.classList.add('turn');
+      OP.primary = () => { opClear(); toEnd(); };
+      opAt(1300, () => opButton(L.turnBtn, () => {
+        opPaper(1); la.classList.add('turn');
+        OP.primary = () => { opClear(); toEnd(); };
+        opAt(1200, () => opButton(L.takeBtn, done));
+      }));
+    });
+  });
+}
+
 // 카드 한 장을 뒤집는다
 function opCard(T, kind) {
   return new Promise((done) => {
@@ -328,7 +425,7 @@ function opCard(T, kind) {
 }
 
 function opClose() {
-  opClear();
+  opClear(); opRain(false);
   window.removeEventListener('keydown', OP.key, true);
   const el = OP.el; OP.el = null; OP.primary = null;
   if (!el) return;
@@ -349,6 +446,7 @@ function opening(kind) {
     document.body.appendChild(el);
     OP.el = el; OP.resolve = resolve;
     opBg(el.querySelector('.op-bg'), T.bg);
+    if (kind === 'school') opRain(true);
     el.querySelector('.op-skip').onclick = (e) => { e.stopPropagation(); opClose(); };
     el.querySelector('.op-home').onclick = (e) => { e.stopPropagation(); doQuit(); };   // 아직 진행한 것이 없어 확인 없이 나간다
     OP.key = (e) => {
@@ -361,7 +459,8 @@ function opening(kind) {
     window.addEventListener('keydown', OP.key, true);
     const alive = () => OP.el === el;
     await opNarrate(T.before); if (!alive()) return;
-    await opLetter(T); if (!alive()) return;
+    if (T.album) await opAlbum(T); else await opLetter(T);
+    if (!alive()) return;
     await opCard(T, kind); if (!alive()) return;
     await opNarrate(T.after); if (!alive()) return;
     opClose();

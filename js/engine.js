@@ -1337,7 +1337,7 @@ function syncScreens() {
 }
 // 타이틀: 먼저 이야기를 고르고, 그 이야기 안에서 시작 / 엔딩 수집 / 에필로그 영상을 고른다
 const T = { idx: 0, items: [], gallery: false, stage: null };
-const STAGES = [['꿈의 무대', 'idol', '아이돌 배틀'], ['도시괴담 · 학교괴담', 'school', '공포 탐색'],
+const STAGES = [['꿈의 무대', 'idol', '아이돌 배틀'], ['도시괴담 · 학교괴담', 'school', '공포 탐색', 'code'],
   ['도시괴담 · 지하철괴담', 'subway', '준비 중', true], ['도시괴담 · 놀이공원괴담', 'park', '준비 중', true]];
 // 게임기 색: 흰색 / 검은색 (localStorage에 기억)
 const DEV_KEY = 'yume_device_v1';
@@ -1365,7 +1365,71 @@ function toggleBgm() {
   applyBgm();
   toast(bgmOn ? '배경음악을 켰어요.' : '배경음악을 껐어요. 효과음은 그대로 나요.');
 }
-const stageLocked = (k) => !!(STAGES.find((st) => st[1] === k) || [])[3];
+// 잠금: true = 준비 중, 'code' = 입장 코드를 넣으면 열린다 (js/codes.js)
+const UNLOCK_KEY = 'yume_unlock_v1';
+let unlocked = (() => { try { return JSON.parse(localStorage.getItem(UNLOCK_KEY)) || []; } catch (e) { return []; } })();
+const stageLock = (k) => (STAGES.find((st) => st[1] === k) || [])[3];
+const stageLocked = (k) => { const l = stageLock(k); return l === 'code' ? !unlocked.includes(k) : !!l; };
+// SHA-256 (file:// 에서도 되도록 직접 계산)
+function sha256hex(str) {
+  const b = unescape(encodeURIComponent(str)), K = [], H = [];
+  const isP = (n) => { for (let f = 2; f * f <= n; f++) if (n % f === 0) return false; return true; };
+  for (let n = 2, c = 0; c < 64; n++) if (isP(n)) { if (c < 8) H[c] = (Math.pow(n, 1 / 2) * 4294967296) | 0; K[c++] = (Math.pow(n, 1 / 3) * 4294967296) | 0; }
+  const w = [], bits = b.length * 8;
+  for (let i = 0; i < b.length; i++) w[i >> 2] |= b.charCodeAt(i) << ((3 - i % 4) * 8);
+  w[bits >> 5] |= 0x80 << (24 - bits % 32);
+  w[(((bits + 64) >> 9) << 4) + 15] = bits;
+  const r = (x, n) => (x >>> n) | (x << (32 - n));
+  const nb = ((((bits + 64) >> 9) << 4) + 16);
+  for (let j = 0; j < nb; j += 16) {
+    const W = []; for (let i = 0; i < 16; i++) W[i] = w[j + i] | 0;   // 빈 칸(undefined)도 0으로
+    let [a, bb, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      if (i >= 16) { const x = W[i - 15], y = W[i - 2]; W[i] = (W[i - 16] + (r(x, 7) ^ r(x, 18) ^ (x >>> 3)) + W[i - 7] + (r(y, 17) ^ r(y, 19) ^ (y >>> 10))) | 0; }
+      const t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + W[i]) | 0;
+      const t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & bb) ^ (a & c) ^ (bb & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = bb; bb = a; a = (t1 + t2) | 0;
+    }
+    [a, bb, c, d, e, f, g, h].forEach((v, k) => { H[k] = (H[k] + v) | 0; });
+  }
+  return H.map((v) => (v >>> 0).toString(16).padStart(8, '0')).join('');
+}
+// 코드를 확인해 맞으면 그 코드가 여는 이야기를 열고 기억한다. 열린 이야기 목록을 돌려준다
+function tryCode(code) {
+  const h = sha256hex('yume:' + String(code).replace(/\s+/g, '').toUpperCase());
+  const hit = (typeof STAGE_CODES !== 'undefined' ? STAGE_CODES : []).filter((c) => c.h === h);
+  const opened = [];
+  hit.forEach((c) => c.stages.forEach((k) => { if (!unlocked.includes(k)) { unlocked.push(k); opened.push(k); } }));
+  if (opened.length) { try { localStorage.setItem(UNLOCK_KEY, JSON.stringify(unlocked)); } catch (e) { /* 이번 판만 */ } }
+  return hit.length ? hit.flatMap((c) => c.stages) : null;
+}
+// 입장 코드 창. want: 열려는 이야기(없으면 아무 코드나)
+let codeWant = null;
+function openCode(want) {
+  codeWant = want || null;
+  const st = STAGES.find((x) => x[1] === want);
+  $('code-q').textContent = st ? `「${st[0]}」 입장 코드` : '입장 코드';
+  $('code-msg').textContent = '';
+  $('code-in').value = '';
+  $('codebox').classList.remove('hidden');
+  G.overlay = 'code';
+  setTimeout(() => $('code-in').focus(), 30);
+}
+function closeCode() { $('codebox').classList.add('hidden'); if (G.overlay === 'code') G.overlay = null; }
+function submitCode() {
+  const v = $('code-in').value.trim();
+  if (!v) { $('code-msg').textContent = '코드를 적어 주세요.'; return; }
+  const got = tryCode(v);
+  if (!got || (codeWant && !got.includes(codeWant))) {
+    $('code-msg').textContent = '맞지 않는 코드예요.'; $('code-in').select();
+    const b = $('codebox').querySelector('.code-box'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+    return;
+  }
+  closeCode();
+  const names = got.map((k) => (STAGES.find((x) => x[1] === k) || [k])[0]).join(', ');
+  toast(`${names} 열렸어요.`);
+  if (codeWant) { G.nextMode = codeWant; setTitleStage(codeWant); } else renderTitle();
+}
 const stageOrder = (m) => (m === 'school' ? SCHOOL_ENDING_ORDER : IDOL_ENDING_ORDER);
 function buildTitle(stage) {
   S = null;
@@ -1380,8 +1444,8 @@ function buildTitle(stage) {
 function setTitleStage(stage) {
   T.stage = stage;
   if (!stage) {
-    T.items = STAGES.map(([name, k, tag, lock]) => [`${lock ? '🔒 ' : ''}${name}<small>${tag}</small>`, k]);
-    T.items.push(['게임기 색', 'device'], ['배경음악', 'bgm']);
+    T.items = STAGES.map(([name, k, tag]) => [`${stageLocked(k) ? '🔒 ' : ''}${name}<small>${tag}</small>`, k]);
+    T.items.push(['입장 코드', 'code'], ['게임기 색', 'device'], ['배경음악', 'bgm']);
     T.idx = Math.max(0, STAGES.findIndex((st) => st[1] === G.nextMode));
   } else {
     T.items = [['시작하기', 'start'], ['엔딩 수집', 'gallery'], ['에필로그 영상', 'epi'], ['배경음악', 'bgm'], ['◀ 다른 이야기 고르기', 'back']];
@@ -1400,11 +1464,12 @@ function renderTitle() {
     let label = `<span class="lb">${it[0]}</span>`;
     if (it[1] === 'device') label += `<em>${devColor === 'black' ? '◆ 검은색' : '◇ 흰색'}</em>`;
     else if (it[1] === 'bgm') label += `<em>${bgmOn ? '♪ 켬' : '♪ 끔'}</em>`;
-    else if (!T.stage && stageLocked(it[1])) label += '<em>잠김</em>';
+    else if (it[1] === 'code') label += '<em>코드 넣기</em>';
+    else if (!T.stage && stageLocked(it[1])) label += stageLock(it[1]) === 'code' ? '<em>코드 필요</em>' : '<em>잠김</em>';
     else if (!T.stage) label += `<em>엔딩 ${cnt(it[1])}/${stageOrder(it[1]).length}</em>`;
     else if (it[1] === 'gallery') label += `<em>${cnt(T.stage)}/${stageOrder(T.stage).length}</em>`;
     else if (it[1] === 'epi' && !epiHas(T.stage)) label += '<em>기록 없음</em>';
-    return `<div data-k="${k}" class="${k === T.idx ? 'sel' : ''}${it[1] === 'back' || it[1] === 'device' || it[1] === 'bgm' ? ' back' : ''}${!T.stage && stageLocked(it[1]) ? ' lock' : ''}">${label}</div>`;
+    return `<div data-k="${k}" class="${k === T.idx ? 'sel' : ''}${it[1] === 'back' || it[1] === 'device' || it[1] === 'bgm' || it[1] === 'code' ? ' back' : ''}${!T.stage && stageLocked(it[1]) ? ' lock' : ''}">${label}</div>`;
   }).join('');
   if (T.gallery && T.stage) {
     const rows = stageOrder(T.stage).map((k) => seen[k] ? `<div class="row">★ ${ENDING_NAMES[k]}</div>` : `<div class="row lock">☆ ？？？<br><span>힌트: ${ENDING_HINTS[k]}</span></div>`).join('');
@@ -1427,7 +1492,8 @@ function titleInput(p, a) {
     const k = T.items[T.idx][1];
     if (k === 'device') { toggleDevColor(); renderTitle(); return; }
     if (k === 'bgm') { toggleBgm(); renderTitle(); return; }
-    if (!T.stage && stageLocked(k)) { toast('아직 준비 중인 에피소드예요.'); return; }
+    if (k === 'code') return openCode(null);
+    if (!T.stage && stageLocked(k)) { if (stageLock(k) === 'code') return openCode(k); toast('아직 준비 중인 에피소드예요.'); return; }
     if (!T.stage) { G.nextMode = k; setTitleStage(k); return; }
     if (k === 'start') return openNotice(T.stage);
     if (k === 'gallery') T.gallery = true;
@@ -1762,6 +1828,17 @@ function doQuit() {
   location.replace(location.pathname + (mode ? '?title=' + mode : ''));
 }
 $('btn-home').addEventListener('click', openQuit);
+$('code-ok').addEventListener('click', submitCode);
+$('code-no').addEventListener('click', closeCode);
+$('code-in').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submitCode(); }
+  else if (e.key === 'Escape') { e.preventDefault(); closeCode(); }
+});
+window.addEventListener('keydown', (e) => {
+  if (G.overlay !== 'code' || (e.target && e.target.tagName === 'INPUT')) return;
+  e.stopImmediatePropagation();
+  if (e.code === 'Escape') closeCode();
+}, true);
 $('btn-bgm').addEventListener('click', (e) => { toggleBgm(); e.currentTarget.blur(); });
 applyBgm();
 $('quit-yes').addEventListener('click', doQuit);
@@ -2095,7 +2172,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (document.fonts && document.fonts.load) ['16px Galmuri11', 'bold 16px Galmuri11', '16px Galmuri9'].forEach((f) => document.fonts.load(f).catch(() => {}));
   // 게임 중 「타이틀」로 나왔으면 그 이야기의 메뉴(시작 / 엔딩 수집 / 에필로그 영상)를 바로 연다
   const back = new URLSearchParams(location.search).get('title');
-  const ok = back && STAGES.some((st) => st[1] === back && !st[3]);
+  const ok = back && STAGES.some((st) => st[1] === back) && !stageLocked(back);
   if (back) history.replaceState(null, '', location.pathname);
   if (ok) G.nextMode = back;
   buildTitle(ok ? back : undefined); requestAnimationFrame(loop);

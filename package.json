@@ -4,7 +4,8 @@
   "description": "꿈길 이야기 — 두 사람이 함께 겪는 아이돌 배틀과 한국 도시괴담을 담은 PC·모바일 웹 텍스트 어드벤처",
   "private": true,
   "scripts": {
-    "build": "node build/obfuscate.js"
+    "build": "node build/obfuscate.js",
+    "code": "node build/code.js"
   },
   "devDependencies": {
     "javascript-obfuscator": "^5.12.1"

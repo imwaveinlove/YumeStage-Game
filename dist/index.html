@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>꿈길 이야기 — 둘이 함께 꾸는 이야기</title>
-<link rel="stylesheet" href="style.css?v=my2m2trt">
+<link rel="stylesheet" href="style.css?v=my2uzu0o">
 </head>
 <body>
 <div id="wrap">
@@ -186,7 +186,15 @@
 </div>
 <input type="file" id="photo-file" accept="image/*" hidden>
 
-<script src="sfx-data.js?v=my2m2trt"></script>
-<script src="app.min.js?v=my2m2trt"></script>
+<div id="codebox" class="hidden" role="dialog" aria-modal="true" aria-labelledby="code-q">
+  <div class="code-box">
+    <p id="code-q">입장 코드</p>
+    <input id="code-in" type="text" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="코드를 적어 주세요" aria-describedby="code-msg">
+    <p id="code-msg" role="alert"></p>
+    <div class="code-btns"><button type="button" id="code-ok">들어가기</button><button type="button" id="code-no">취소</button></div>
+  </div>
+</div>
+<script src="sfx-data.js?v=my2uzu0o"></script>
+<script src="app.min.js?v=my2uzu0o"></script>
 </body>
 </html>
