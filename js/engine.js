@@ -967,6 +967,8 @@ function loop() {
   if (G.rhythm && !G.overlay) G.rhythm.update();
   $('btn-look').classList.toggle('hidden', !S || !!G.overlay || !!G.rhythm || !(G.scene === 'novel' || G.scene === 'explore'));
   $('btn-log').classList.toggle('hidden', !S || !!G.overlay || !!G.rhythm || !(G.scene === 'novel' || G.scene === 'explore'));
+  $('btn-bgm').classList.toggle('hidden', !S || !!G.overlay || !(G.scene === 'novel' || G.scene === 'explore'));   // 리듬 게임 중에도 끌 수 있다
+  $('btn-bgm').classList.toggle('rh', !!G.rhythm);   // 리듬·달리기 중에는 곡 제목을 가리지 않게 왼쪽 아래로
   $('btn-home').classList.toggle('hidden', !S || !!G.overlay || !!G.rhythm || !(G.scene === 'novel' || G.scene === 'explore'));   // 리듬·달리기 중에는 음악과 박자가 어긋나지 않게 숨긴다
   render();
   updateKeys();
@@ -1347,6 +1349,22 @@ function toggleDevColor() {
   applyDevColor();
 }
 applyDevColor();
+// 배경음악 켜기/끄기 (localStorage에 기억). 끄면 곡을 음소거만 한다(리듬 게임 박자는 곡 시간에 맞춰 그대로 흐른다).
+//  효과음은 그대로 난다
+const BGM_KEY = 'yume_bgm_v1';
+let bgmOn = (() => { try { return localStorage.getItem(BGM_KEY) !== 'off'; } catch (e) { return true; } })();
+function applyBgm() {
+  // songAudio 는 idol.js 에 있다. 빌드본은 한 파일로 합쳐져 아직 선언 전이면 접근 자체가 오류라 try 로 감싼다
+  try { for (const k in songAudio) songAudio[k].muted = !bgmOn; } catch (e) { /* 아직 곡을 만들기 전 */ }
+  const b = $('btn-bgm');
+  if (b) { b.textContent = bgmOn ? '♪ 켬' : '♪ 끔'; b.setAttribute('aria-pressed', String(bgmOn)); b.classList.toggle('off', !bgmOn); }
+}
+function toggleBgm() {
+  bgmOn = !bgmOn;
+  try { localStorage.setItem(BGM_KEY, bgmOn ? 'on' : 'off'); } catch (e) { /* 저장 불가: 이번 판만 */ }
+  applyBgm();
+  toast(bgmOn ? '배경음악을 켰어요.' : '배경음악을 껐어요. 효과음은 그대로 나요.');
+}
 const stageLocked = (k) => !!(STAGES.find((st) => st[1] === k) || [])[3];
 const stageOrder = (m) => (m === 'school' ? SCHOOL_ENDING_ORDER : IDOL_ENDING_ORDER);
 function buildTitle(stage) {
@@ -1363,10 +1381,10 @@ function setTitleStage(stage) {
   T.stage = stage;
   if (!stage) {
     T.items = STAGES.map(([name, k, tag, lock]) => [`${lock ? '🔒 ' : ''}${name}<small>${tag}</small>`, k]);
-    T.items.push(['게임기 색', 'device']);
+    T.items.push(['게임기 색', 'device'], ['배경음악', 'bgm']);
     T.idx = Math.max(0, STAGES.findIndex((st) => st[1] === G.nextMode));
   } else {
-    T.items = [['시작하기', 'start'], ['엔딩 수집', 'gallery'], ['에필로그 영상', 'epi'], ['◀ 다른 이야기 고르기', 'back']];
+    T.items = [['시작하기', 'start'], ['엔딩 수집', 'gallery'], ['에필로그 영상', 'epi'], ['배경음악', 'bgm'], ['◀ 다른 이야기 고르기', 'back']];
     T.idx = 0;
   }
   renderTitle();
@@ -1381,11 +1399,12 @@ function renderTitle() {
   $('t-menu').innerHTML = T.items.map((it, k) => {
     let label = `<span class="lb">${it[0]}</span>`;
     if (it[1] === 'device') label += `<em>${devColor === 'black' ? '◆ 검은색' : '◇ 흰색'}</em>`;
+    else if (it[1] === 'bgm') label += `<em>${bgmOn ? '♪ 켬' : '♪ 끔'}</em>`;
     else if (!T.stage && stageLocked(it[1])) label += '<em>잠김</em>';
     else if (!T.stage) label += `<em>엔딩 ${cnt(it[1])}/${stageOrder(it[1]).length}</em>`;
     else if (it[1] === 'gallery') label += `<em>${cnt(T.stage)}/${stageOrder(T.stage).length}</em>`;
     else if (it[1] === 'epi' && !epiHas(T.stage)) label += '<em>기록 없음</em>';
-    return `<div data-k="${k}" class="${k === T.idx ? 'sel' : ''}${it[1] === 'back' || it[1] === 'device' ? ' back' : ''}${!T.stage && stageLocked(it[1]) ? ' lock' : ''}">${label}</div>`;
+    return `<div data-k="${k}" class="${k === T.idx ? 'sel' : ''}${it[1] === 'back' || it[1] === 'device' || it[1] === 'bgm' ? ' back' : ''}${!T.stage && stageLocked(it[1]) ? ' lock' : ''}">${label}</div>`;
   }).join('');
   if (T.gallery && T.stage) {
     const rows = stageOrder(T.stage).map((k) => seen[k] ? `<div class="row">★ ${ENDING_NAMES[k]}</div>` : `<div class="row lock">☆ ？？？<br><span>힌트: ${ENDING_HINTS[k]}</span></div>`).join('');
@@ -1407,6 +1426,7 @@ function titleInput(p, a) {
   else if (a === 'act') {
     const k = T.items[T.idx][1];
     if (k === 'device') { toggleDevColor(); renderTitle(); return; }
+    if (k === 'bgm') { toggleBgm(); renderTitle(); return; }
     if (!T.stage && stageLocked(k)) { toast('아직 준비 중인 에피소드예요.'); return; }
     if (!T.stage) { G.nextMode = k; setTitleStage(k); return; }
     if (k === 'start') return openNotice(T.stage);
@@ -1742,6 +1762,8 @@ function doQuit() {
   location.replace(location.pathname + (mode ? '?title=' + mode : ''));
 }
 $('btn-home').addEventListener('click', openQuit);
+$('btn-bgm').addEventListener('click', (e) => { toggleBgm(); e.currentTarget.blur(); });
+applyBgm();
 $('quit-yes').addEventListener('click', doQuit);
 $('quit-no').addEventListener('click', closeQuit);
 $('quit').addEventListener('click', (e) => { if (e.target === $('quit')) closeQuit(); });

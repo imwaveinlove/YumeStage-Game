@@ -358,7 +358,7 @@ function songEpi(sg) {
 const songAudio = {};
 function songEl(src) {
   if (songAudio[src]) return songAudio[src];
-  try { const a = new Audio(src); a.preload = 'auto'; songAudio[src] = a; return a; } catch (e) { return null; }
+  try { const a = new Audio(src); a.preload = 'auto'; a.muted = !bgmOn; songAudio[src] = a; return a; } catch (e) { return null; }
 }
 function preloadSongs() { for (const k in SONGS) { songEl(SONGS[k].src); songEl(SONGS[k].room); } }
 // 라운드 음악: 라운드가 시작되면 그 라운드 곡(room)을 계속 반복한다. 리듬 무대 동안만 무대곡으로 바뀌고,
@@ -467,7 +467,7 @@ function rhythm(song) {
     const roomSong = roomBgm ? Object.values(SONGS).find((x) => songEl(x.room) === roomBgm) : null;
     stopRoom(true);
     let au = songEl(song.src);
-    if (!au) { try { au = new Audio(song.src); } catch (e) { au = null; } }
+    if (!au) { try { au = new Audio(song.src); au.muted = !bgmOn; } catch (e) { au = null; } }
     let playing = false;
     if (au) {
       au.pause(); au.volume = 0.85;

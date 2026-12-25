@@ -47,10 +47,17 @@ fs.rmSync(path.join(DIST, 'audio'), { recursive: true, force: true });
 fs.mkdirSync(path.join(DIST, 'audio'), { recursive: true });
 for (const f of fs.readdirSync(path.join(ROOT, 'audio'))) fs.copyFileSync(path.join(ROOT, 'audio', f), path.join(DIST, 'audio', f));
 
-// index.html: 여섯 개의 <script> 를 한 줄로 교체
-let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+// 브라우저가 예전 파일을 붙잡지 않도록, 원본 index.html 의 js·css 주소 끝에 빌드 번호(?v=)를 새로 붙인다.
+//  (GitHub Pages 는 원본 index.html 을 그대로 내보낸다)
+const VER = Date.now().toString(36);
+let rootHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+rootHtml = rootHtml.replace(/(src="js\/[^"?]+\.js|href="style\.css)(\?v=[0-9a-z]+)?"/g, `$1?v=${VER}"`);
+fs.writeFileSync(path.join(ROOT, 'index.html'), rootHtml);
+
+// index.html: 여러 개의 <script> 를 한 줄로 교체
+let html = rootHtml;
 html = html.replace(/<script src="js\/[^"]+"><\/script>\s*/g, '');
-html = html.replace('</body>', '<script src="sfx-data.js"></script>\n<script src="app.min.js"></script>\n</body>');
+html = html.replace('</body>', `<script src="sfx-data.js?v=${VER}"></script>\n<script src="app.min.js?v=${VER}"></script>\n</body>`);
 // 효과음 데이터는 큰 문자열이라 난독화하지 않고 그대로 복사
 fs.copyFileSync(path.join(ROOT, 'js/sfx-data.js'), path.join(DIST, 'sfx-data.js'));
 fs.writeFileSync(path.join(DIST, 'index.html'), html);

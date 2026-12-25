@@ -508,7 +508,16 @@ body.narrow .ph-top, body.narrow #controls { display: none; }
   background: rgba(14, 6, 20, 0.78); border: 1px solid #6a4a7a; padding: 2px 8px;
   min-height: 28px; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
-#btn-home:focus-visible { outline: 2px solid #ffd870; outline-offset: 2px; }
+#btn-home:focus-visible, #btn-bgm:focus-visible { outline: 2px solid #ffd870; outline-offset: 2px; }
+#btn-bgm {
+  position: absolute; right: calc(var(--u) * 39.4); top: calc(var(--u) * 1.2); z-index: 3;
+  font: inherit; font-size: calc(var(--u) * 2.9); color: #f0e4f4;
+  background: rgba(14, 6, 20, 0.78); border: 1px solid #6a4a7a; padding: 2px 8px;
+  min-height: 28px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+#btn-bgm:hover { border-color: #c8a8d8; }
+#btn-bgm.off { color: #9a8aa8; text-decoration: line-through; }
+#btn-bgm.rh { right: auto; left: calc(var(--u) * 1.4); top: auto; bottom: calc(var(--u) * 13); }
 /* 타이틀로 돌아가기 확인 */
 #quit { position: absolute; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; background: rgba(8, 4, 14, 0.72); }
 #quit.hidden { display: none; }
