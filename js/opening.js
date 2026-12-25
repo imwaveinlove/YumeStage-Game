@@ -345,11 +345,12 @@ function opening(kind) {
     const el = document.createElement('div');
     el.id = 'opening'; el.className = T.cls;
     el.innerHTML = `<canvas class="op-bg"></canvas><div class="op-stage"></div>
-      <button class="op-btn"></button><button class="op-skip">건너뛰기 ▸▸</button>`;
+      <button class="op-btn"></button><button class="op-home">◂ 타이틀</button><button class="op-skip">건너뛰기 ▸▸</button>`;
     document.body.appendChild(el);
     OP.el = el; OP.resolve = resolve;
     opBg(el.querySelector('.op-bg'), T.bg);
     el.querySelector('.op-skip').onclick = (e) => { e.stopPropagation(); opClose(); };
+    el.querySelector('.op-home').onclick = (e) => { e.stopPropagation(); doQuit(); };   // 아직 진행한 것이 없어 확인 없이 나간다
     OP.key = (e) => {
       if (!OP.el) return;
       e.stopImmediatePropagation();

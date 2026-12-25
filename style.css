@@ -501,7 +501,28 @@ body.narrow .ph-top, body.narrow #controls { display: none; }
   background: rgba(14, 6, 20, 0.78); border: 1px solid #6a4a7a; padding: 2px 8px;
   min-height: 28px; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
-#btn-look:hover, #btn-log:hover { border-color: #c8a8d8; }
+#btn-look:hover, #btn-log:hover, #btn-home:hover { border-color: #c8a8d8; }
+#btn-home {
+  position: absolute; right: calc(var(--u) * 24.6); top: calc(var(--u) * 1.2); z-index: 3;
+  font: inherit; font-size: calc(var(--u) * 2.9); color: #f0e4f4;
+  background: rgba(14, 6, 20, 0.78); border: 1px solid #6a4a7a; padding: 2px 8px;
+  min-height: 28px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+#btn-home:focus-visible { outline: 2px solid #ffd870; outline-offset: 2px; }
+/* 타이틀로 돌아가기 확인 */
+#quit { position: absolute; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; background: rgba(8, 4, 14, 0.72); }
+#quit.hidden { display: none; }
+#quit .quit-box { width: 84%; max-width: 340px; background: #140a1c; color: #f0e4f4; border: 2px solid #c8a8d8; padding: calc(var(--u) * 3) calc(var(--u) * 3.4); text-align: center; }
+#quit p { margin: 0 0 calc(var(--u) * 1.6); font-size: calc(var(--u) * 3.4); }
+#quit .quit-sub { font-size: calc(var(--u) * 2.6); line-height: 1.6; color: #b8a8c8; }
+#quit .quit-btns { display: flex; gap: calc(var(--u) * 1.6); justify-content: center; margin-top: calc(var(--u) * 2); }
+#quit button { font: inherit; font-size: calc(var(--u) * 2.9); min-height: 30px; padding: 3px 12px; cursor: pointer; color: #f0e4f4; background: #241634; border: 1px solid #6a4a7a; }
+#quit button:hover, #quit button.sel { background: #f0e4f4; color: #140a1c; border-color: #f0e4f4; }
+#quit button:focus-visible { outline: 2px solid #ffd870; outline-offset: 2px; }
+#phone[data-mood="dream"] #quit .quit-box { background: #fffafd; color: #4a3a5e; border-color: #e0a8cc; }
+#phone[data-mood="dream"] #quit .quit-sub { color: #7a6a90; }
+#phone[data-mood="dream"] #quit button { background: #fff; color: #4a3a5e; border-color: #e0c8ea; }
+#phone[data-mood="dream"] #quit button:hover, #phone[data-mood="dream"] #quit button.sel { background: #d0569a; color: #fff; border-color: #d0569a; }
 #btn-log {
   position: absolute; right: calc(var(--u) * 13); top: calc(var(--u) * 1.2); z-index: 3;
   font: inherit; font-size: calc(var(--u) * 2.9); color: #f0e4f4;
@@ -971,7 +992,9 @@ body.dev-black .dpad::after { background: #2c2b32; }
   padding:24px 18px calc(84px + env(safe-area-inset-bottom))}
 .op-skip{position:absolute;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:30;font:inherit;font-size:11px;
   padding:6px 10px;background:transparent;border:1px solid rgba(255,255,255,.3);color:var(--op-dim);cursor:pointer}
-.op-skip:hover{color:var(--op-ink);border-color:var(--op-ink)}
+.op-skip:hover,.op-home:hover{color:var(--op-ink);border-color:var(--op-ink)}
+.op-home{position:absolute;left:12px;top:calc(10px + env(safe-area-inset-top));z-index:30;font:inherit;font-size:11px;
+  padding:6px 10px;background:transparent;border:1px solid rgba(255,255,255,.3);color:var(--op-dim);cursor:pointer}
 .op-btn{position:absolute;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;
   font:inherit;font-size:13px;letter-spacing:.12em;padding:11px 22px;background:var(--op-pan);color:var(--op-ink);
   border:2px solid var(--op-line);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .4s,background .15s,color .15s;

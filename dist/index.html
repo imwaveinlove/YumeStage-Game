@@ -35,8 +35,16 @@
         <canvas id="game" width="720" height="528"></canvas>
         <div id="toast"></div>
         <div id="place"></div>
+        <button id="btn-home" class="hidden" type="button" aria-label="타이틀로 돌아가기">타이틀</button>
         <button id="btn-log" class="hidden" type="button" aria-label="이전 대화 보기">기록</button>
         <button id="btn-look" class="hidden" type="button" aria-label="게임 중 외모 바꾸기">외모</button>
+        <div id="quit" class="hidden" role="dialog" aria-modal="true" aria-labelledby="quit-q">
+          <div class="quit-box">
+            <p id="quit-q">타이틀로 돌아갈까요?</p>
+            <p class="quit-sub">지금 진행 중인 이야기는 처음부터 다시 해야 해요.<br>본 엔딩과 캐릭터 꾸미기는 그대로 남아요.</p>
+            <div class="quit-btns"><button type="button" id="quit-yes">타이틀로</button><button type="button" id="quit-no">계속하기</button></div>
+          </div>
+        </div>
       </div>
 
       <!-- 장 카드 -->

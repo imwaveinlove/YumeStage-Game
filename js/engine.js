@@ -967,6 +967,7 @@ function loop() {
   if (G.rhythm && !G.overlay) G.rhythm.update();
   $('btn-look').classList.toggle('hidden', !S || !!G.overlay || !!G.rhythm || !(G.scene === 'novel' || G.scene === 'explore'));
   $('btn-log').classList.toggle('hidden', !S || !!G.overlay || !!G.rhythm || !(G.scene === 'novel' || G.scene === 'explore'));
+  $('btn-home').classList.toggle('hidden', !S || !!G.overlay || !!G.rhythm || !(G.scene === 'novel' || G.scene === 'explore'));   // 리듬·달리기 중에는 음악과 박자가 어긋나지 않게 숨긴다
   render();
   updateKeys();
   syncScreens();
@@ -1714,6 +1715,44 @@ function closeLook() {
 }
 $('btn-look').addEventListener('click', openLook);
 $('btn-log').addEventListener('click', openLog);
+
+// -------------------------------------------------------------
+//  타이틀로 돌아가기: 확인을 받은 뒤, 진행 중인 이야기(대기 중인 대사·타이머·음악)를
+//  깨끗이 끝내려고 페이지를 다시 연다. 다시 열면 그 이야기의 메뉴가 바로 뜬다.
+//  엔딩 수집·캐릭터 꾸미기·주변 인물은 localStorage에 있어 그대로 남는다
+// -------------------------------------------------------------
+let quitPrev = null;
+function openQuit() {
+  if (!S || (G.overlay && G.overlay !== 'quit') || G.rhythm || G.scene === 'ending') return;
+  quitPrev = G.overlay; G.overlay = 'quit';
+  $('quit').classList.remove('hidden');
+  quitSel(1);
+}
+function closeQuit() {
+  $('quit').classList.add('hidden');
+  G.overlay = quitPrev; quitPrev = null;
+}
+function quitSel(i) {
+  ['quit-yes', 'quit-no'].forEach((id, k) => $(id).classList.toggle('sel', k === i));
+  $('quit').dataset.sel = i;
+}
+function doQuit() {
+  const mode = S ? S.mode : '';
+  if (typeof stopRoom === 'function') { try { stopRoom(); } catch (e) {} }
+  location.replace(location.pathname + (mode ? '?title=' + mode : ''));
+}
+$('btn-home').addEventListener('click', openQuit);
+$('quit-yes').addEventListener('click', doQuit);
+$('quit-no').addEventListener('click', closeQuit);
+$('quit').addEventListener('click', (e) => { if (e.target === $('quit')) closeQuit(); });
+window.addEventListener('keydown', (e) => {
+  if (G.overlay !== 'quit') return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  const sel = +$('quit').dataset.sel;
+  if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyS', 'Tab'].includes(e.code)) quitSel(1 - sel);
+  else if (['Enter', 'NumpadEnter', 'Space', 'KeyF', 'KeyG', 'Slash'].includes(e.code)) { if (sel === 0) doQuit(); else closeQuit(); }
+  else if (e.code === 'Escape' || e.code === 'Backspace') closeQuit();
+}, true);
 // 상태 표시줄의 신뢰·침식: 누르면 수치를 3초 보여 준다 (터치 기기용)
 ['hud-trust-w', 'cw0', 'cw1'].forEach((id) => $(id).addEventListener('click', () => {
   const el = $(id); el.classList.add('show');
@@ -2032,5 +2071,10 @@ applyCust();
 document.addEventListener('DOMContentLoaded', () => {
   // 캔버스 글자(리듬 게임, 엔딩 카드)도 갈무리로 그리도록 미리 불러 둔다
   if (document.fonts && document.fonts.load) ['16px Galmuri11', 'bold 16px Galmuri11', '16px Galmuri9'].forEach((f) => document.fonts.load(f).catch(() => {}));
-  buildTitle(); requestAnimationFrame(loop);
+  // 게임 중 「타이틀」로 나왔으면 그 이야기의 메뉴(시작 / 엔딩 수집 / 에필로그 영상)를 바로 연다
+  const back = new URLSearchParams(location.search).get('title');
+  const ok = back && STAGES.some((st) => st[1] === back && !st[3]);
+  if (back) history.replaceState(null, '', location.pathname);
+  if (ok) G.nextMode = back;
+  buildTitle(ok ? back : undefined); requestAnimationFrame(loop);
 });
