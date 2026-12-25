@@ -425,7 +425,8 @@ function opCard(T, kind) {
 }
 
 function opClose() {
-  opClear(); opRain(false);
+  opClear();
+  if (!(typeof S !== 'undefined' && S && S.mode === 'school')) opRain(false);   // 학교괴담은 본편에서도 비가 이어진다
   window.removeEventListener('keydown', OP.key, true);
   const el = OP.el; OP.el = null; OP.primary = null;
   if (!el) return;

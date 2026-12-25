@@ -1067,6 +1067,7 @@ function render() {
   }
   ents.sort((a, b) => a.y - b.y).forEach((e) => e.draw());
   if (S) drawDarkness(g, m, exploring);
+  if (S && typeof drawRainWorld === 'function') drawRainWorld(g, m);
   bubbles.forEach(([x, y]) => drawBubble(g, x, y));
   if (exploring && G.ex.spots && !G.busy) drawSpotMarks(g);
 
@@ -1076,7 +1077,7 @@ function render() {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(wcv, Math.round(G.cam.x), Math.round(G.cam.y), VW, VH, 0, 0, VW * SCALE, VH * SCALE);
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
-  if (S && G.illust && ILLUST[G.illust]) { ctx.save(); ILLUST[G.illust](ctx, G.frame / 60); ctx.restore(); }
+  if (S && G.illust && ILLUST[G.illust]) { ctx.save(); ILLUST[G.illust](ctx, G.frame / 60); ctx.restore(); if (typeof drawRainScreen === 'function') drawRainScreen(ctx); }
   if (S) drawCorruptionFx();
   if (S && G.overlayDraw) G.overlayDraw(ctx);
   if (G.rhythm) G.rhythm.draw(ctx);
@@ -1357,6 +1358,8 @@ let bgmOn = (() => { try { return localStorage.getItem(BGM_KEY) !== 'off'; } cat
 function applyBgm() {
   // songAudio 는 idol.js 에 있다. 빌드본은 한 파일로 합쳐져 아직 선언 전이면 접근 자체가 오류라 try 로 감싼다
   try { for (const k in songAudio) songAudio[k].muted = !bgmOn; } catch (e) { /* 아직 곡을 만들기 전 */ }
+  // 학교괴담의 빗소리도 배경음악과 같이 켜고 끈다
+  try { if (!bgmOn) opRain(false); else if (S && S.mode === 'school' && (S.flags.scRain === 'rain' || OP.el)) opRain(true); } catch (e) { /* */ }
   const b = $('btn-bgm');
   if (b) { b.textContent = bgmOn ? '♪ 켬' : '♪ 끔'; b.setAttribute('aria-pressed', String(bgmOn)); b.classList.toggle('off', !bgmOn); }
 }
@@ -1923,6 +1926,7 @@ const E = { ready: false, timer: null, id: null, info: null, shot: null, url: nu
 const END_COLORS = { 'e-true': '#ffe08a', 'e-happy': '#8ae8ff', 'e-merry': '#ff9ac8', 'e-lone': '#c0c0d4', 'e-dead': '#ff3a3a' };
 function showEnding() {
   if (typeof stopRoom === 'function') stopRoom();
+  if (typeof opRain === 'function') opRain(false);
   const { id, info } = G.pendingEnding;
   G.pendingEnding = null;
   // 엔딩 직전 장면을 사진처럼 보관

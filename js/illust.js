@@ -105,19 +105,28 @@ ILLUST.idol_backstage = (g, t) => {
 
 // ---------- 학교괴담: 점심시간, 햇살 드는 교실 ----------
 ILLUST.sc_day = (g, t) => {
-  ilRect(g, 0, 0, VW, VH, '#f2e6d0');
-  // 창문 (파란 하늘, 구름, 플라타너스)
-  ilRect(g, 8, 10, 96, 70, '#8a6a48');
+  ilRect(g, 0, 0, VW, VH, '#e4dccb');
+  // 창문 (나흘째 이슬비: 잿빛 하늘, 젖은 플라타너스, 유리를 타고 내리는 빗물)
+  ilRect(g, 8, 10, 96, 70, '#7a6048');
   for (let k = 0; k < 2; k++) {
     const x = 12 + k * 46;
-    ilRect(g, x, 14, 42, 62, '#9fd4ff'); ilRect(g, x, 50, 42, 26, '#c4e6ff');
-    const cx = x + ((t * 3 + k * 20) % 50) - 8;
-    ilRect(g, cx, 24, 14, 4, '#ffffff'); ilRect(g, cx + 3, 21, 7, 3, '#ffffff');
-    ilRect(g, x, 60, 42, 16, '#6fb26a'); ilRect(g, x + 6, 54, 12, 8, '#7fc27a'); ilRect(g, x + 26, 56, 10, 6, '#5fa25a');
+    ilRect(g, x, 14, 42, 62, '#9aa4b2'); ilRect(g, x, 46, 42, 30, '#aab2be');
+    const cx = x + ((t * 1.5 + k * 20) % 50) - 8;
+    ilRect(g, cx, 20, 18, 5, '#c4c8d0'); ilRect(g, cx + 4, 17, 9, 3, '#c4c8d0');
+    ilRect(g, x, 60, 42, 16, '#4f7a58'); ilRect(g, x + 6, 54, 12, 8, '#5a8662'); ilRect(g, x + 26, 56, 10, 6, '#466e50');
+    g.save(); g.beginPath(); g.rect(x, 14, 42, 62); g.clip();
+    for (let i = 0; i < 14; i++) {   // 가는 빗줄기
+      const r = ((i * 2654435761) >>> 0) / 4294967296, y = 14 + ((r * 62 + t * 60 * (0.9 + r * 0.4)) % 70) - 6;
+      ilRect(g, x + Math.round((r * 40 + i * 3) % 41), Math.round(y), 1, 4, 'rgba(230,236,246,0.55)');
+    }
+    for (let i = 0; i < 4; i++) {    // 유리에 맺혀 흐르는 물방울
+      const r = (((i + k * 4) * 40503) % 997) / 997, y = 16 + ((r * 50 + t * 3) % 58);
+      ilRect(g, x + 3 + Math.round(r * 36), Math.round(y), 1, 2, '#e8eef8'); ilRect(g, x + 3 + Math.round(r * 36), Math.round(y) - 4, 1, 4, 'rgba(232,238,248,0.35)');
+    }
+    g.restore();
   }
-  // 햇살 줄기
-  g.save(); g.globalAlpha = 0.18; g.fillStyle = '#fff4c8';
-  g.beginPath(); g.moveTo(12, 14); g.lineTo(100, 14); g.lineTo(200, 150); g.lineTo(90, 150); g.closePath(); g.fill(); g.restore();
+  // 흐린 날의 잿빛 빛
+  g.save(); g.globalAlpha = 0.1; g.fillStyle = '#8a94a8'; g.fillRect(0, 0, VW, VH); g.restore();
   // 칠판: 7대 불가사의 낙서
   ilRect(g, 116, 10, 118, 64, '#8a6a48'); ilRect(g, 120, 14, 110, 56, '#2f5a46');
   g.font = `7px ${IL_FONT}`; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillStyle = '#eef6ea';
@@ -137,9 +146,9 @@ ILLUST.sc_day = (g, t) => {
 
 // ---------- 학교괴담: 야자가 끝난 밤의 학교 ----------
 ILLUST.sc_night = (g, t) => {
-  ilBands(g, 0, 120, ['#0a0c1e', '#0e1228', '#121834', '#161e3e', '#1a2448']);
-  for (let k = 0; k < 30; k++) { const on = (Math.floor(t * 2) + k) % 5; if (on) ilRect(g, (k * 47) % VW, (k * 29) % 70, 1, 1, '#c8d4ff'); }
-  ilRect(g, 196, 14, 16, 16, '#f4f0d8'); ilRect(g, 192, 18, 4, 8, '#f4f0d8'); ilRect(g, 200, 12, 8, 2, '#f4f0d8'); ilRect(g, 204, 18, 6, 6, '#e0dcc4');
+  ilBands(g, 0, 120, ['#0c0e18', '#10131f', '#141826', '#181d2e', '#1c2236']);
+  // 별도 달도 없는 비 오는 밤: 낮게 깔린 구름
+  for (let k = 0; k < 6; k++) { const cx = ((k * 53 + t * 2) % (VW + 60)) - 40; ilRect(g, cx, 6 + (k % 3) * 7, 46, 6, '#1e2332'); ilRect(g, cx + 8, 3 + (k % 3) * 7, 26, 4, '#1e2332'); }
   // 학교 건물 (4층)
   ilRect(g, 20, 34, 200, 92, '#2a2e40'); ilRect(g, 20, 34, 200, 3, '#3a3e54');
   ilRect(g, 104, 22, 32, 14, '#2a2e40'); ilRect(g, 112, 25, 16, 9, '#c8c4b0'); ilRect(g, 119, 27, 1, 4, '#2a2e40'); ilRect(g, 119, 27, 4, 1, '#2a2e40');

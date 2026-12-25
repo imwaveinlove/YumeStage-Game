@@ -393,6 +393,62 @@ const SC_RULES = [
   '넷. 누군가 이름을 물으면, 자기 이름을 말하지 마십시오.',
   '다섯. 종이 세 번 울리면, 교실로 돌아오십시오.',
 ];
+// ---------- 이슬비 ----------
+// S.flags.scRain: 'rain' = 내리는 중(빗소리), 'frozen' = 시간이 멈춰 빗방울이 허공에 매달림(무음)
+// 거울 속 운동장에서는 비가 거꾸로, 위로 내린다
+function scRain(v) {
+  S.flags.scRain = v;
+  if (typeof opRain === 'function') opRain(v === 'rain');
+}
+const RAIN_SEED = Array.from({ length: 64 }, (_, i) => ((i * 2654435761) >>> 0) / 4294967296);
+function drawRainWorld(g, m) {
+  if (!S || S.mode !== 'school') return;
+  const st = S.flags.scRain, fr = G.frame;
+  if (G.mapId === 'sc_yard') {   // 거울 속 운동장: 아래에서 위로
+    g.fillStyle = 'rgba(170,190,225,0.32)';
+    const W = MW * TS, H = MH * TS;
+    for (let i = 0; i < 90; i++) {
+      const r = RAIN_SEED[i % 64], q = RAIN_SEED[(i * 7) % 64];
+      const x = (r * W + i * 37) % W, y = H - ((q * H + fr * (2.2 + r)) % (H + 20)) + 10;
+      g.fillRect(Math.round(x), Math.round(y), 1, 4); g.fillRect(Math.round(x) + 1, Math.round(y) + 4, 1, 2);
+    }
+    return;
+  }
+  if (!st) return;
+  for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {
+    if (m.rows[ty][tx] !== 'g') continue;
+    const ox = tx * TS + 1, oy = ty * TS + 2, k = (tx * 5 + ty * 11) % 64;
+    g.save(); g.beginPath(); g.rect(ox, oy, 14, 12); g.clip();
+    if (st === 'rain') {
+      g.fillStyle = 'rgba(175,195,230,0.6)';
+      for (let j = 0; j < 5; j++) {
+        const r = RAIN_SEED[(k + j * 9) % 64];
+        const y = oy + ((r * 12 + fr * (0.9 + r * 0.5)) % 16) - 3, x = ox + ((r * 14 + j * 5 + (y - oy) * 0.4) % 14);
+        g.fillRect(Math.round(x), Math.round(y), 1, 3);
+      }
+      const r = RAIN_SEED[(k + 31) % 64], dy = (r * 12 + fr * 0.08) % 14;   // 유리를 타고 천천히 내려가는 물방울
+      g.fillStyle = 'rgba(200,215,240,0.55)'; g.fillRect(ox + Math.round(r * 13), oy + Math.round(dy) - 1, 1, 2);
+    } else {   // 멈춤: 떨어지다 만 빗방울
+      g.fillStyle = 'rgba(215,228,250,0.85)';
+      for (let j = 0; j < 6; j++) {
+        const r = RAIN_SEED[(k + j * 13) % 64], q = RAIN_SEED[(k + j * 17 + 5) % 64];
+        g.fillRect(ox + Math.round(r * 13), oy + Math.round(q * 11), 1, j % 2 ? 1 : 2);
+      }
+    }
+    g.restore();
+  }
+}
+// 그림(삽화) 위로 내리는 가는 비 (화면 좌표)
+function drawRainScreen(c) {
+  if (!S || S.mode !== 'school' || S.flags.scRain !== 'rain' || !G.illust || G.illust === 'sc_day') return;   // 낮 교실 그림은 창문 안에만 비가 온다
+  c.fillStyle = 'rgba(190,205,235,0.28)';
+  for (let i = 0; i < 70; i++) {
+    const r = RAIN_SEED[i % 64], q = RAIN_SEED[(i * 3 + 7) % 64];
+    const y = (q * VH + G.frame * (2 + r)) % (VH + 10) - 5, x = (r * VW + i * 23 - y * 0.25 + VW) % VW;
+    c.fillRect(Math.round(x), Math.round(y), 1, 3);
+  }
+}
+
 async function chime(n = 1) {
   for (let i = 0; i < n; i++) await narr('딩— 동— 댕— 동—');
 }
@@ -402,6 +458,7 @@ async function chime(n = 1) {
 // =============================================================
 async function schoolStory() {
   await opening('school');
+  scRain('rain');
   await scPrologue(); if (G.pendingEnding) return;
   await scClassroom(); if (G.pendingEnding) return;
   await scChapter1(); if (G.pendingEnding) return;
@@ -419,7 +476,7 @@ async function scPrologue() {
   scene('sc_class', { chars: [[7, 7, 'up'], [9, 7, 'up']] });
   illust('sc_day');
   await chapter('도시괴담 · 에피소드 1', '학교괴담 — 열세 번째 자리');
-  await narr('11월. 기말고사를 일주일 앞둔 점심시간.\n창가 자리에 도시락과 우유갑이 모였다. 누가 먼저 꺼냈는지 모를 이야기가 시작됐다.');
+  await narr('11월. 기말고사를 일주일 앞둔 점심시간. 창밖엔 나흘째 이슬비가 내린다.\n창가 자리에 도시락과 우유갑이 모였다. 누가 먼저 꺼냈는지 모를 이야기가 시작됐다.');
   illust(null);
   await say('민지', '그거 알아? 우리 학교 7대 불가사의. 일곱 개 다 아는 사람은 졸업 못 한대.');
   await say('태오', '첫째, 팔척귀신. 야자 끝나고 복도에 천장에 머리 닿는 까만 사람이 걸어 다닌대. 얼굴이 없어.');
@@ -432,6 +489,9 @@ async function scPrologue() {
   await persona(1, 'think');
   await say(B, '…4층? 우리 학교 4층 막혀 있잖아.');
   await say('수아', '그러니까 불가사의지.');
+  await say(A, '…어제 도서실에서 본 졸업 앨범도 그랬어. 3학년 7반, 13번 사진 칸만 비어 있었어.');
+  await say('민지', '야, 비 오는 날 그런 얘기 하지 마. 비 오는 날엔 걔가 다 듣는대.');
+  await narr('창문에 맺힌 빗방울 하나가, 천천히 흘러내렸다.');
   const c = await choose(['"오늘 야자 끝나고 확인해 볼래?"', '"…그런 거 다 지어낸 거야."'], 0, `${A}의 대답`);
   if (c === 0) {
     await say(A, `오늘 야자 끝나고 확인해 볼래? ${J(addr(0, 1), '이랑', '랑')} 나랑.`);
@@ -446,8 +506,8 @@ async function scPrologue() {
   await say('수아', '…그럼 하나만 약속해. 누가 이름 물어봐도, 절대 대답하지 마.');
   F.scDay = false;
   illust('sc_night');
-  await narr('밤 10시. 야간자율학습 종이 울리고, 아이들이 우르르 빠져나갔다.\n둘은 경비 아저씨의 손전등을 피해, 불 꺼진 2학년 3반으로 숨어들었다.');
-  await narr('운동장 가로등 아래, 이순신 장군 동상이 정문 쪽을 보고 서 있다.\n…3층 창문 하나만 아직 불이 켜져 있었다. 그리고 4층 창가에, 길쭉한 그림자 하나.');
+  await narr('밤 10시. 야간자율학습 종이 울리고, 알록달록한 우산들이 정문으로 빠져나갔다.\n둘은 경비 아저씨의 손전등을 피해, 불 꺼진 2학년 3반으로 숨어들었다.');
+  await narr('가는 비에 젖은 운동장. 가로등 아래, 이순신 장군 동상이 정문 쪽을 보고 서 있다.\n…3층 창문 하나만 아직 불이 켜져 있었다. 그리고 4층 창가에, 길쭉한 그림자 하나.');
   illust(null);
 }
 
@@ -457,9 +517,11 @@ async function scPrologue() {
 async function scClassroom() {
   const A = N(0), B = N(1), F = S.flags;
   scene('sc_class', { dusk: true });
-  await narr('책상 밑에 숨어 순찰이 지나가길 기다렸다. 휴대폰 시계가 11:58에서 11:59로 넘어갔다.\n…그리고 더는 넘어가지 않았다.');
+  await narr('책상 밑에 숨어 순찰이 지나가길 기다렸다. 창문을 두드리는 빗소리만 들렸다.\n휴대폰 시계가 11:58에서 11:59로 넘어갔다. …그리고 더는 넘어가지 않았다.');
+  scRain('frozen');
+  await narr('빗소리가 뚝 끊겼다.\n창밖의 빗방울이, 떨어지던 자리에 그대로 매달려 있었다.');
   await persona(0, 'scare');
-  await say(B, '…폰이 멈췄어. 칠판 위 시계도.');
+  await say(B, '…폰이 멈췄어. 칠판 위 시계도. …비도.');
   await chime(1);
   await say('교내 방송', '…지금부터, 모의고사 1교시를 시작하겠습니다.');
   await say('교내 방송', '응시자는 답안지를 작성하십시오. 시험이 끝날 때까지, 아무도 하교할 수 없습니다.');
@@ -492,7 +554,7 @@ async function scClassroom() {
       },
       {
         map: 'sc_class', name: '벽시계', at: [[2, 0]],
-        look: async () => { await narr('바늘이 11시 59분에서 멈춰 있다.\n건전지를 갈아도 소용없을 것 같은, 그런 멈춤이다.'); },
+        look: async () => { await narr('바늘이 11시 59분에서 멈춰 있다.\n건전지를 갈아도 소용없을 것 같은, 그런 멈춤이다. 창밖의 비처럼.'); },
       },
       {
         map: 'sc_class', name: '칠판', at: [[6, 0], [7, 0], [8, 0], [9, 0], [10, 0], [11, 0], [12, 0], [13, 0]],
@@ -514,7 +576,7 @@ async function scClassroom() {
       {
         map: 'sc_class', name: '창문', at: [[0, 3], [0, 4], [0, 5], [0, 6], [0, 7], [0, 8], [0, 9], [0, 10], [0, 11]],
         look: async () => {
-          await narr('까만 창문에 교실 안이 비친다.\n책상들, 꺼진 형광등, 그리고 나란히 선 두 사람.');
+          await narr('까만 유리에 빗방울이 점점이 박혀 있다. 흘러내리지 않는다.\n그 사이로 교실 안이 비친다. 책상들, 꺼진 형광등, 그리고 나란히 선 두 사람.');
           await narr('……그리고 그 뒤 13번 자리에 앉아 있는, 한 사람.\n돌아보면, 아무도 없다.');
           if (!F.scWindow) { F.scWindow = true; shake(2); addCorr(0, 2); addCorr(1, 2); await persona(1, 'scare'); await narr('(둘 다 침식 +2)'); }
         },
@@ -580,7 +642,8 @@ async function scChapter1() {
   scene('sc_hall2', { night: true });
   await chapter('제1장', '자정의 복도');
   tallAt('sc_hall2', 15, 5);
-  await narr('등 뒤에서 교실 문이 저절로 닫혔다.\n복도 끝, 비상구 표시등 아래에 무언가 서 있다.');
+  await narr('등 뒤에서 교실 문이 저절로 닫혔다.\n복도 바닥에 젖은 실내화 자국이 한 줄, 3층 계단 쪽으로 이어져 있다. 비는 멈췄는데, 자국은 아직 마르지 않았다.');
+  await narr('복도 끝, 비상구 표시등 아래에 무언가 서 있다.');
   shake(1);
   await narr('천장에 머리가 닿을 만큼 길쭉한 몸. 무릎 아래까지 늘어진 팔.\n얼굴이 있어야 할 자리가, 그냥 까맣다.');
   await say(B, '…팔척귀신.');
@@ -685,7 +748,7 @@ const SC_SPOTS_COMMON = [
   },
   {
     map: 'sc_hall2', name: '복도 시계', at: [[15, 3]],
-    look: async () => { await narr('복도 시계도 11시 59분. 학교 전체가 1분 앞에서 멈춰 있다.'); },
+    look: async () => { await narr('복도 시계도 11시 59분. 학교 전체가 1분 앞에서 멈춰 있다.\n창밖에는 허공에 멈춘 빗줄기가, 가로등 불빛을 받아 바늘처럼 반짝인다.'); },
   },
   {
     map: 'sc_hall3', name: '3층 게시판', at: [[8, 3]],
@@ -738,12 +801,14 @@ async function scStairs() {
   if (G.pendingEnding) return;
   // 일곱째 불가사의: 열세 번째 계단 위에서 본 그날
   illust('sc_dream');
-  await narr('열세 번째 칸에 발이 닿는 순간, 눈앞이 하얗게 번졌다.\n비가 오는 11월. 젖은 실내화가 4층 계단을 오른다. 한 칸, 또 한 칸.');
+  scRain('rain');
+  await narr('열세 번째 칸에 발이 닿는 순간, 눈앞이 하얗게 번졌다. 빗소리가 들렸다.\n비가 오는 11월. 젖은 실내화가 4층 계단을 오른다. 한 칸, 또 한 칸.');
   await say('???', '내가 안 했어. …정말로, 내가 안 했어.');
   await narr('손에 쥔 답안지가 빗물에 번진다. 아래층 계단참에서 남학생 하나가 올려다보고 있었다.\n그 애는 무언가 말하려다가, 입을 다물고 돌아섰다.');
   await say('???', '……억울해.');
   illust(null);
-  await narr('…정신을 차리자, 둘은 3층 계단참에 서 있었다.');
+  scRain('frozen');
+  await narr('…정신을 차리자, 둘은 3층 계단참에 서 있었다. 빗소리는 다시 끊겨 있었다.\n앞머리 끝이 축축했다. 꿈속의 비에 젖은 것처럼.');
 }
 
 // -------------------------------------------------------------
@@ -753,7 +818,7 @@ async function scChapter2() {
   const A = N(0), F = S.flags;
   scene('sc_hall3', { night: true });
   await chapter('제2장', '3층');
-  await narr('3층 복도. 2층보다 공기가 차갑다.\n화장실 쪽에서 물 떨어지는 소리가 규칙적으로 들린다. 방송실 문틈으로 빨간 불빛이 샌다.');
+  await narr('3층 복도. 2층보다 공기가 차갑다.\n학교 전체에서 빗소리가 끊겼는데, 화장실 쪽에서만 물 떨어지는 소리가 규칙적으로 들린다. 방송실 문틈으로 빨간 불빛이 샌다.');
   await say(A, fillAddr('교무실 열쇠도 있으니까… 소율이라는 사람에 대해 알아보자. {o}, 이번엔 내가 앞장설게.', 0, 1));
   await persona(1, 'agree');
   await explore({
@@ -781,6 +846,7 @@ const SC_SPOTS_3F = [
         await narr('손끝이 차가운 물에 잠기는 느낌. 몸이 앞으로 쏟아졌다.');
         shake(1);
         warp('sc_yard', [[5, 10], [6, 10]]);
+        if (!F.scYardRain) { F.scYardRain = true; setTimeout(() => toast('거울 속 운동장에는 비가 아래에서 위로 내린다.'), 900); }
         return;
       }
       F.scMirror = true;
@@ -972,7 +1038,7 @@ async function scChapter3() {
   await chapter('제3장', '종례');
   await chime(3);
   await bang(3);
-  await narr('학교의 모든 교실 문이 한꺼번에 닫혔다. 창문마다 손바닥 자국이 번졌다.');
+  await narr('학교의 모든 교실 문이 한꺼번에 닫혔다.\n유리창에 매달려 있던 빗방울 사이로, 창문마다 손바닥 자국이 번졌다. 안쪽이 아니라, 바깥쪽에서.');
   await say('교내 방송', '종례 시간입니다. 모든 학생은 교실로 돌아오십시오.');
   await say('교내 방송', '……출석을 부르겠습니다. 1번. 2번. 3번……');
   await narr('출석 부르는 소리가 13번 앞에서 멈췄다. 그리고 다시 처음부터.\n복도 끝에서, 천장을 긁는 소리가 다가온다.');
@@ -1009,7 +1075,7 @@ async function scChapter3() {
       },
       {
         map: 'sc_lobby', name: '신발장', at: [[2, 3], [3, 3], [4, 3], [5, 3], [2, 6], [3, 6], [4, 6], [5, 6], [14, 3], [15, 3], [16, 3], [17, 3], [14, 6], [15, 6], [16, 6], [17, 6]],
-        look: async () => { await narr('신발장. 모든 칸에 실내화가 들어 있다. …한 칸만, 실내화 대신 운동화가 남아 있다.'); },
+        look: async () => { await narr('신발장. 모든 칸에 실내화가 들어 있다. …한 칸만, 실내화 대신 젖은 운동화가 남아 있다.\n20년째 마르지 않은 것처럼. 이름표 자리에는 「3-7」.'); },
       },
     ]),
   });
@@ -1099,7 +1165,7 @@ async function scBroadcast() {
 // 결말 2: 1층 현관 정문
 async function scFrontDoor() {
   if (!S.items.gkey) { await narr('유리문에 쇠사슬과 자물쇠. 정문 열쇠가 있어야 한다.\n…열쇠는 정문을 지키는 사람이 갖고 있지 않을까.'); return; }
-  await narr('정문 열쇠를 꽂자, 자물쇠가 힘없이 풀렸다. 유리문 너머로 운동장의 가로등과, 동상의 등이 보인다.');
+  await narr('정문 열쇠를 꽂자, 자물쇠가 힘없이 풀렸다. 유리문 너머로 운동장의 가로등과, 동상의 등이 보인다.\n그 사이를 허공에 멈춘 빗줄기가 촘촘히 채우고 있다.');
   if (S.items.omr) await say(N(1), '…소율이 이름, 이대로 두고 가도 될까.');
   const [a, b] = await joint(['함께 나간다', '아직 남는다', '돌아서서 학교에 꾸벅 인사하고 나간다', '운동장의 동상에게 경례하고 나간다'], '학교를 나갈까?');
   const out = (v) => v !== 1;
@@ -1173,10 +1239,12 @@ Object.assign(ENDINGS, {
     lines: () => [
       '「3학년 7반 13번, 한소율.」 두 사람의 목소리가 학교 구석구석까지 울렸다.',
       '출석부의 13번 칸에, 번지듯 이름이 떠올랐다. 시계가 째깍, 자정을 넘었다.',
+      '허공에 멈춰 있던 빗방울이 일제히 떨어졌다. 학교 가득, 빗소리가 돌아왔다.',
       '복도 끝의 팔척귀신이 무너지듯 작아졌다. 남은 건 교복 차림의 남학생 하나. 「…미안해. 미안해, 소율아.」',
       '그 옆에 긴 머리의 학생이 서 있었다. 이번엔 얼굴이 보였다. 「이제 됐어. 나 먼저 하교할게.」',
+      '그 애가 서 있던 자리에, 마른 붉은 꽃잎 하나가 떨어져 있었다. 앨범 속에 끼워져 있던 것과 같은.',
       '피아노가 교가의 마지막 소절까지 울리고 멎었다. 운동장의 동상이 칼을 거두었다.',
-      `새벽, 경비 아저씨가 정문을 열었을 때 ${J(N(0), '과', '와')} ${J(N(1), '은', '는')} 현관에 나란히 앉아 있었다.`,
+      `새벽녘, 비가 그쳤다. 경비 아저씨가 정문을 열었을 때 ${J(N(0), '과', '와')} ${J(N(1), '은', '는')} 현관에 나란히 앉아 있었다.`,
       '— 그해 졸업 앨범의 빈칸이, 이제는 비어 있지 않다.',
     ],
     fates: () => [0, 1].map((i) => S.corr[i] >= 40
@@ -1187,7 +1255,7 @@ Object.assign(ENDINGS, {
   sc_happy: {
     cls: 'e-happy', label: 'HAPPY END', title: () => '하교',
     lines: () => [
-      '정문을 나서자 차가운 밤공기가 폐 깊숙이 들어왔다. 동상 앞을 지날 때, 둘은 한 번 더 경례했다.',
+      '정문을 나서자 차가운 빗방울이 얼굴에 떨어졌다. 비가, 다시 내리고 있었다. 동상 앞을 지날 때, 둘은 한 번 더 경례했다.',
       '뒤돌아본 학교는 불 하나 없이 캄캄했다. …3층 창문 하나만 빼고.',
       '다음 날, 민지와 태오와 수아는 아무도 둘이 학교에 남았던 걸 기억하지 못했다.',
       '대신 불가사의가 하나 늘었다. 「자정이 되면, 13번 자리에 누가 앉아 있대.」',
@@ -1204,7 +1272,7 @@ Object.assign(ENDINGS, {
       '이름을 적자, 시험지가 따뜻해졌다. 형광등이 하나둘 켜졌다.',
       '교실엔 반 아이들이 모두 앉아 있었다. 13번 자리에도, 14번 자리에도.',
       `${J(N(0), '과', '와')} ${J(N(1), '은', '는')} 옆자리에 앉아 문제를 풀었다. 시계는 11시 59분.`,
-      '시험은 끝나지 않는다. 하교 종도 울리지 않는다.',
+      '시험은 끝나지 않는다. 하교 종도 울리지 않는다. 창밖의 빗방울도, 끝내 떨어지지 않는다.',
       '그래도 괜찮았다. 고개를 돌리면, 언제나 옆에 있었으니까.',
     ],
     fates: () => [
@@ -1219,7 +1287,7 @@ Object.assign(ENDINGS, {
       const L = N(info.left), W = N(1 - info.left);
       return [
         info.how === 'call' ? '이름은 불렸다. 하지만 목소리 하나가 비어 있었다.' : '정문은 한 사람만 내보냈다.',
-        `${J(W, '은', '는')} 새벽의 운동장에 혼자 서 있었다. 돌아본 학교는 조용했다.`,
+        `${J(W, '은', '는')} 이슬비 내리는 새벽 운동장에, 우산도 없이 혼자 서 있었다. 돌아본 학교는 조용했다.`,
         `다음 날, 출석부를 펼친 담임이 고개를 갸웃했다. 「13번… 이름이 왜 비어 있지?」`,
         `반 아이들 누구도 ${J(L, '을', '를')} 기억하지 못했다. ${W}만 빼고.`,
         `— 자정의 교실, 13번 자리에는 이제 ${J(L, '이', '가')} 앉아 있다.`,
