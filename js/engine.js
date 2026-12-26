@@ -1370,7 +1370,7 @@ function toggleBgm() {
   toast(bgmOn ? '배경음악을 켰어요.' : '배경음악을 껐어요. 효과음은 그대로 나요.');
 }
 // 잠금: true = 준비 중, 'code' = 입장 코드를 넣으면 열린다 (js/codes.js)
-const UNLOCK_KEY = 'yume_unlock_v1';
+const UNLOCK_KEY = 'yume_unlock_v2';   // 코드를 바꾸면 숫자를 올려 예전 코드로 연 브라우저도 다시 잠근다
 let unlocked = (() => { try { return JSON.parse(localStorage.getItem(UNLOCK_KEY)) || []; } catch (e) { return []; } })();
 const stageLock = (k) => (STAGES.find((st) => st[1] === k) || [])[3];
 const stageLocked = (k) => { const l = stageLock(k); return l === 'code' ? !unlocked.includes(k) : !!l; };

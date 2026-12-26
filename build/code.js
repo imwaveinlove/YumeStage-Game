@@ -1,5 +1,5 @@
 // 입장 코드 바꾸기:  npm run code -- <코드> <이야기...>
-//   예) npm run code -- RAIN2006 school       → 학교괴담을 여는 코드를 RAIN2006 으로
+//   예) npm run code -- 새코드 school       → 학교괴담을 여는 코드를 새코드로
 //       npm run code -- PREVIEW subway park   → 지하철·놀이공원을 여는 코드를 하나 더(같은 이야기 목록이면 교체)
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const [code, ...stages] = process.argv.slice(2);
